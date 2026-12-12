@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { STORAGE_KEYS } from "@/lib/brand";
 import { copyText } from "@/lib/clipboard";
+import { authHeader } from "@/lib/supabase/client";
+import { announceRemaining } from "@/lib/usageEvents";
 import { hasAnyAnswer, normalizeBrand } from "@/lib/questions";
 import type {
   Brand,
@@ -22,6 +24,10 @@ type State =
   | { status: "empty" }
   | { status: "loading" }
   | { status: "error" }
+  /** AI 호출이 실패해 문장이 없음(예시로 채우지 않음) */
+  | { status: "failed" }
+  /** 오늘 한도를 다 씀 */
+  | { status: "limit"; message: string }
   | { status: "ready"; data: StatementResponse };
 
 function loadDraft(): Brand | null {
@@ -33,6 +39,12 @@ function loadDraft(): Brand | null {
   } catch {
     return null;
   }
+}
+
+/** 실패·한도 응답도 같은 모양입니다(statements가 빈 배열). */
+function isShape(v: unknown): v is StatementResponse {
+  const r = v as StatementResponse | null;
+  return !!r && Array.isArray(r.statements) && typeof r.fallback === "boolean";
 }
 
 /** 응답 모양만 확인합니다. 문장(text)은 손대지 않습니다. */
@@ -70,11 +82,16 @@ function requestStatements(body: string): Promise<State> {
     try {
       const res = await fetch("/api/statement", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...(await authHeader()) },
         body: `{"brand":${body}}`,
       });
       const json: unknown = await res.json();
-      if (!isResponse(json)) return { status: "error" };
+      if (!isShape(json)) return { status: "error" };
+      announceRemaining(json.remaining);
+      if (json.limitReached) {
+        return { status: "limit", message: json.message ?? "오늘 쓸 수 있는 횟수를 모두 썼어요." };
+      }
+      if (!isResponse(json)) return { status: "failed" };
       // 예시(fallback)는 저장하지 않아 다음에 다시 시도합니다.
       if (!json.fallback) {
         localStorage.setItem(
@@ -146,6 +163,32 @@ function Body({ state, onRetry }: { state: State; onRetry: () => void }) {
       <p className="rounded-xl bg-point-soft p-4 text-base text-ink/70" role="status">
         한 문장 3안을 만드는 중이에요. 최대 20초 걸려요.
       </p>
+    );
+  }
+
+  if (state.status === "limit") {
+    return (
+      <div className="rounded-xl border border-point/30 bg-point-soft p-4">
+        <p className="text-base font-semibold text-point-strong">오늘 횟수를 다 썼어요</p>
+        <p className="mt-1 text-base text-ink/80">{state.message}</p>
+      </div>
+    );
+  }
+
+  if (state.status === "failed") {
+    return (
+      <div className="rounded-xl border border-dashed border-ink/15 p-4">
+        <p className="text-base text-ink/70">
+          지금은 문장을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-3 h-12 rounded-xl border border-ink/15 bg-white px-5 text-base font-semibold active:bg-ink/5"
+        >
+          다시 시도
+        </button>
+      </div>
     );
   }
 

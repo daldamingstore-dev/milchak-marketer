@@ -1,15 +1,8 @@
-"use client";
+import InterviewClient from "./InterviewClient";
 
-import dynamic from "next/dynamic";
-
-// localStorage를 읽어야 하므로 브라우저에서만 그립니다.
-const InterviewForm = dynamic(() => import("./InterviewForm"), {
-  ssr: false,
-  loading: () => (
-    <p className="pt-10 text-center text-ink/60">불러오는 중…</p>
-  ),
-});
+// 로그인 확인이 끝날 때까지 기다리는 화면이라 instant navigation 검사에서 뺍니다.
+export const instant = false;
 
 export default function InterviewPage() {
-  return <InterviewForm />;
+  return <InterviewClient />;
 }

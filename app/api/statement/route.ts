@@ -1,8 +1,10 @@
-import { suggestStatements } from "@/lib/ai/statement";
+import { emptyStatements, suggestStatements } from "@/lib/ai/statement";
+import { getUserFromRequest } from "@/lib/supabase/auth";
+import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
 import type { StatementBrand, StatementResponse } from "@/types";
-import mock from "@/data/statement.mock.json";
 
-// 얇은 통로: 요청을 정리해 suggestStatements 에 넘기고 결과를 그대로 돌려줍니다.
+// 로그인 확인 → 오늘 남은 횟수 확인 → AI 호출 → usage_logs 1행.
+// 로그인 사용자에게 예시(mock) 문장은 쓰지 않습니다.
 const FIELDS: (keyof StatementBrand)[] = [
   "name", "industry", "area", "tone",
   "q1", "q2", "q3", "q4", "q5", "q6",
@@ -26,24 +28,46 @@ function reply(body: StatementResponse, status = 200) {
     status,
     headers: {
       "cache-control": "no-store",
-      "x-data-source": body.fallback ? "mock" : "ai",
+      "x-data-source": body.fallback ? "none" : "ai",
     },
   });
 }
 
 export async function POST(request: Request) {
+  const user = await getUserFromRequest(request);
+  if (!user) return reply({ ...emptyStatements(), message: "로그인이 필요해요." }, 401);
+
   let body: unknown = null;
   try {
     body = await request.json();
   } catch {
     // 아래에서 400 처리
   }
-
   const brand = toBrand(body);
-  if (!brand) {
-    // 잘못된 요청도 같은 모양(fallback)으로 돌려줘 화면이 깨지지 않게 합니다.
-    return reply({ ...(mock as StatementResponse), fallback: true, usage: { input: 0, output: 0 } }, 400);
+  if (!brand) return reply(emptyStatements(), 400);
+
+  const { remaining } = await getRemaining(user.id);
+  if (remaining <= 0) {
+    console.log(`[statement] tokens_in=0 tokens_out=0 ms=0 result=limit_reached`);
+    return reply({
+      ...emptyStatements(),
+      fallback: false,
+      limitReached: true,
+      remaining: 0,
+      message: LIMIT_MESSAGE,
+    });
   }
 
-  return reply(await suggestStatements(brand));
+  const { response, model, ms } = await suggestStatements(brand);
+  await logUsage({
+    userId: user.id,
+    kind: "statement",
+    model,
+    inputTokens: response.usage.input,
+    outputTokens: response.usage.output,
+    ms,
+    ok: !response.fallback,
+    fallback: response.fallback,
+  });
+  return reply({ ...response, limitReached: false, remaining: Math.max(0, remaining - 1) });
 }

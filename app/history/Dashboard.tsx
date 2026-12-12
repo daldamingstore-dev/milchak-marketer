@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { authHeader } from "@/lib/supabase/client";
 import type { DashboardData, DashboardRecentItem } from "@/types";
 
 type State =
@@ -52,7 +53,8 @@ export default function Dashboard() {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/dashboard", { cache: "no-store" })
+    authHeader()
+      .then((headers) => fetch("/api/dashboard", { cache: "no-store", headers }))
       .then((res) => {
         if (!res.ok) throw new Error(String(res.status));
         return res.json();

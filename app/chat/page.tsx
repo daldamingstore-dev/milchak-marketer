@@ -1,5 +1,8 @@
 import Coach from "./Coach";
 
+// 로그인 확인 뒤에 그려지는 화면이라 instant navigation 검사에서 뺍니다.
+export const instant = false;
+
 // 브랜드 코치: 내 가게 기록(지난 글·익명 사례) 안에서만 답합니다.
 export default function ChatPage() {
   return (

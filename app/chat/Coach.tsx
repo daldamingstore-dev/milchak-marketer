@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { primaryButton } from "@/components/BottomBar";
+import { authHeader } from "@/lib/supabase/client";
+import { announceRemaining } from "@/lib/usageEvents";
 import type { ChatResponse, ChatSource } from "@/types";
 
 const MAX_LENGTH = 300;
@@ -27,11 +29,13 @@ async function ask(question: string): Promise<ChatResponse | null> {
   try {
     const res = await fetch("/api/chat", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...(await authHeader()) },
       body: JSON.stringify({ question }),
     });
     const data: unknown = await res.json();
-    return isChatResponse(data) ? data : null;
+    if (!isChatResponse(data)) return null;
+    announceRemaining(data.remaining);
+    return data;
   } catch {
     return null;
   }
@@ -74,6 +78,15 @@ function Answer({ turn, onRetry }: { turn: Turn; onRetry: (q: string) => void })
     );
   }
   const { answer, sources } = turn.data;
+  // 오늘 한도를 다 씀: AI를 부르지 않았음
+  if (turn.data.limitReached) {
+    return (
+      <div className="rounded-2xl border border-point/30 bg-point-soft px-4 py-4">
+        <p className="text-[13px] font-semibold text-point-strong">오늘 횟수를 다 썼어요</p>
+        <p className="mt-1 text-[17px] leading-relaxed text-ink/80">{answer}</p>
+      </div>
+    );
+  }
   // 거부(근거 없음): 조용한 안내
   if (!sources.length) {
     return (

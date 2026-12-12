@@ -92,6 +92,12 @@ export interface StatementResponse {
   rubric: StatementRubric;
   fallback: boolean;
   usage: { input: number; output: number };
+  /** 오늘 한도를 다 써서 AI를 부르지 않았음 */
+  limitReached?: boolean;
+  /** 오늘 남은 AI 호출 횟수 */
+  remaining?: number;
+  /** 한도·로그인 안내 문구 */
+  message?: string;
 }
 
 /** 진단 결과 한 건 */
@@ -126,4 +132,8 @@ export interface ChatResponse {
   fallback: boolean;
   ms: { embed: number; search: number; generate: number };
   tokens: { input: number; output: number };
+  /** 오늘 한도를 다 써서 AI를 부르지 않았음 */
+  limitReached?: boolean;
+  /** 오늘 남은 AI 호출 횟수 */
+  remaining?: number;
 }

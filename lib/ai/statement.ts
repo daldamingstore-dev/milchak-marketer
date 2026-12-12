@@ -1,4 +1,3 @@
-import mock from "@/data/statement.mock.json";
 import type { StatementBrand, StatementResponse } from "@/types";
 import { callLlm, LlmError, type LlmUsage } from "./llm";
 import { checkStatements } from "./schema";
@@ -53,22 +52,28 @@ function buildUserPrompt(brand: StatementBrand, retryReason?: string): string {
   return lines.join("\n");
 }
 
-function fallbackResponse(usage: LlmUsage): StatementResponse {
-  const base = mock as StatementResponse;
+// 로그인 사용자에게는 예시(mock) 문장을 보여 주지 않습니다. 실패하면 빈 결과 + fallback:true.
+export function emptyStatements(usage: LlmUsage = { input: 0, output: 0 }): StatementResponse {
   return {
-    statements: base.statements.map((s) => ({ ...s })),
-    recommended: base.recommended,
-    rubric: { ...base.rubric },
+    statements: [],
+    recommended: "A",
+    rubric: { specific: 0, voice: 0, unique: 0, actionable: 0 },
     fallback: true,
     // 실패했어도 이미 쓴 토큰은 원가이므로 그대로 보고합니다.
     usage: { ...usage },
   };
 }
 
+export interface StatementRun {
+  response: StatementResponse;
+  model: string;
+  ms: number;
+}
+
 /** 실패해도 던지지 않고 항상 같은 모양을 돌려줍니다. */
 export async function suggestStatements(
   brand: StatementBrand,
-): Promise<StatementResponse> {
+): Promise<StatementRun> {
   const startedAt = Date.now();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -111,11 +116,11 @@ export async function suggestStatements(
     clearTimeout(timer);
   }
 
-  const response = result ?? fallbackResponse(usage);
+  const response = result ?? emptyStatements(usage);
   const ms = Date.now() - startedAt;
   // 원가 기록용 한 줄 (키·입력 내용은 남기지 않음). CLAUDE.md의 COST.md 규칙 참고.
   console.log(
     `[statement] provider=${provider} model=${model} tokens_in=${usage.input} tokens_out=${usage.output} ms=${ms} attempts=${attempts} fallback=${response.fallback}${reason && response.fallback ? ` reason="${reason}"` : ""}`,
   );
-  return response;
+  return { response, model, ms };
 }

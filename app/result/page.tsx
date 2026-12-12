@@ -5,6 +5,9 @@ import BottomBar, {
 } from "@/components/BottomBar";
 import StatementSection from "./StatementSection";
 
+// 로그인 확인 뒤에 그려지는 화면이라 instant navigation 검사에서 뺍니다.
+export const instant = false;
+
 // 1번(한 문장 3안)만 /api/statement 와 연결되어 있고, 나머지는 아직 비어 있습니다.
 const UPCOMING = [
   { title: "프로필 소개글", empty: "인스타그램·지도 프로필에 바로 붙여 넣을 소개글이 여기에 나옵니다." },

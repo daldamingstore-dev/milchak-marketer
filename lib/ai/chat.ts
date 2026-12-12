@@ -9,8 +9,6 @@ import type { ChatResponse, ChatSource } from "@/types";
 
 export const QUESTION_MAX_LENGTH = 300;
 
-// 9주차(로그인) 전까지는 시드 가게 하나로 검색합니다.
-const BRAND_ID = "11111111-1111-4111-8111-111111111111";
 const MATCH_COUNT = 5;
 // 이 값보다 덜 비슷한 글은 근거로 쓰지 않습니다(시험 질문 5개로 정한 값, 데이터가 늘면 다시 맞춤).
 const MIN_SIMILARITY = 0.62;
@@ -21,6 +19,7 @@ const MAX_ATTEMPTS = 2;
 
 export const ANSWER_NO_HITS = "관련 글을 찾지 못했습니다. 가게 기록에 있는 내용으로 다시 물어봐 주세요.";
 export const ANSWER_FAILED = "지금은 답을 만들지 못했어요. 잠시 뒤 다시 물어봐 주세요.";
+export const ANSWER_NO_BRAND = "가게 정보를 먼저 만들어 주세요. 인터뷰를 마치면 물어볼 수 있어요.";
 export const ANSWER_TOO_LONG = `질문은 1~${QUESTION_MAX_LENGTH}자로 적어 주세요.`;
 
 const CHAT_SYSTEM_PROMPT = `당신은 동네 가게 사장님을 돕는 '브랜드 코치'입니다.
@@ -70,13 +69,18 @@ export function tooLongResponse(): ChatResponse {
   return emptyResponse(ANSWER_TOO_LONG, false);
 }
 
+/** AI를 부르지 않고 안내만 돌려줄 때(한도·가게 없음·로그인 필요) */
+export function noticeResponse(answer: string): ChatResponse {
+  return emptyResponse(answer, false);
+}
+
 /** match_contents 결과에 제목·날짜를 붙입니다. */
-async function search(vector: number[]): Promise<Hit[]> {
+async function search(vector: number[], brandId: string): Promise<Hit[]> {
   const supabase = createServerSupabase();
   const { data, error } = await supabase
     .rpc("match_contents", {
       query_embedding: toVectorLiteral(vector),
-      p_brand_id: BRAND_ID,
+      p_brand_id: brandId,
       match_count: MATCH_COUNT,
       min_similarity: MIN_SIMILARITY,
     })
@@ -170,7 +174,14 @@ function parseAnswer(raw: string, hitCount: number): { ok: true; value: Parsed }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export async function askCoach(question: string): Promise<ChatResponse> {
+export interface CoachRun {
+  response: ChatResponse;
+  model: string;
+  ms: number;
+}
+
+/** brandId: 로그인한 사용자의 가게. 그 가게 글 + 익명 사례에서만 찾습니다. */
+export async function askCoach(question: string, brandId: string): Promise<CoachRun> {
   const startedAt = Date.now();
   const ms = { embed: 0, search: 0, generate: 0 };
   const tokens = { input: 0, output: 0 };
@@ -190,7 +201,7 @@ export async function askCoach(question: string): Promise<ChatResponse> {
 
     // 2) 검색
     t = Date.now();
-    hits = await search(vector);
+    hits = await search(vector, brandId);
     ms.search = Date.now() - t;
 
     if (!hits.length) {
@@ -244,10 +255,11 @@ export async function askCoach(question: string): Promise<ChatResponse> {
   }
 
   // 원가·속도 기록용 한 줄 (키·질문 내용은 남기지 않음). CLAUDE.md의 COST.md 규칙 참고.
+  const totalMs = Date.now() - startedAt;
   console.log(
-    `[chat] provider=${provider} model=${model} tokens_in=${tokens.input} tokens_out=${tokens.output} ms=${Date.now() - startedAt} embed_ms=${ms.embed} search_ms=${ms.search} generate_ms=${ms.generate} hits=${hits.length} cited=${response.sources.length} result=${outcome}${reason ? ` reason="${reason}"` : ""}`,
+    `[chat] provider=${provider} model=${model} tokens_in=${tokens.input} tokens_out=${tokens.output} ms=${totalMs} embed_ms=${ms.embed} search_ms=${ms.search} generate_ms=${ms.generate} hits=${hits.length} cited=${response.sources.length} result=${outcome}${reason ? ` reason="${reason}"` : ""}`,
   );
-  return response;
+  return { response, model, ms: totalMs };
 }
 
 export function logTooLong(length: number): void {
