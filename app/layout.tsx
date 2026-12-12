@@ -23,12 +23,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="text-lg font-bold">
               {BRAND.name}
             </Link>
-            <Link
-              href="/history"
-              className="flex h-11 items-center px-2 text-base text-ink/70"
-            >
-              대시보드
-            </Link>
+            <nav className="flex items-center gap-1">
+              <Link
+                href="/chat"
+                className="flex h-11 items-center px-2 text-base text-ink/70"
+              >
+                브랜드 코치
+              </Link>
+              <Link
+                href="/history"
+                className="flex h-11 items-center px-2 text-base text-ink/70"
+              >
+                대시보드
+              </Link>
+            </nav>
           </div>
         </header>
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5">

@@ -109,3 +109,21 @@ export interface Diagnosis {
   /** AEO 점검표 */
   aeoChecklist: AeoCheckItem[];
 }
+
+/** 브랜드 코치 출처 카드 한 장 (AI가 실제로 인용한 글만) */
+export interface ChatSource {
+  title: string;
+  /** 0~1, 소수 둘째 자리 */
+  similarity: number;
+  type: "content" | "case";
+}
+
+/** POST /api/chat 응답. 답변·거부·실패 모두 같은 모양 */
+export interface ChatResponse {
+  answer: string;
+  sources: ChatSource[];
+  /** true = 호출 오류로 답을 만들지 못함 (근거 없음 거부와 구분) */
+  fallback: boolean;
+  ms: { embed: number; search: number; generate: number };
+  tokens: { input: number; output: number };
+}

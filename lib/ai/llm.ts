@@ -19,6 +19,8 @@ export interface LlmRequest {
   system: string;
   user: string;
   signal?: AbortSignal;
+  /** 기능별 모델(예: CHAT_MODEL). 비우면 LLM_MODEL */
+  model?: string;
 }
 
 /** 호출 실패. 메시지에는 키 값이 들어가지 않습니다. */
@@ -37,10 +39,10 @@ export class LlmError extends Error {
 const PROVIDERS: LlmProvider[] = ["gemini", "openai", "anthropic"];
 const MAX_OUTPUT_TOKENS = 16000;
 
-export function readLlmConfig() {
+export function readLlmConfig(modelOverride?: string) {
   const provider = (process.env.LLM_PROVIDER || "gemini").trim().toLowerCase();
   const apiKey = process.env.LLM_API_KEY?.trim();
-  const model = process.env.LLM_MODEL?.trim();
+  const model = modelOverride?.trim() || process.env.LLM_MODEL?.trim();
 
   if (!PROVIDERS.includes(provider as LlmProvider)) {
     throw new LlmError(`지원하지 않는 LLM_PROVIDER: ${provider}`, false);
@@ -180,7 +182,7 @@ async function callAnthropic(
 
 /** 설정된 공급자로 한 번 호출합니다. 실패하면 LlmError를 던집니다. */
 export async function callLlm(req: LlmRequest): Promise<LlmResult> {
-  const { provider, apiKey, model } = readLlmConfig();
+  const { provider, apiKey, model } = readLlmConfig(req.model);
   const call =
     provider === "gemini"
       ? callGemini

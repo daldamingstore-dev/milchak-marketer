@@ -31,7 +31,7 @@ export function charLength(s: string): number {
 }
 
 /** 모델이 코드블록이나 설명을 붙여도 JSON 본문만 꺼냅니다. */
-function extractJson(raw: string): unknown {
+export function extractJson(raw: string): unknown {
   const text = raw.replace(/```(?:json)?/gi, "").trim();
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
