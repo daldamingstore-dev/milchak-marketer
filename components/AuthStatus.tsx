@@ -5,35 +5,38 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { STORAGE_KEYS } from "@/lib/brand";
 import { authHeader, createBrowserSupabase } from "@/lib/supabase/client";
-import { useAuth } from "@/lib/supabase/useAuth";
+import type { AuthState } from "@/lib/supabase/useAuth";
 import { USAGE_EVENT } from "@/lib/usageEvents";
 
-// 상단: 오늘 남은 횟수 · 로그인한 이메일 · [로그아웃]. 비로그인이면 [로그인] 링크.
+// 사이드바 아래: '오늘 남은 AI 횟수' 안내 · 로그인한 이메일 · [로그아웃]. 비로그인이면 [로그인].
 
-async function fetchRemaining(): Promise<number | null> {
+async function fetchRemaining(): Promise<{ remaining: number; limit: number } | null> {
   try {
     const res = await fetch("/api/usage", { headers: await authHeader(), cache: "no-store" });
     if (!res.ok) return null;
-    const data = (await res.json()) as { remaining?: unknown };
-    return typeof data.remaining === "number" ? data.remaining : null;
+    const data = (await res.json()) as { remaining?: unknown; limit?: unknown };
+    if (typeof data.remaining !== "number") return null;
+    return { remaining: data.remaining, limit: typeof data.limit === "number" ? data.limit : 0 };
   } catch {
     return null;
   }
 }
 
-export default function AuthStatus() {
-  const auth = useAuth();
+export default function AuthStatus({ auth }: { auth: AuthState }) {
   const router = useRouter();
-  const [remaining, setRemaining] = useState<number | null>(null);
+  const [usage, setUsage] = useState<{ remaining: number; limit: number } | null>(null);
   const signedIn = auth.status === "in";
 
   useEffect(() => {
     if (!signedIn) return;
     let alive = true;
-    fetchRemaining().then((n) => {
-      if (alive) setRemaining(n);
+    fetchRemaining().then((u) => {
+      if (alive) setUsage(u);
     });
-    const onUsage = (e: Event) => setRemaining((e as CustomEvent<number>).detail);
+    const onUsage = (e: Event) => {
+      const n = (e as CustomEvent<number>).detail;
+      setUsage((prev) => ({ remaining: n, limit: prev?.limit ?? 0 }));
+    };
     window.addEventListener(USAGE_EVENT, onUsage);
     return () => {
       alive = false;
@@ -45,11 +48,12 @@ export default function AuthStatus() {
 
   if (auth.status === "out") {
     return (
-      <div className="mx-auto flex h-10 max-w-md items-center justify-end px-5">
-        <Link href="/login" className="flex h-10 items-center px-2 text-[15px] font-semibold text-point-strong">
-          로그인
-        </Link>
-      </div>
+      <Link
+        href="/login"
+        className="flex h-11 items-center justify-center rounded-xl bg-navy text-[15px] font-semibold text-white"
+      >
+        로그인
+      </Link>
     );
   }
 
@@ -60,19 +64,35 @@ export default function AuthStatus() {
     router.replace("/login");
   }
 
+  const ratio = usage && usage.limit > 0 ? Math.max(0, Math.min(1, usage.remaining / usage.limit)) : 0;
+
   return (
-    <div className="mx-auto flex h-10 max-w-md items-center gap-2 px-5">
-      <span className="shrink-0 text-[14px] font-semibold text-point-strong" aria-live="polite">
-        {remaining === null ? "" : `오늘 남은 횟수 ${remaining}회`}
-      </span>
-      <span className="min-w-0 flex-1 truncate text-right text-[14px] text-ink/60">{auth.email}</span>
-      <button
-        type="button"
-        onClick={logout}
-        className="flex h-10 shrink-0 items-center px-1 text-[15px] font-semibold text-point-strong"
-      >
-        로그아웃
-      </button>
+    <div className="flex flex-col gap-3">
+      <div className="rounded-xl border border-line bg-bg p-3" aria-live="polite">
+        <p className="text-[13px] text-ink/60">오늘 남은 AI 횟수</p>
+        <p className="mt-0.5 text-[20px] leading-tight font-bold">
+          {usage ? `${usage.remaining}회` : "–"}
+          {usage && usage.limit > 0 && (
+            <span className="ml-1 text-[13px] font-medium text-ink/45">/ {usage.limit}회</span>
+          )}
+        </p>
+        {usage && usage.limit > 0 && (
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
+            <div className="h-full rounded-full bg-mint" style={{ width: `${ratio * 100}%` }} />
+          </div>
+        )}
+        <p className="mt-2 text-[12px] text-ink/45">매일 00시(한국 시간)에 다시 채워져요.</p>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate text-[13px] text-ink/60">{auth.email}</span>
+        <button
+          type="button"
+          onClick={logout}
+          className="h-9 shrink-0 rounded-lg border border-line bg-white px-3 text-[13px] font-semibold text-ink active:bg-bg"
+        >
+          로그아웃
+        </button>
+      </div>
     </div>
   );
 }

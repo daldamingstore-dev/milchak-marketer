@@ -1,13 +1,35 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import FeedbackBox from "@/components/FeedbackBox";
+import { STORAGE_KEYS } from "@/lib/brand";
 import { authHeader } from "@/lib/supabase/client";
-import type { DashboardData, DashboardRecentItem } from "@/types";
+import type { DashboardData, DashboardRecentItem, StatementResponse } from "@/types";
+import ScoreDonut from "./ScoreDonut";
+
+// 데이터: GET /api/dashboard(기본 숫자·최근 발행 글) + GET /api/dashboard/overview(업종·지역, 채널·상태).
+// overview를 못 읽어도 기본 값만으로 화면을 그립니다.
+
+const SCORE_MAX = 20;
 
 type State =
   | { status: "loading" }
   | { status: "error" }
   | { status: "ready"; data: DashboardData };
+
+interface RecentRow {
+  key: string;
+  title: string;
+  channel: string;
+  status: string;
+  at: string;
+}
+
+interface Overview {
+  brand: { industry: string; area: string } | null;
+  recent: RecentRow[] | null;
+}
 
 function toCount(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0;
@@ -38,18 +60,98 @@ function normalize(raw: unknown): DashboardData {
   };
 }
 
+async function loadOverview(): Promise<Overview> {
+  const none: Overview = { brand: null, recent: null };
+  try {
+    const res = await fetch("/api/dashboard/overview", { headers: await authHeader(), cache: "no-store" });
+    const d = (await res.json()) as {
+      ok?: boolean;
+      brand?: { industry?: unknown; area?: unknown } | null;
+      recent?: unknown;
+    };
+    if (!d.ok) return none;
+    const s = (v: unknown) => (typeof v === "string" ? v : "");
+    return {
+      brand: d.brand ? { industry: s(d.brand.industry), area: s(d.brand.area) } : null,
+      recent: Array.isArray(d.recent)
+        ? d.recent.map((it, i) => {
+            const o = (it ?? {}) as Record<string, unknown>;
+            return { key: `o${i}`, title: s(o.title), channel: s(o.channel), status: s(o.status), at: s(o.at) };
+          })
+        : null,
+    };
+  } catch {
+    return none;
+  }
+}
+
+/** /result 에서 이 기기에 저장해 둔 마지막 추천 문장(서버가 준 text 그대로) */
+function readSavedStatement(): string {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.statementResult);
+    if (!raw) return "";
+    const data = (JSON.parse(raw) as { data?: StatementResponse }).data;
+    if (!data || !Array.isArray(data.statements)) return "";
+    const pick = data.statements.find((s) => s.type === data.recommended) ?? data.statements[0];
+    return typeof pick?.text === "string" ? pick.text : "";
+  } catch {
+    return "";
+  }
+}
+
 function formatDate(at: string): string {
   const d = new Date(at);
   if (!at || Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("ko-KR", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  return d.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "short", day: "numeric" });
+}
+
+const STATUS_STYLE: Record<string, string> = {
+  발행됨: "bg-mint-soft text-mint-strong",
+  게시중: "bg-mint-soft text-mint-strong",
+  승인: "bg-slate-100 text-slate-700",
+  예정: "border border-line bg-white text-ink/60",
+};
+
+const card = "rounded-2xl border border-line bg-white";
+const navyButton =
+  "inline-flex h-11 items-center justify-center rounded-xl bg-navy px-4 text-[15px] font-semibold text-white hover:bg-slate-800 active:opacity-80";
+
+function PrescriptionCard({
+  step,
+  title,
+  body,
+  quote,
+  href,
+  cta,
+}: {
+  step: string;
+  title: string;
+  body: string;
+  quote?: string;
+  href: string;
+  cta: string;
+}) {
+  return (
+    <li className={`${card} flex flex-col gap-3 p-5`}>
+      <span className="w-fit rounded-full bg-mint-soft px-2.5 py-0.5 text-[12px] font-semibold text-mint-strong">
+        처방 {step}
+      </span>
+      <h3 className="text-[18px] leading-snug font-bold">{title}</h3>
+      {quote ? (
+        <p className="rounded-xl bg-bg px-3 py-2 text-[15px] leading-relaxed font-semibold">“{quote}”</p>
+      ) : null}
+      <p className="text-[14px] leading-relaxed text-ink/60">{body}</p>
+      <Link href={href} className={`${navyButton} mt-auto`}>
+        {cta}
+      </Link>
+    </li>
+  );
 }
 
 export default function Dashboard() {
   const [state, setState] = useState<State>({ status: "loading" });
+  const [overview, setOverview] = useState<Overview>({ brand: null, recent: null });
+  const [statement, setStatement] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -65,79 +167,161 @@ export default function Dashboard() {
       .catch(() => {
         if (alive) setState({ status: "error" });
       });
+    loadOverview().then((o) => {
+      if (alive) setOverview(o);
+    });
+    Promise.resolve().then(() => {
+      if (alive) setStatement(readSavedStatement());
+    });
     return () => {
       alive = false;
     };
   }, []);
 
   if (state.status === "loading") {
-    return <p className="py-12 text-center text-ink/60">불러오는 중…</p>;
+    return <p className="py-16 text-center text-ink/60">불러오는 중…</p>;
   }
 
   if (state.status === "error") {
     return (
-      <div className="rounded-2xl border border-dashed border-ink/15 bg-white px-5 py-12 text-center">
+      <div className={`${card} mt-8 px-5 py-12 text-center`}>
         <p className="text-lg font-semibold">대시보드를 불러오지 못했어요.</p>
-        <p className="mt-2 text-base text-ink/60">
-          잠시 뒤 다시 열어 주세요.
-        </p>
+        <p className="mt-2 text-base text-ink/60">잠시 뒤 다시 열어 주세요.</p>
       </div>
     );
   }
 
   const { data } = state;
-  const stats = [
-    { label: "누적 진단", value: data.totalDiagnoses, unit: "회" },
-    { label: "최근 점수", value: data.lastScore, unit: "점" },
-    { label: "예정 글감", value: data.nextPlanned, unit: "건" },
-  ];
+  const diagnosed = data.totalDiagnoses > 0;
+  const meta = [overview.brand?.industry, overview.brand?.area].filter(Boolean).join(" · ");
+  const recent: RecentRow[] =
+    overview.recent ??
+    data.recent.map((it) => ({ key: `d${it.id}`, title: it.title, channel: "", status: "발행됨", at: it.at }));
 
   return (
-    <>
-      <p className="text-lg font-semibold text-point-strong">
-        {data.brandName || "우리 가게"}
-      </p>
+    <div className="flex flex-col gap-8 pt-8 pb-16">
+      {/* 인사말 */}
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[24px] leading-snug font-bold lg:text-[28px]">
+            안녕하세요, {data.brandName || "우리 가게"} 대표님.
+          </h1>
+          {meta && <p className="mt-1 text-[15px] text-ink/55">{meta}</p>}
+        </div>
+        <span
+          className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold ${
+            diagnosed ? "bg-mint-soft text-mint-strong" : "border border-line bg-white text-ink/55"
+          }`}
+        >
+          <span className={`h-2 w-2 rounded-full ${diagnosed ? "bg-mint" : "bg-ink/25"}`} />
+          {diagnosed ? `브랜드 점수 ${data.lastScore} / ${SCORE_MAX}` : "아직 진단 전"}
+        </span>
+      </header>
 
-      <dl className="mt-4 grid grid-cols-3 gap-3">
-        {stats.map((s) => (
-          <div
-            key={s.label}
-            className="rounded-2xl border border-ink/10 bg-white px-3 py-4 text-center"
-          >
-            <dt className="text-sm text-ink/60">{s.label}</dt>
-            <dd className="mt-1 text-[26px] leading-tight font-bold">
-              {s.value}
-              <span className="ml-0.5 text-base font-semibold text-ink/60">
-                {s.unit}
-              </span>
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      <section aria-labelledby="recent" className="mt-8">
-        <h2 id="recent" className="text-xl font-bold">
-          최근 콘텐츠
+      {/* 오늘의 핵심 처방 3가지 */}
+      <section aria-labelledby="today">
+        <h2 id="today" className="text-[18px] font-bold">
+          오늘의 핵심 처방 3가지
         </h2>
-        {data.recent.length === 0 ? (
-          <div className="mt-4 rounded-2xl border border-dashed border-ink/15 bg-white px-5 py-10 text-center">
-            <p className="text-lg font-semibold">아직 발행한 콘텐츠가 없어요.</p>
-            <p className="mt-2 text-base text-ink/60">
-              발행한 글이 이곳에 날짜순으로 쌓입니다.
-            </p>
+        <ul className="mt-4 grid gap-4 md:grid-cols-3">
+          <PrescriptionCard
+            step="1"
+            title="브랜드 한 문장 처방"
+            quote={statement || undefined}
+            body={
+              statement
+                ? "손님에게 우리 가게를 소개할 때 이 한 문장부터 써 보세요."
+                : "인터뷰 답으로 우리 가게를 알릴 한 문장 3안을 받아 보세요."
+            }
+            href="/result"
+            cta="결과 자세히 보기"
+          />
+          <PrescriptionCard
+            step="2"
+            title="AI 브랜드 코치 상담"
+            body="내 가게 기록 안에서만 답하는 코치에게 이번 주 글감이나 말투를 물어보세요."
+            href="/chat"
+            cta="코치에게 묻기"
+          />
+          <PrescriptionCard
+            step="3"
+            title="4주 꾸준함 3D 시뮬레이터"
+            body="일주일에 몇 번 올릴지 정하면 4주 달력에 올리는 날이 켜져요."
+            href="/simulator"
+            cta="3D 체험하기"
+          />
+        </ul>
+      </section>
+
+      {/* 점수 + 의견 */}
+      <section className="grid gap-4 md:grid-cols-2">
+        <div className={`${card} flex flex-col p-5`}>
+          <h2 className="text-[17px] font-bold">브랜드 진단 점수</h2>
+          {diagnosed ? (
+            <div className="mt-4 flex flex-1 flex-wrap items-center gap-6">
+              <ScoreDonut score={data.lastScore} max={SCORE_MAX} />
+              <dl className="flex flex-col gap-3 text-[15px]">
+                <div>
+                  <dt className="text-ink/50">누적 진단</dt>
+                  <dd className="text-[20px] font-bold">{data.totalDiagnoses}회</dd>
+                </div>
+                <div>
+                  <dt className="text-ink/50">예정 글감</dt>
+                  <dd className="text-[20px] font-bold">{data.nextPlanned}건</dd>
+                </div>
+              </dl>
+            </div>
+          ) : (
+            <div className="mt-4 flex flex-1 flex-col items-start justify-center gap-3">
+              <p className="text-[15px] text-ink/60">아직 저장된 진단 점수가 없어요.</p>
+              <Link href="/interview" className={navyButton}>
+                새 진단 시작
+              </Link>
+            </div>
+          )}
+        </div>
+
+        <div className={`${card} flex flex-col justify-center p-5`}>
+          <FeedbackBox
+            source="dashboard"
+            label="이런 기능 있으면 좋겠어요"
+            placeholder="한 줄로 적어 주세요"
+          />
+        </div>
+      </section>
+
+      {/* 최근 콘텐츠 */}
+      <section aria-labelledby="recent" className={card}>
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+          <h2 id="recent" className="text-[17px] font-bold">
+            최근 콘텐츠
+          </h2>
+          <span className="text-[13px] text-ink/45">{recent.length}건</span>
+        </div>
+        {recent.length === 0 ? (
+          <div className="px-5 py-12 text-center">
+            <p className="text-[16px] font-semibold">아직 콘텐츠가 없어요.</p>
+            <p className="mt-1 text-[14px] text-ink/55">만든 글이 이곳에 최신순으로 쌓입니다.</p>
           </div>
         ) : (
-          <ul className="mt-4 flex flex-col gap-3">
-            {data.recent.map((item) => (
-              <li
-                key={item.id}
-                className="rounded-2xl border border-ink/10 bg-white p-5"
-              >
-                <p className="text-lg leading-snug font-bold">{item.title}</p>
-                {formatDate(item.at) && (
-                  <p className="mt-2 text-base text-ink/60">
-                    {formatDate(item.at)}
-                  </p>
+          <ul className="divide-y divide-line">
+            {recent.map((it) => (
+              <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-4">
+                {it.channel && (
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[12px] font-semibold text-slate-700">
+                    {it.channel}
+                  </span>
+                )}
+                <p className="min-w-0 flex-1 basis-60 text-[15px] leading-snug font-semibold">{it.title}</p>
+                <span className="text-[13px] text-ink/45">{formatDate(it.at)}</span>
+                {it.status && (
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
+                      STATUS_STYLE[it.status] ?? "bg-slate-100 text-slate-700"
+                    }`}
+                  >
+                    {it.status}
+                  </span>
                 )}
               </li>
             ))}
@@ -146,10 +330,8 @@ export default function Dashboard() {
       </section>
 
       {data.source === "mock" && (
-        <p className="mt-6 text-sm text-ink/45">
-          지금은 예시 데이터로 보여 드리고 있어요.
-        </p>
+        <p className="text-sm text-ink/45">지금은 예시 데이터로 보여 드리고 있어요.</p>
       )}
-    </>
+    </div>
   );
 }

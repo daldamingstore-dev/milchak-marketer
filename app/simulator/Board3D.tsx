@@ -11,7 +11,7 @@ import { DAYS, WEEKS } from "./calendar";
 const CELL = 0.9;
 const GAP = 0.18;
 const STEP = CELL + GAP;
-const POINT = "#9d7b9e";
+const POINT = "#10b981";
 const OFF = "#e7e5ea";
 
 function Cell({ x, z, lit }: { x: number; z: number; lit: boolean }) {

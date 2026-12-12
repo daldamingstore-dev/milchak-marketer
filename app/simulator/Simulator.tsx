@@ -80,7 +80,7 @@ export default function Simulator() {
           step={1}
           value={perWeek}
           onChange={(e) => setPerWeek(Number(e.target.value))}
-          className="mt-4 h-8 w-full accent-[#9d7b9e]"
+          className="mt-4 h-8 w-full accent-[#0f172a]"
         />
         <div className="mt-1 flex justify-between text-[13px] text-ink/40">
           <span>0</span>
