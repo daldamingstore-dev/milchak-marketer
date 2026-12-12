@@ -1,0 +1,26 @@
+{
+  "statements": [
+    {
+      "type": "A",
+      "text": "바쁜 아침, 3분 픽업으로 커피 고민을 끝내는 카페",
+      "use_when": "문의·예약을 늘릴 때",
+      "score": 17
+    },
+    {
+      "type": "B",
+      "text": "매일 아침 원두를 직접 맛보고 내리는 동네 카페",
+      "use_when": "신뢰·재방문을 높일 때",
+      "score": 16
+    },
+    {
+      "type": "C",
+      "text": "신평동 직장인이 하루를 가볍게 여는 모퉁이 카페",
+      "use_when": "감성·브랜딩을 강화할 때",
+      "score": 15
+    }
+  ],
+  "recommended": "A",
+  "rubric": { "specific": 5, "voice": 4, "unique": 4, "actionable": 4 },
+  "fallback": true,
+  "usage": { "input": 0, "output": 0 }
+}
