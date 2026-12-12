@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import AuthStatus from "@/components/AuthStatus";
 import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </Link>
             </nav>
           </div>
+          <AuthStatus />
         </header>
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5">
           {children}

@@ -7,6 +7,7 @@ import BottomBar, {
   secondaryButton,
 } from "@/components/BottomBar";
 import { STORAGE_KEYS } from "@/lib/brand";
+import { authHeader } from "@/lib/supabase/client";
 import {
   BASIC_FIELDS,
   EMPTY_BRAND,
@@ -32,6 +33,20 @@ function loadStep(): number {
   return Number.isInteger(n) && n >= 0 && n < TOTAL_STEPS ? n : 0;
 }
 
+// 인터뷰를 마치면 로그인한 사용자의 가게(brands 행)로 저장합니다. 실패해도 결과 화면으로 넘어갑니다.
+async function saveBrand(brand: Brand): Promise<void> {
+  try {
+    await fetch("/api/brand", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(await authHeader()) },
+      body: JSON.stringify({ brand }),
+      signal: AbortSignal.timeout(6_000),
+    });
+  } catch {
+    // 저장 실패는 화면을 막지 않습니다.
+  }
+}
+
 const inputClass =
   "w-full rounded-2xl border border-ink/15 bg-white px-4 py-4 text-lg placeholder:text-ink/35 focus:border-point focus:outline-none focus:ring-2 focus:ring-point/30";
 
@@ -40,6 +55,11 @@ export default function InterviewForm() {
   const [answers, setAnswers] = useState<Brand>(loadDraft);
   const [step, setStep] = useState<number>(loadStep);
   const firstFieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  // 다른 화면에서 "가게 정보 없음"으로 보내졌는지
+  const [needBrand] = useState(
+    () => new URLSearchParams(window.location.search).get("need") === "brand",
+  );
+  const [saving, setSaving] = useState(false);
 
   const isBasic = step === 0;
   const question = isBasic ? null : QUESTIONS[step - 1];
@@ -64,9 +84,10 @@ export default function InterviewForm() {
   }
 
   function handleNext() {
-    if (!canNext) return;
+    if (!canNext || saving) return;
     if (isLast) {
-      router.push("/result");
+      setSaving(true);
+      saveBrand(answers).then(() => router.push("/result"));
       return;
     }
     setStep((s) => s + 1);
@@ -112,6 +133,11 @@ export default function InterviewForm() {
             <h1 className="text-[24px] leading-snug font-bold">
               어떤 가게인지 알려 주세요
             </h1>
+            {needBrand && (
+              <p role="status" className="mt-3 rounded-xl bg-point-soft px-4 py-3 text-[16px] leading-relaxed text-ink/80">
+                가게 정보를 먼저 만들어 주세요. 인터뷰를 마치면 대시보드와 브랜드 코치를 쓸 수 있어요.
+              </p>
+            )}
             <p className="mt-2 text-[17px] text-ink/60">
               문장에 들어갈 기본 정보예요.
             </p>
@@ -176,10 +202,10 @@ export default function InterviewForm() {
         <button
           type="button"
           onClick={handleNext}
-          disabled={!canNext}
+          disabled={!canNext || saving}
           className={primaryButton}
         >
-          {isLast ? "진단 결과 보기" : "다음"}
+          {isLast ? (saving ? "저장하는 중…" : "진단 결과 보기") : "다음"}
         </button>
       </BottomBar>
     </>
