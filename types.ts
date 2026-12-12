@@ -1,17 +1,25 @@
-// 인터뷰 6문항으로 채워지는 가게 정보
+// 인터뷰(기본 정보 + 6문항)로 채워지는 가게 정보. /api/statement 요청의 brand와 같은 모양입니다.
 export interface Brand {
   /** 가게 이름 */
   name: string;
-  /** 업종과 대표 메뉴·서비스 */
-  category: string;
-  /** 위치(동네) */
-  location: string;
-  /** 주로 오는 손님 */
-  customer: string;
-  /** 손님이 다시 오는 이유(강점) */
-  strength: string;
-  /** 이번 달 알리고 싶은 것 */
-  focus: string;
+  /** 업종 */
+  industry: string;
+  /** 지역(동네) */
+  area: string;
+  /** 원하는 말투 (선택) */
+  tone: string;
+  /** Q1 업종·주 고객·상품 */
+  q1: string;
+  /** Q2 손님의 불편·걱정 */
+  q2: string;
+  /** Q3 대표의 계기와 기준 */
+  q3: string;
+  /** Q4 재방문 이유와 손님이 실제로 쓰는 말 */
+  q4: string;
+  /** Q5 채널 상태 */
+  q5: string;
+  /** Q6 이번 달 목표 */
+  q6: string;
 }
 
 /** 인터뷰 문항의 키 = Brand의 필드 */
@@ -57,24 +65,7 @@ export interface DashboardRecentItem {
 }
 
 /** POST /api/statement 요청의 brand (인터뷰 6문항 + 기본 정보) */
-export interface StatementBrand {
-  name: string;
-  industry: string;
-  area: string;
-  tone: string;
-  /** 업종·주 고객·상품 */
-  q1: string;
-  /** 손님의 불편·걱정 */
-  q2: string;
-  /** 대표의 계기와 기준 */
-  q3: string;
-  /** 재방문 이유와 손님이 실제로 쓰는 말 */
-  q4: string;
-  /** 채널 상태 */
-  q5: string;
-  /** 이번 달 목표 */
-  q6: string;
-}
+export type StatementBrand = Brand;
 
 export type StatementType = "A" | "B" | "C";
 

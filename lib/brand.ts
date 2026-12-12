@@ -20,6 +20,9 @@ export function formatPrice(won: number | null): string {
 
 // localStorage 키
 export const STORAGE_KEYS = {
-  interviewDraft: "milchak:interview-draft",
-  interviewStep: "milchak:interview-step",
+  // v2: 기본 정보 + Q1~Q6 형식 (예전 6문항 답변과 섞이지 않게 키를 바꿈)
+  interviewDraft: "milchak:interview-draft-v2",
+  interviewStep: "milchak:interview-step-v2",
+  /** 마지막 3안 결과(같은 답변이면 다시 호출하지 않기 위해) */
+  statementResult: "milchak:statement-result",
 } as const;

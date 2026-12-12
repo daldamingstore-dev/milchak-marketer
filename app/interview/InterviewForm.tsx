@@ -7,14 +7,21 @@ import BottomBar, {
   secondaryButton,
 } from "@/components/BottomBar";
 import { STORAGE_KEYS } from "@/lib/brand";
-import { EMPTY_BRAND, QUESTIONS } from "@/lib/questions";
-import type { Brand } from "@/types";
+import {
+  BASIC_FIELDS,
+  EMPTY_BRAND,
+  normalizeBrand,
+  QUESTIONS,
+} from "@/lib/questions";
+import type { Brand, BrandField } from "@/types";
+
+// 0단계 = 기본 정보, 1~6단계 = 질문
+const TOTAL_STEPS = QUESTIONS.length + 1;
 
 function loadDraft(): Brand {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.interviewDraft);
-    if (!raw) return EMPTY_BRAND;
-    return { ...EMPTY_BRAND, ...(JSON.parse(raw) as Partial<Brand>) };
+    return raw ? normalizeBrand(JSON.parse(raw)) : EMPTY_BRAND;
   } catch {
     return EMPTY_BRAND;
   }
@@ -22,20 +29,25 @@ function loadDraft(): Brand {
 
 function loadStep(): number {
   const n = Number(localStorage.getItem(STORAGE_KEYS.interviewStep));
-  return Number.isInteger(n) && n >= 0 && n < QUESTIONS.length ? n : 0;
+  return Number.isInteger(n) && n >= 0 && n < TOTAL_STEPS ? n : 0;
 }
+
+const inputClass =
+  "w-full rounded-2xl border border-ink/15 bg-white px-4 py-4 text-lg placeholder:text-ink/35 focus:border-point focus:outline-none focus:ring-2 focus:ring-point/30";
 
 export default function InterviewForm() {
   const router = useRouter();
   const [answers, setAnswers] = useState<Brand>(loadDraft);
   const [step, setStep] = useState<number>(loadStep);
-  const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const firstFieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
 
-  const question = QUESTIONS[step];
-  const value = answers[question.key];
-  const isLast = step === QUESTIONS.length - 1;
-  const canNext = value.trim().length > 0;
-  const progress = Math.round(((step + 1) / QUESTIONS.length) * 100);
+  const isBasic = step === 0;
+  const question = isBasic ? null : QUESTIONS[step - 1];
+  const isLast = step === TOTAL_STEPS - 1;
+  const canNext = isBasic
+    ? BASIC_FIELDS.every((f) => f.optional || answers[f.key].trim())
+    : answers[question!.key].trim().length > 0;
+  const progress = Math.round(((step + 1) / TOTAL_STEPS) * 100);
 
   // 입력할 때마다 저장 → 새로고침해도 유지
   useEffect(() => {
@@ -44,13 +56,16 @@ export default function InterviewForm() {
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.interviewStep, String(step));
-    inputRef.current?.focus({ preventScroll: true });
+    firstFieldRef.current?.focus({ preventScroll: true });
   }, [step]);
+
+  function update(key: BrandField, value: string) {
+    setAnswers((a) => ({ ...a, [key]: value }));
+  }
 
   function handleNext() {
     if (!canNext) return;
     if (isLast) {
-      // AI 호출은 아직 없음. 입력값은 그대로 두고 결과 화면으로 이동.
       router.push("/result");
       return;
     }
@@ -61,15 +76,12 @@ export default function InterviewForm() {
     if (step > 0) setStep((s) => s - 1);
   }
 
-  const inputClass =
-    "mt-6 w-full rounded-2xl border border-ink/15 bg-white px-4 py-4 text-lg placeholder:text-ink/35 focus:border-point focus:outline-none focus:ring-2 focus:ring-point/30";
-
   return (
     <>
       <div className="pt-6">
         <div className="flex items-center justify-between text-base">
           <span className="font-semibold text-point-strong">
-            {step + 1} / {QUESTIONS.length}
+            {isBasic ? "기본 정보" : `질문 ${step} / ${QUESTIONS.length}`}
           </span>
           <span className="text-ink/50">약 5분</span>
         </div>
@@ -95,46 +107,64 @@ export default function InterviewForm() {
           handleNext();
         }}
       >
-        <label htmlFor={`q-${question.key}`} className="block">
-          <span className="block text-[24px] leading-snug font-bold">
-            {question.title}
-          </span>
-          <span className="mt-2 block text-[17px] text-ink/60">
-            {question.hint}
-          </span>
-        </label>
-
-        {question.multiline ? (
-          <textarea
-            key={question.key}
-            id={`q-${question.key}`}
-            ref={inputRef}
-            rows={4}
-            value={value}
-            placeholder={question.placeholder}
-            onChange={(e) =>
-              setAnswers((a) => ({ ...a, [question.key]: e.target.value }))
-            }
-            className={`${inputClass} resize-none`}
-          />
+        {isBasic ? (
+          <>
+            <h1 className="text-[24px] leading-snug font-bold">
+              어떤 가게인지 알려 주세요
+            </h1>
+            <p className="mt-2 text-[17px] text-ink/60">
+              문장에 들어갈 기본 정보예요.
+            </p>
+            <div className="mt-6 flex flex-col gap-5">
+              {BASIC_FIELDS.map((f, i) => (
+                <label key={f.key} htmlFor={`f-${f.key}`} className="block">
+                  <span className="mb-2 block text-base font-semibold">
+                    {f.label}
+                    {f.optional && (
+                      <span className="ml-1 font-normal text-ink/50">(선택)</span>
+                    )}
+                  </span>
+                  <input
+                    id={`f-${f.key}`}
+                    ref={i === 0 ? firstFieldRef : undefined}
+                    type="text"
+                    value={answers[f.key]}
+                    placeholder={f.placeholder}
+                    enterKeyHint={i === BASIC_FIELDS.length - 1 ? "next" : "enter"}
+                    onChange={(e) => update(f.key, e.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+              ))}
+            </div>
+          </>
         ) : (
-          <input
-            key={question.key}
-            id={`q-${question.key}`}
-            ref={inputRef}
-            type="text"
-            value={value}
-            placeholder={question.placeholder}
-            enterKeyHint={isLast ? "done" : "next"}
-            onChange={(e) =>
-              setAnswers((a) => ({ ...a, [question.key]: e.target.value }))
-            }
-            className={inputClass}
-          />
+          <>
+            <label htmlFor={`q-${question!.key}`} className="block">
+              <span className="block text-[24px] leading-snug font-bold">
+                {question!.title}
+              </span>
+              <span className="mt-2 block text-[17px] text-ink/60">
+                {question!.hint}
+              </span>
+            </label>
+            <textarea
+              key={question!.key}
+              id={`q-${question!.key}`}
+              ref={firstFieldRef}
+              rows={4}
+              value={answers[question!.key]}
+              placeholder={question!.placeholder}
+              onChange={(e) => update(question!.key, e.target.value)}
+              className={`${inputClass} mt-6 resize-none`}
+            />
+          </>
         )}
         <p className="mt-3 text-sm text-ink/50">
           입력한 내용은 이 기기에 자동 저장됩니다.
         </p>
+        {/* Enter로 다음 단계 */}
+        <button type="submit" hidden aria-hidden tabIndex={-1} />
       </form>
 
       <BottomBar>
