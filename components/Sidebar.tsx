@@ -50,7 +50,7 @@ function Logo() {
       </span>
       <span className="flex flex-col leading-tight">
         <span className="text-[16px] font-bold">{BRAND.name}</span>
-        <span className="text-[12px] text-ink/50">사장님 대신 5분 처방</span>
+        <span className="text-[12px] text-ink/50">데이터 기반 1인 마케팅 파트너</span>
       </span>
     </Link>
   );

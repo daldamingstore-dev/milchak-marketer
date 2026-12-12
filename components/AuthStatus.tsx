@@ -68,7 +68,7 @@ export default function AuthStatus({ auth }: { auth: AuthState }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="rounded-xl border border-line bg-bg p-3" aria-live="polite">
+      <div className="rounded-xl border border-line bg-white p-3 shadow-sm" aria-live="polite">
         <p className="text-[13px] text-ink/60">오늘 남은 AI 횟수</p>
         <p className="mt-0.5 text-[20px] leading-tight font-bold">
           {usage ? `${usage.remaining}회` : "–"}

@@ -12,6 +12,8 @@ import type {
   DashboardRecentItem,
   StatementResponse,
 } from "@/types";
+import { readRubric, type Rubric } from "@/lib/diagnosis";
+import RubricBars from "./RubricBars";
 import ScoreDonut from "./ScoreDonut";
 import WeekCalendar from "./WeekCalendar";
 
@@ -103,6 +105,76 @@ async function loadOverview(): Promise<Overview> {
   }
 }
 
+type Answers = Record<"q1" | "q2" | "q3" | "q4" | "q5" | "q6", string>;
+
+interface Insights {
+  rubric: Rubric | null;
+  answers: Answers | null;
+}
+
+async function loadInsights(): Promise<Insights> {
+  try {
+    const res = await fetch("/api/dashboard/insights", {
+      headers: await authHeader(),
+      cache: "no-store",
+    });
+    const d = (await res.json()) as {
+      ok?: boolean;
+      rubric?: unknown;
+      answers?: unknown;
+    };
+    if (!d.ok) return { rubric: null, answers: null };
+    const a = (d.answers ?? null) as Record<string, unknown> | null;
+    const s = (v: unknown) => (typeof v === "string" ? v : "");
+    return {
+      rubric: readRubric(d.rubric),
+      answers: a
+        ? {
+            q1: s(a.q1),
+            q2: s(a.q2),
+            q3: s(a.q3),
+            q4: s(a.q4),
+            q5: s(a.q5),
+            q6: s(a.q6),
+          }
+        : null,
+    };
+  } catch {
+    return { rubric: null, answers: null };
+  }
+}
+
+/** /result 에서 이 기기에 저장해 둔 마지막 루브릭 점수 */
+function readSavedRubric(): Rubric | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.statementResult);
+    if (!raw) return null;
+    const data = (JSON.parse(raw) as { data?: StatementResponse }).data;
+    return readRubric(data?.rubric);
+  } catch {
+    return null;
+  }
+}
+
+const rubricTotal = (r: Rubric) =>
+  r.specific + r.voice + r.unique + r.actionable;
+
+/** 비즈니스 모델 4칸: 인터뷰 답을 입력한 그대로 보여 줍니다(다듬지 않음). */
+const MODEL_BOXES: {
+  label: string;
+  from: string;
+  pick: (a: Answers) => string;
+}[] = [
+  { label: "타깃 고객", from: "Q1 업종·주 고객·상품", pick: (a) => a.q1 },
+  {
+    label: "핵심 가치",
+    from: "Q3 대표의 계기와 기준",
+    pick: (a) => a.q3 || a.q4,
+  },
+  { label: "주력 채널", from: "Q5 채널 상태", pick: (a) => a.q5 },
+  { label: "전환 목표", from: "Q6 이번 달 목표", pick: (a) => a.q6 },
+];
+
 /** /result 에서 이 기기에 저장해 둔 마지막 추천 문장(서버가 준 text 그대로) */
 function readSavedStatement(): string {
   try {
@@ -182,6 +254,11 @@ export default function Dashboard() {
     recent: null,
   });
   const [statement, setStatement] = useState("");
+  const [insights, setInsights] = useState<Insights>({
+    rubric: null,
+    answers: null,
+  });
+  const [savedRubric, setSavedRubric] = useState<Rubric | null>(null);
   // 이 화면은 로그인 확인(RequireAuth)을 지난 뒤에만 그려집니다.
   const admin = useIsAdmin(true);
 
@@ -204,8 +281,13 @@ export default function Dashboard() {
     loadOverview().then((o) => {
       if (alive) setOverview(o);
     });
+    loadInsights().then((i) => {
+      if (alive) setInsights(i);
+    });
     Promise.resolve().then(() => {
-      if (alive) setStatement(readSavedStatement());
+      if (!alive) return;
+      setStatement(readSavedStatement());
+      setSavedRubric(readSavedRubric());
     });
     return () => {
       alive = false;
@@ -227,6 +309,15 @@ export default function Dashboard() {
 
   const { data } = state;
   const diagnosed = data.totalDiagnoses > 0;
+  // 점수 출처: 최근 진단(DB) → 이 기기의 최근 결과 → 없음(0점)
+  const rubric = insights.rubric ?? savedRubric;
+  const rubricFrom = insights.rubric
+    ? "최근 진단 기준"
+    : savedRubric
+      ? "이 기기의 최근 결과 기준"
+      : "아직 진단 전";
+  const total = diagnosed ? data.lastScore : rubric ? rubricTotal(rubric) : 0;
+  const answers = insights.answers;
   const meta = [overview.brand?.industry, overview.brand?.area]
     .filter(Boolean)
     .join(" · ");
@@ -304,32 +395,61 @@ export default function Dashboard() {
         </ul>
       </section>
 
+      {/* 비즈니스 모델 한눈에 보기 */}
+      <section aria-labelledby="model" className={`${card} p-5`}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="model" className="text-[17px] font-bold">
+            비즈니스 모델 한눈에 보기
+          </h2>
+          <span className="text-[12px] text-ink/45">
+            인터뷰 답(Q1~Q6)을 그대로 모았어요
+          </span>
+        </div>
+        <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {MODEL_BOXES.map((b) => {
+            const text = answers ? b.pick(answers).trim() : "";
+            return (
+              <div
+                key={b.label}
+                className="flex flex-col rounded-xl border border-line bg-white p-4 shadow-sm"
+              >
+                <dt className="flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-mint" />
+                  <span className="text-[13px] font-semibold text-mint-strong">
+                    {b.label}
+                  </span>
+                </dt>
+                <dd
+                  className={`mt-2 line-clamp-3 text-[14px] leading-relaxed ${text ? "font-semibold" : "text-ink/40"}`}
+                  title={text || undefined}
+                >
+                  {text || "아직 답이 없어요"}
+                </dd>
+                <dd className="mt-auto pt-2 text-[11px] text-ink/40">
+                  {b.from}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      </section>
+
       {/* 점수 + 의견 */}
       <section className="grid gap-4 md:grid-cols-2">
         <div className={`${card} flex flex-col p-5`}>
-          <h2 className="text-[17px] font-bold">브랜드 진단 점수</h2>
-          <div className="mt-4 flex flex-wrap items-center gap-6">
-            <ScoreDonut
-              score={diagnosed ? data.lastScore : 0}
-              max={SCORE_MAX}
-            />
-            <dl className="flex flex-col gap-3 text-[15px]">
-              <div>
-                <dt className="text-ink/50">누적 진단</dt>
-                <dd className="text-[20px] font-bold">
-                  {data.totalDiagnoses}회
-                </dd>
-              </div>
-              <div>
-                <dt className="text-ink/50">예정 글감</dt>
-                <dd className="text-[20px] font-bold">{data.nextPlanned}건</dd>
-              </div>
-              {!diagnosed && (
-                <dd className="text-[13px] text-ink/50">
-                  아직 저장된 진단 점수가 없어요.
-                </dd>
-              )}
-            </dl>
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-[17px] font-bold">브랜드 진단 점수</h2>
+            <span className="text-[12px] text-ink/45">{rubricFrom}</span>
+          </div>
+          <div className="mt-4 grid items-center gap-6 sm:grid-cols-[auto_1fr]">
+            <div className="flex flex-col items-center gap-2">
+              <ScoreDonut score={total} max={SCORE_MAX} />
+              <p className="text-[13px] text-ink/50">
+                누적 진단 <b className="text-ink">{data.totalDiagnoses}</b>회 ·
+                예정 글감 <b className="text-ink">{data.nextPlanned}</b>건
+              </p>
+            </div>
+            <RubricBars rubric={rubric} />
           </div>
           <div className="mt-6 border-t border-line pt-5">
             <WeekCalendar />

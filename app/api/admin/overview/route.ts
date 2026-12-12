@@ -4,7 +4,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 // 운영자 보드 숫자와 가입 브랜드 목록. 운영자(ADMIN_EMAILS)만. 읽기 전용.
 // → { ok, stats: { brands, diagnoses, aiToday, feedback }, brands: AdminBrandRow[] }
-// 숫자를 못 읽은 칸은 null(화면은 "–"). 가게 이름·지역·이메일은 가려서 내보냅니다.
+// 숫자를 못 읽은 칸은 null(화면은 "–"). 가게 이름·지역은 그대로, 계정 이메일만 가려서 내보냅니다.
 
 const DB_TIMEOUT_MS = 5_000;
 const BRAND_LIMIT = 200;
@@ -21,21 +21,6 @@ interface AdminBrandRow {
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
-
-/** 첫 글자와 끝 글자만 남깁니다. 예) 모퉁이 커피 → 모****피 */
-function maskName(v: string): string {
-  const c = Array.from(v.trim());
-  if (c.length <= 1) return c.length ? "*" : "";
-  if (c.length === 2) return `${c[0]}*`;
-  return `${c[0]}${"*".repeat(Math.min(c.length - 2, 4))}${c[c.length - 1]}`;
-}
-
-/** 큰 지역 이름(첫 단어)만 남깁니다. 예) 서울 마포구 망원동 → 서울 ** */
-function maskArea(v: string): string {
-  const parts = v.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "";
-  return parts.length === 1 ? parts[0] : `${parts[0]} **`;
-}
 
 /** 아이디 앞 2글자와 도메인만. 예) daldaming@gmail.com → da***@gmail.com */
 function maskEmail(v: string): string {
@@ -107,9 +92,9 @@ export async function GET(request: Request) {
 
   const list: AdminBrandRow[] = (brandRows.data ?? []).map((b) => ({
     id: String(b.id),
-    name: maskName(String(b.name ?? "")),
+    name: String(b.name ?? ""),
     industry: String(b.industry ?? ""),
-    area: maskArea(String(b.area ?? "")),
+    area: String(b.area ?? ""),
     owner: b.user_id ? maskEmail(emails.get(String(b.user_id)) ?? "") || "회원" : "예시 데이터",
     diagnoses: perBrand.get(String(b.id)) ?? 0,
     created_at: String(b.created_at ?? ""),

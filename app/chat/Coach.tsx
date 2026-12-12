@@ -176,7 +176,7 @@ export default function Coach() {
           e.preventDefault();
           send(input);
         }}
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-ink/10 bg-bg/95 backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white shadow-sm lg:left-60"
       >
         <div className="mx-auto max-w-md px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
           <label htmlFor="coach-input" className="sr-only">

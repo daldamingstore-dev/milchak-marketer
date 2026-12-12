@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { authHeader } from "@/lib/supabase/client";
+import BrandDetail from "./BrandDetail";
 import FeedbackAdmin from "./feedback/FeedbackAdmin";
 
 interface Stats {
@@ -50,6 +51,7 @@ async function load(): Promise<State> {
 
 export default function AdminBoard() {
   const [state, setState] = useState<State>({ status: "loading" });
+  const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -93,7 +95,7 @@ export default function AdminBoard() {
           </span>
           <h1 className="mt-2 text-[26px] leading-snug font-bold">운영자 보드</h1>
           <p className="mt-1 text-[15px] text-ink/55">
-            가게 이름·지역·이메일은 일부를 가려서 보여 드려요.
+            계정 이메일은 일부를 가려서 보여 드려요. 브랜드 행을 누르면 아래에 상세가 펼쳐져요.
           </p>
         </div>
       </header>
@@ -139,8 +141,24 @@ export default function AdminBoard() {
               </thead>
               <tbody className="divide-y divide-line">
                 {brands.map((b) => (
-                  <tr key={b.id}>
-                    <td className="px-5 py-3 font-semibold">{b.name}</td>
+                  <tr
+                    key={b.id}
+                    onClick={() => setSelected((cur) => (cur === b.id ? null : b.id))}
+                    className={`cursor-pointer hover:bg-bg ${selected === b.id ? "bg-mint-soft/60" : ""}`}
+                  >
+                    <td className="px-5 py-3 font-semibold">
+                      <button
+                        type="button"
+                        aria-expanded={selected === b.id}
+                        className="text-left hover:underline"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelected((cur) => (cur === b.id ? null : b.id));
+                        }}
+                      >
+                        {b.name || "(이름 없음)"}
+                      </button>
+                    </td>
                     <td className="px-3 py-3">
                       <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[12px] font-semibold text-slate-700">
                         {b.industry || "–"}
@@ -156,6 +174,7 @@ export default function AdminBoard() {
             </table>
           </div>
         )}
+        {selected && <BrandDetail key={selected} id={selected} onClose={() => setSelected(null)} />}
       </section>
 
       <section aria-labelledby="feedback" className={`${card} px-5 pt-5`}>
