@@ -115,13 +115,13 @@ export default function Dashboard() {
 
       <section aria-labelledby="recent" className="mt-8">
         <h2 id="recent" className="text-xl font-bold">
-          최근 진단
+          최근 콘텐츠
         </h2>
         {data.recent.length === 0 ? (
           <div className="mt-4 rounded-2xl border border-dashed border-ink/15 bg-white px-5 py-10 text-center">
-            <p className="text-lg font-semibold">아직 진단 기록이 없어요.</p>
+            <p className="text-lg font-semibold">아직 발행한 콘텐츠가 없어요.</p>
             <p className="mt-2 text-base text-ink/60">
-              첫 진단을 마치면 이곳에 날짜별로 쌓입니다.
+              발행한 글이 이곳에 날짜순으로 쌓입니다.
             </p>
           </div>
         ) : (
