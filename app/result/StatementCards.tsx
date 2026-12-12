@@ -235,7 +235,7 @@ function Body({ state, onRetry }: { state: State; onRetry: () => void }) {
         {data.statements.map((s) => (
           <li
             key={s.type}
-            className="rounded-2xl border border-ink/10 bg-white p-5"
+            className="rounded-2xl border border-line bg-white shadow-sm p-5"
           >
             <p className="text-sm font-semibold text-ink/60">
               {s.type}안 {TYPE_NAMES[s.type] ?? ""}

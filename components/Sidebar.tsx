@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AuthStatus from "@/components/AuthStatus";
 import { BRAND } from "@/lib/brand";
-import { authHeader } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/useAuth";
+import { useIsAdmin } from "@/lib/useIsAdmin";
 
 // PC(lg 이상): 왼쪽 고정 사이드바 240px.
 // 휴대폰·태블릿: 위쪽 메뉴 줄 + [메뉴] 버튼을 누르면 같은 내용이 펼쳐집니다.
@@ -25,23 +25,20 @@ const NAV: NavItem[] = [
   { href: "/interview", label: "새 진단", icon: icon("M12 5v14M5 12h14") },
   { href: "/result", label: "진단 결과", icon: icon("M9 12l2 2 4-4M5 4h14v16H5z") },
   { href: "/chat", label: "브랜드 코치", icon: icon("M4 5h16v11H8l-4 4z") },
-  { href: "/simulator", label: "3D 꾸준함 체험", icon: icon("M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5") },
 ];
 
-const ADMIN_ITEM: NavItem = {
-  href: "/admin/feedback",
-  label: "의견함",
-  icon: icon("M4 4h16v12H4zM4 16l4 4h8l4-4"),
-};
-
-async function fetchIsAdmin(): Promise<boolean> {
-  try {
-    const res = await fetch("/api/admin/check", { headers: await authHeader(), cache: "no-store" });
-    const data = (await res.json()) as { admin?: unknown };
-    return data.admin === true;
-  } catch {
-    return false;
-  }
+/** ADMIN_EMAILS 계정에만 보이는 [운영자 모드] 버튼 */
+export function AdminModeButton({ onNavigate, className = "" }: { onNavigate?: () => void; className?: string }) {
+  return (
+    <Link
+      href="/admin"
+      onClick={onNavigate}
+      className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-navy bg-white px-3 text-[14px] font-semibold text-navy shadow-sm hover:bg-bg ${className}`}
+    >
+      {icon("M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z")}
+      운영자 모드
+    </Link>
+  );
 }
 
 function Logo() {
@@ -88,32 +85,20 @@ export default function Sidebar() {
   const auth = useAuth();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [admin, setAdmin] = useState(false);
-  const signedIn = auth.status === "in";
-
-  useEffect(() => {
-    if (!signedIn) return;
-    let alive = true;
-    fetchIsAdmin().then((ok) => {
-      if (alive) setAdmin(ok);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [signedIn]);
-
-  const items = signedIn && admin ? [...NAV, ADMIN_ITEM] : NAV;
+  const admin = useIsAdmin(auth.status === "in");
+  const items = NAV;
   const close = () => setOpen(false);
 
   return (
     <>
       {/* PC: 왼쪽 고정 사이드바 */}
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-line bg-white px-4 py-6 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-line bg-white px-4 py-6 shadow-sm lg:flex">
         <div className="px-1">
           <Logo />
         </div>
         <nav aria-label="주 메뉴" className="mt-8 flex-1 overflow-y-auto">
           <NavList items={items} pathname={pathname} />
+          {admin && <AdminModeButton className="mt-4 w-full" />}
         </nav>
         <div className="border-t border-line pt-4">
           <AuthStatus auth={auth} />
@@ -121,7 +106,7 @@ export default function Sidebar() {
       </aside>
 
       {/* 휴대폰·태블릿: 위쪽 메뉴 */}
-      <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-20 border-b border-line bg-white shadow-sm lg:hidden">
         <div className="flex h-14 items-center justify-between px-4">
           <Logo />
           <button
@@ -139,6 +124,7 @@ export default function Sidebar() {
           <div id="mobile-menu" className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-line px-4 pt-3 pb-5">
             <nav aria-label="주 메뉴">
               <NavList items={items} pathname={pathname} onNavigate={close} />
+              {admin && <AdminModeButton onNavigate={close} className="mt-3 w-full" />}
             </nav>
             <div className="mt-4 border-t border-line pt-4">
               <AuthStatus auth={auth} />

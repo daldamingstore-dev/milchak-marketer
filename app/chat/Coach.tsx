@@ -43,7 +43,7 @@ async function ask(question: string): Promise<ChatResponse | null> {
 
 function SourceCard({ source }: { source: ChatSource }) {
   return (
-    <li className="rounded-xl border border-ink/10 bg-white px-4 py-3">
+    <li className="rounded-xl border border-line bg-white shadow-sm px-4 py-3">
       <span className="text-[13px] font-semibold text-point-strong">
         {source.type === "case" ? "익명 사례" : "지난 글"}
       </span>
@@ -62,7 +62,7 @@ function Answer({ turn, onRetry }: { turn: Turn; onRetry: (q: string) => void })
   // 실패(호출 오류): 다시 시도 안내
   if (turn.status === "error" || turn.data.fallback) {
     return (
-      <div className="rounded-2xl border border-ink/10 bg-white px-4 py-4">
+      <div className="rounded-2xl border border-line bg-white shadow-sm px-4 py-4">
         <p className="text-[13px] font-semibold text-ink/50">연결 문제</p>
         <p className="mt-1 text-[17px] leading-relaxed">
           {turn.status === "done" ? turn.data.answer : "지금은 답을 만들지 못했어요. 잠시 뒤 다시 물어봐 주세요."}

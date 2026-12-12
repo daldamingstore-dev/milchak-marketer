@@ -3,10 +3,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import FeedbackBox from "@/components/FeedbackBox";
+import { AdminModeButton } from "@/components/Sidebar";
 import { STORAGE_KEYS } from "@/lib/brand";
 import { authHeader } from "@/lib/supabase/client";
-import type { DashboardData, DashboardRecentItem, StatementResponse } from "@/types";
+import { useIsAdmin } from "@/lib/useIsAdmin";
+import type {
+  DashboardData,
+  DashboardRecentItem,
+  StatementResponse,
+} from "@/types";
 import ScoreDonut from "./ScoreDonut";
+import WeekCalendar from "./WeekCalendar";
 
 // 데이터: GET /api/dashboard(기본 숫자·최근 발행 글) + GET /api/dashboard/overview(업종·지역, 채널·상태).
 // overview를 못 읽어도 기본 값만으로 화면을 그립니다.
@@ -63,7 +70,10 @@ function normalize(raw: unknown): DashboardData {
 async function loadOverview(): Promise<Overview> {
   const none: Overview = { brand: null, recent: null };
   try {
-    const res = await fetch("/api/dashboard/overview", { headers: await authHeader(), cache: "no-store" });
+    const res = await fetch("/api/dashboard/overview", {
+      headers: await authHeader(),
+      cache: "no-store",
+    });
     const d = (await res.json()) as {
       ok?: boolean;
       brand?: { industry?: unknown; area?: unknown } | null;
@@ -72,11 +82,19 @@ async function loadOverview(): Promise<Overview> {
     if (!d.ok) return none;
     const s = (v: unknown) => (typeof v === "string" ? v : "");
     return {
-      brand: d.brand ? { industry: s(d.brand.industry), area: s(d.brand.area) } : null,
+      brand: d.brand
+        ? { industry: s(d.brand.industry), area: s(d.brand.area) }
+        : null,
       recent: Array.isArray(d.recent)
         ? d.recent.map((it, i) => {
             const o = (it ?? {}) as Record<string, unknown>;
-            return { key: `o${i}`, title: s(o.title), channel: s(o.channel), status: s(o.status), at: s(o.at) };
+            return {
+              key: `o${i}`,
+              title: s(o.title),
+              channel: s(o.channel),
+              status: s(o.status),
+              at: s(o.at),
+            };
           })
         : null,
     };
@@ -92,7 +110,9 @@ function readSavedStatement(): string {
     if (!raw) return "";
     const data = (JSON.parse(raw) as { data?: StatementResponse }).data;
     if (!data || !Array.isArray(data.statements)) return "";
-    const pick = data.statements.find((s) => s.type === data.recommended) ?? data.statements[0];
+    const pick =
+      data.statements.find((s) => s.type === data.recommended) ??
+      data.statements[0];
     return typeof pick?.text === "string" ? pick.text : "";
   } catch {
     return "";
@@ -102,7 +122,12 @@ function readSavedStatement(): string {
 function formatDate(at: string): string {
   const d = new Date(at);
   if (!at || Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "short", day: "numeric" });
+  return d.toLocaleDateString("ko-KR", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
 }
 
 const STATUS_STYLE: Record<string, string> = {
@@ -112,7 +137,7 @@ const STATUS_STYLE: Record<string, string> = {
   예정: "border border-line bg-white text-ink/60",
 };
 
-const card = "rounded-2xl border border-line bg-white";
+const card = "rounded-2xl border border-line bg-white shadow-sm";
 const navyButton =
   "inline-flex h-11 items-center justify-center rounded-xl bg-navy px-4 text-[15px] font-semibold text-white hover:bg-slate-800 active:opacity-80";
 
@@ -138,7 +163,9 @@ function PrescriptionCard({
       </span>
       <h3 className="text-[18px] leading-snug font-bold">{title}</h3>
       {quote ? (
-        <p className="rounded-xl bg-bg px-3 py-2 text-[15px] leading-relaxed font-semibold">“{quote}”</p>
+        <p className="rounded-xl bg-bg px-3 py-2 text-[15px] leading-relaxed font-semibold">
+          “{quote}”
+        </p>
       ) : null}
       <p className="text-[14px] leading-relaxed text-ink/60">{body}</p>
       <Link href={href} className={`${navyButton} mt-auto`}>
@@ -150,13 +177,20 @@ function PrescriptionCard({
 
 export default function Dashboard() {
   const [state, setState] = useState<State>({ status: "loading" });
-  const [overview, setOverview] = useState<Overview>({ brand: null, recent: null });
+  const [overview, setOverview] = useState<Overview>({
+    brand: null,
+    recent: null,
+  });
   const [statement, setStatement] = useState("");
+  // 이 화면은 로그인 확인(RequireAuth)을 지난 뒤에만 그려집니다.
+  const admin = useIsAdmin(true);
 
   useEffect(() => {
     let alive = true;
     authHeader()
-      .then((headers) => fetch("/api/dashboard", { cache: "no-store", headers }))
+      .then((headers) =>
+        fetch("/api/dashboard", { cache: "no-store", headers }),
+      )
       .then((res) => {
         if (!res.ok) throw new Error(String(res.status));
         return res.json();
@@ -193,10 +227,18 @@ export default function Dashboard() {
 
   const { data } = state;
   const diagnosed = data.totalDiagnoses > 0;
-  const meta = [overview.brand?.industry, overview.brand?.area].filter(Boolean).join(" · ");
+  const meta = [overview.brand?.industry, overview.brand?.area]
+    .filter(Boolean)
+    .join(" · ");
   const recent: RecentRow[] =
     overview.recent ??
-    data.recent.map((it) => ({ key: `d${it.id}`, title: it.title, channel: "", status: "발행됨", at: it.at }));
+    data.recent.map((it) => ({
+      key: `d${it.id}`,
+      title: it.title,
+      channel: "",
+      status: "발행됨",
+      at: it.at,
+    }));
 
   return (
     <div className="flex flex-col gap-8 pt-8 pb-16">
@@ -208,14 +250,23 @@ export default function Dashboard() {
           </h1>
           {meta && <p className="mt-1 text-[15px] text-ink/55">{meta}</p>}
         </div>
-        <span
-          className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold ${
-            diagnosed ? "bg-mint-soft text-mint-strong" : "border border-line bg-white text-ink/55"
-          }`}
-        >
-          <span className={`h-2 w-2 rounded-full ${diagnosed ? "bg-mint" : "bg-ink/25"}`} />
-          {diagnosed ? `브랜드 점수 ${data.lastScore} / ${SCORE_MAX}` : "아직 진단 전"}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {admin && <AdminModeButton />}
+          <span
+            className={`inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold ${
+              diagnosed
+                ? "bg-mint-soft text-mint-strong"
+                : "border border-line bg-white text-ink/55"
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${diagnosed ? "bg-mint" : "bg-ink/25"}`}
+            />
+            {diagnosed
+              ? `브랜드 점수 ${data.lastScore} / ${SCORE_MAX}`
+              : "아직 진단 전"}
+          </span>
+        </div>
       </header>
 
       {/* 오늘의 핵심 처방 3가지 */}
@@ -245,10 +296,10 @@ export default function Dashboard() {
           />
           <PrescriptionCard
             step="3"
-            title="4주 꾸준함 3D 시뮬레이터"
-            body="일주일에 몇 번 올릴지 정하면 4주 달력에 올리는 날이 켜져요."
-            href="/simulator"
-            cta="3D 체험하기"
+            title="새 브랜드 진단"
+            body="가게 사정이 바뀌었다면 6가지 질문에 다시 답하고 새 처방을 받아 보세요."
+            href="/interview"
+            cta="새 진단 시작"
           />
         </ul>
       </section>
@@ -257,31 +308,35 @@ export default function Dashboard() {
       <section className="grid gap-4 md:grid-cols-2">
         <div className={`${card} flex flex-col p-5`}>
           <h2 className="text-[17px] font-bold">브랜드 진단 점수</h2>
-          {diagnosed ? (
-            <div className="mt-4 flex flex-1 flex-wrap items-center gap-6">
-              <ScoreDonut score={data.lastScore} max={SCORE_MAX} />
-              <dl className="flex flex-col gap-3 text-[15px]">
-                <div>
-                  <dt className="text-ink/50">누적 진단</dt>
-                  <dd className="text-[20px] font-bold">{data.totalDiagnoses}회</dd>
-                </div>
-                <div>
-                  <dt className="text-ink/50">예정 글감</dt>
-                  <dd className="text-[20px] font-bold">{data.nextPlanned}건</dd>
-                </div>
-              </dl>
-            </div>
-          ) : (
-            <div className="mt-4 flex flex-1 flex-col items-start justify-center gap-3">
-              <p className="text-[15px] text-ink/60">아직 저장된 진단 점수가 없어요.</p>
-              <Link href="/interview" className={navyButton}>
-                새 진단 시작
-              </Link>
-            </div>
-          )}
+          <div className="mt-4 flex flex-wrap items-center gap-6">
+            <ScoreDonut
+              score={diagnosed ? data.lastScore : 0}
+              max={SCORE_MAX}
+            />
+            <dl className="flex flex-col gap-3 text-[15px]">
+              <div>
+                <dt className="text-ink/50">누적 진단</dt>
+                <dd className="text-[20px] font-bold">
+                  {data.totalDiagnoses}회
+                </dd>
+              </div>
+              <div>
+                <dt className="text-ink/50">예정 글감</dt>
+                <dd className="text-[20px] font-bold">{data.nextPlanned}건</dd>
+              </div>
+              {!diagnosed && (
+                <dd className="text-[13px] text-ink/50">
+                  아직 저장된 진단 점수가 없어요.
+                </dd>
+              )}
+            </dl>
+          </div>
+          <div className="mt-6 border-t border-line pt-5">
+            <WeekCalendar />
+          </div>
         </div>
 
-        <div className={`${card} flex flex-col justify-center p-5`}>
+        <div className={`${card} flex flex-col p-5`}>
           <FeedbackBox
             source="dashboard"
             label="이런 기능 있으면 좋겠어요"
@@ -301,19 +356,28 @@ export default function Dashboard() {
         {recent.length === 0 ? (
           <div className="px-5 py-12 text-center">
             <p className="text-[16px] font-semibold">아직 콘텐츠가 없어요.</p>
-            <p className="mt-1 text-[14px] text-ink/55">만든 글이 이곳에 최신순으로 쌓입니다.</p>
+            <p className="mt-1 text-[14px] text-ink/55">
+              만든 글이 이곳에 최신순으로 쌓입니다.
+            </p>
           </div>
         ) : (
           <ul className="divide-y divide-line">
             {recent.map((it) => (
-              <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-4">
+              <li
+                key={it.key}
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-4"
+              >
                 {it.channel && (
                   <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[12px] font-semibold text-slate-700">
                     {it.channel}
                   </span>
                 )}
-                <p className="min-w-0 flex-1 basis-60 text-[15px] leading-snug font-semibold">{it.title}</p>
-                <span className="text-[13px] text-ink/45">{formatDate(it.at)}</span>
+                <p className="min-w-0 flex-1 basis-60 text-[15px] leading-snug font-semibold">
+                  {it.title}
+                </p>
+                <span className="text-[13px] text-ink/45">
+                  {formatDate(it.at)}
+                </span>
                 {it.status && (
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
@@ -330,7 +394,9 @@ export default function Dashboard() {
       </section>
 
       {data.source === "mock" && (
-        <p className="text-sm text-ink/45">지금은 예시 데이터로 보여 드리고 있어요.</p>
+        <p className="text-sm text-ink/45">
+          지금은 예시 데이터로 보여 드리고 있어요.
+        </p>
       )}
     </div>
   );

@@ -29,7 +29,7 @@ function supportsWebGL(): boolean {
 /** WebGL이 안 되는 기기용 평면 달력 */
 function FlatCalendar({ lit }: { lit: Set<number> }) {
   return (
-    <div className="rounded-2xl border border-ink/10 bg-white p-4" role="img" aria-label="4주 달력">
+    <div className="rounded-2xl border border-line bg-white shadow-sm p-4" role="img" aria-label="4주 달력">
       <div className="grid grid-cols-[2.5rem_repeat(7,1fr)] gap-1.5 text-center text-[13px] text-ink/50">
         <span />
         {DAY_LABELS.map((d) => (
@@ -67,7 +67,7 @@ export default function Simulator() {
         </p>
       </section>
 
-      <section className="mt-6 rounded-2xl border border-ink/10 bg-white p-5">
+      <section className="mt-6 rounded-2xl border border-line bg-white shadow-sm p-5">
         <label htmlFor="per-week" className="flex items-baseline justify-between">
           <span className="text-[17px] font-semibold">주 몇 회 발행</span>
           <span className="text-[22px] font-bold text-point-strong">주 {perWeek}회</span>

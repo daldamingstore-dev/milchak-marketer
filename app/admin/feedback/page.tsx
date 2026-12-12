@@ -8,7 +8,8 @@ export default function AdminFeedbackPage() {
   return (
     <>
       <section className="pt-8 pb-2">
-        <h1 className="text-[26px] leading-snug font-bold">고객 의견</h1>
+        <a href="/admin" className="text-[14px] font-semibold text-ink/55 hover:text-ink">← 운영자 보드</a>
+        <h1 className="mt-1 text-[26px] leading-snug font-bold">고객 의견</h1>
         <p className="mt-2 text-[15px] text-ink/60">운영자만 볼 수 있어요. 최신순으로 보여 드려요.</p>
       </section>
       <FeedbackAdmin />

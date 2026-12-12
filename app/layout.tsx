@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#F8FAFC",
+  themeColor: "#F1F5F9",
 };
 
 // PC: 왼쪽 사이드바(240px) + 오른쪽 본문. 휴대폰: 위쪽 메뉴 + 본문.

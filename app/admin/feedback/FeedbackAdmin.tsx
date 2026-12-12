@@ -157,7 +157,7 @@ export default function FeedbackAdmin() {
             <p className="mb-2 text-[14px] text-ink/50">{state.items.length}건</p>
             <ul className="flex flex-col gap-2">
               {state.items.map((it) => (
-                <li key={it.id} className="rounded-xl border border-ink/10 bg-white p-4">
+                <li key={it.id} className="rounded-xl border border-line bg-white shadow-sm p-4">
                   <div className="flex flex-wrap items-center gap-2 text-[13px]">
                     <span className="rounded-full bg-point-soft px-2 py-0.5 text-point-strong">
                       {SOURCE_LABELS[it.source] ?? it.source}

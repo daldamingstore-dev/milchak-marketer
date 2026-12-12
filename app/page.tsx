@@ -50,7 +50,7 @@ export default function Home() {
           {EXAMPLES.map((ex) => (
             <li
               key={ex.shop}
-              className="rounded-2xl border border-ink/10 bg-white p-5"
+              className="rounded-2xl border border-line bg-white shadow-sm p-5"
             >
               <p className="text-base font-semibold text-ink/60">{ex.shop}</p>
               <div className="mt-3">
