@@ -39,6 +39,23 @@ export interface AeoCheckItem {
   tip?: string;
 }
 
+/** GET /api/dashboard 응답. 화면은 이 모양에만 의존합니다. */
+export interface DashboardData {
+  brandName: string;
+  totalDiagnoses: number;
+  lastScore: number;
+  nextPlanned: number;
+  recent: DashboardRecentItem[];
+  source: "mock" | "db";
+}
+
+export interface DashboardRecentItem {
+  id: number;
+  title: string;
+  /** YYYY-MM-DD */
+  at: string;
+}
+
 /** 진단 결과 한 건 */
 export interface Diagnosis {
   id: string;

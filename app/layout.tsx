@@ -27,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               href="/history"
               className="flex h-11 items-center px-2 text-base text-ink/70"
             >
-              지난 진단
+              대시보드
             </Link>
           </div>
         </header>

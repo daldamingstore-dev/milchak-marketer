@@ -46,7 +46,7 @@ export default function ResultPage() {
           답변 고치기
         </Link>
         <Link href="/history" className={primaryButton}>
-          지난 진단 보기
+          대시보드 보기
         </Link>
       </BottomBar>
     </>
