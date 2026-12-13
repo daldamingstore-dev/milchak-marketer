@@ -21,7 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ko" className="h-full antialiased">
       <body className="min-h-full">
         <Sidebar />
-        <div className="flex min-h-dvh flex-col lg:pl-60">
+        <div className="flex min-h-dvh flex-col lg:pl-60 lg:has-[[data-full-screen]]:pl-0">
           <MainFrame>{children}</MainFrame>
         </div>
       </body>

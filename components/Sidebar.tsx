@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isFullScreen } from "@/components/MainFrame";
 import AuthStatus from "@/components/AuthStatus";
 import FeedbackBox from "@/components/FeedbackBox";
 import { BRAND } from "@/lib/brand";
@@ -187,6 +188,7 @@ export default function Sidebar() {
   const admin = useIsAdmin(auth.status === "in");
   const items = NAV;
   const close = () => setOpen(false);
+  if (isFullScreen(pathname)) return null;
 
   return (
     <>

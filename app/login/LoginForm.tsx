@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { primaryButton, secondaryButton } from "@/components/BottomBar";
+import { secondaryButton } from "@/components/BottomBar";
 import { STORAGE_KEYS } from "@/lib/brand";
 import { hasAnyAnswer, normalizeBrand } from "@/lib/questions";
 import {
@@ -58,6 +58,9 @@ function seedInterview(p: SignupProfile) {
     // 저장 공간이 없어도 가입은 그대로
   }
 }
+
+const submitButton =
+  "flex h-14 items-center justify-center rounded-2xl bg-mint px-5 text-[18px] font-bold text-navy hover:brightness-95 active:opacity-80 disabled:bg-ink/10 disabled:text-ink/40";
 
 const inputClass =
   "h-14 rounded-2xl border border-ink/15 bg-white px-4 text-[17px] outline-none focus:border-point";
@@ -173,10 +176,10 @@ export default function LoginForm() {
   }
 
   return (
-    <section className="pt-8 pb-10">
-      <h1 className="text-[26px] leading-snug font-bold">
-        {mode === "login" ? "로그인" : "회원가입"}
-      </h1>
+    <div>
+      <h2 className="text-[24px] leading-snug font-bold">
+        {mode === "login" ? "로그인" : "간편 회원가입"}
+      </h2>
       <p className="mt-2 text-[17px] text-ink/60">
         {mode === "login"
           ? "진단 결과와 가게 기록은 로그인한 뒤에 볼 수 있어요."
@@ -294,7 +297,7 @@ export default function LoginForm() {
         )}
 
         <div className="mt-2 flex flex-col gap-3">
-          <button type="submit" disabled={!canSubmit} className={primaryButton}>
+          <button type="submit" disabled={!canSubmit} className={submitButton}>
             {busy
               ? "처리하는 중…"
               : mode === "login"
@@ -307,10 +310,10 @@ export default function LoginForm() {
             onClick={() => switchMode(mode === "login" ? "signup" : "login")}
             className={`${secondaryButton} disabled:opacity-40`}
           >
-            {mode === "login" ? "회원가입" : "이미 계정이 있어요 · 로그인"}
+            {mode === "login" ? "간편 회원가입" : "이미 계정이 있어요 · 로그인"}
           </button>
         </div>
       </form>
-    </section>
+    </div>
   );
 }
