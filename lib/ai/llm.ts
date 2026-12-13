@@ -23,6 +23,13 @@ export interface LlmRequest {
   model?: string;
   /** 응답 JSON 구조(JSON Schema). Gemini 는 이 구조로만 답하게 강제하고, 다른 공급자는 무시합니다. */
   jsonSchema?: Record<string, unknown>;
+  /** 함께 보낼 사진(base64, 머리말 없이). Gemini 만 읽고, 다른 공급자는 사진 없이 글만 보냅니다. */
+  images?: LlmImage[];
+}
+
+export interface LlmImage {
+  mimeType: "image/jpeg" | "image/png" | "image/webp";
+  data: string;
 }
 
 /** 호출 실패. 메시지에는 키 값이 들어가지 않습니다. */
@@ -79,7 +86,7 @@ async function postJson(
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 
 async function callGemini(
-  { system, user, signal, jsonSchema }: LlmRequest,
+  { system, user, signal, jsonSchema, images }: LlmRequest,
   apiKey: string,
   model: string,
 ): Promise<Omit<LlmResult, "provider" | "model">> {
@@ -89,7 +96,17 @@ async function callGemini(
     { "x-goog-api-key": apiKey },
     {
       systemInstruction: { parts: [{ text: system }] },
-      contents: [{ role: "user", parts: [{ text: user }] }],
+      contents: [
+        {
+          role: "user",
+          parts: [
+            ...(images ?? []).map((img) => ({
+              inlineData: { mimeType: img.mimeType, data: img.data },
+            })),
+            { text: user },
+          ],
+        },
+      ],
       generationConfig: {
         responseMimeType: "application/json",
         ...(jsonSchema ? { responseJsonSchema: jsonSchema } : {}),

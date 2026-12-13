@@ -1,5 +1,8 @@
 "use client";
 
+import PhotoButton from "@/components/PhotoButton";
+import { readCaptureFile } from "@/lib/photo";
+
 import { useEffect, useState } from "react";
 import { STORAGE_KEYS } from "@/lib/brand";
 import {
@@ -10,6 +13,8 @@ import {
   normalizeChannel,
   readChannels,
   type ChannelAccounts,
+  CHANNEL_LABELS,
+  type ChannelKey,
 } from "@/lib/channels";
 import { normalizeBrand } from "@/lib/questions";
 import { authHeader } from "@/lib/supabase/client";
@@ -65,6 +70,7 @@ export default function ProfileCard({
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ brand, channels });
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
   const [notice, setNotice] = useState<{
     kind: "ok" | "error";
     text: string;
@@ -106,6 +112,46 @@ export default function ProfileCard({
     setForm({ brand, channels });
     setNotice(null);
     setEditing(true);
+  }
+
+  async function fillFromCapture(file: File) {
+    setReading(true);
+    setNotice(null);
+    const r = await readCaptureFile<{
+      channel: ChannelKey | null;
+      value: string;
+      businessName: string;
+    }>("profile", file);
+    setReading(false);
+    if (!r.ok) {
+      setNotice({ kind: "error", text: r.message });
+      return;
+    }
+    const { channel, value, businessName } = r.reading;
+    if (!(channel && value) && !businessName) {
+      setNotice({
+        kind: "error",
+        text: "캡처에서 아이디·주소·업체명을 찾지 못했어요. 직접 적어 주세요.",
+      });
+      return;
+    }
+    const base = editing ? form : { brand, channels };
+    const found: string[] = [];
+    const next = { brand: { ...base.brand }, channels: { ...base.channels } };
+    if (channel && value) {
+      next.channels[channel] = value;
+      found.push(`${CHANNEL_LABELS[channel]} ${value}`);
+    }
+    if (businessName) {
+      if (!next.brand.name.trim()) next.brand.name = businessName;
+      found.push(`업체명 ${businessName}`);
+    }
+    setForm(next);
+    setEditing(true);
+    setNotice({
+      kind: "ok",
+      text: `읽은 값: ${found.join(" · ")}. 맞는지 확인한 뒤 [저장]을 눌러 주세요.`,
+    });
   }
 
   async function save() {
@@ -184,6 +230,19 @@ export default function ProfileCard({
             수정
           </button>
         )}
+      </div>
+
+      <div className="mt-3">
+        <PhotoButton
+          label="프로필 캡처 사진으로 자동 채우기"
+          onPick={fillFromCapture}
+          busy={reading || !loaded}
+          busyLabel={reading ? "사진 읽는 중…" : "불러오는 중…"}
+        />
+        <p className="mt-1 text-[12px] text-ink/45">
+          인스타·블로그·플레이스 프로필 화면을 올리면 아이디·주소·업체명을 읽어
+          채워요.
+        </p>
       </div>
 
       {notice && (

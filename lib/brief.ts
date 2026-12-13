@@ -20,8 +20,8 @@ export function buildBrief(input: {
     ["손님·상품", brand.q1],
     ["손님의 불편·걱정", brand.q2],
     ["대표의 계기와 기준", brand.q3],
-    ["손님이 실제로 쓰는 말", brand.q4],
-    ["지금 채널 상태", brand.q5],
+    ["선택 기준·재방문", brand.q4],
+    ["채널·업로드 상태", brand.q5],
     ["이번 달 목표", brand.q6],
   ];
   const where = [brand.area, brand.industry].filter(Boolean).join(" ");

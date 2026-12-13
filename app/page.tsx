@@ -30,7 +30,7 @@ export default function Home() {
           {BRAND.slogan}
         </p>
         <h1 className="mt-3 text-[28px] leading-snug font-bold">
-          6가지 질문에 답하면
+          10가지 질문에 답하면
           <br />
           우리 가게를 알릴
           <br />한 문장이 생깁니다.

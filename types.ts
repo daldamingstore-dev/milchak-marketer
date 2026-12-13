@@ -194,20 +194,39 @@ export interface ProfileCopy {
   naverPlace: string;
 }
 
-export type PostChannel = "instagram" | "blog" | "threads";
+export type PostChannel = "instagram" | "blog" | "threads" | "place" | "daangn";
+
+/** 원고에 딸린 추가 묶음(예: 리뷰 답글 예시, 세팅 체크, 쿠폰 문구) */
+export interface PostExtra {
+  label: string;
+  items: string[];
+}
 
 export interface ChannelPost {
+  /** 인스타그램은 해시태그 5~10개, 나머지는 추천 키워드 5개 */
   keywords: string[];
   /** 블로그만 제목이 있음 */
   title?: string;
   text: string;
+  extras?: PostExtra[];
+}
+
+/** 카드뉴스 한 장(표지 → 핵심 포인트 → 마지막 행동 유도) */
+export interface CardSlide {
+  title: string;
+  body: string;
 }
 
 export interface WeeklyTopic {
   title: string;
   /** 이번 주에 이 글감인 이유 1줄 */
   why: string;
-  posts: Record<PostChannel, ChannelPost>;
+  /** 예전 결과에는 인스타·블로그·스레드만 있을 수 있습니다 */
+  posts: Partial<Record<PostChannel, ChannelPost>>;
+  /** 카드뉴스 5장 문구(예전 결과에는 없을 수 있음) */
+  cards?: CardSlide[];
+  /** AI가 실패해 예시로 채운 글감 */
+  example?: boolean;
 }
 
 /** 밀착 채널 매트릭스: 상권 × 고객이 고르는 기준 */

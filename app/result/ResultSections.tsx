@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import CopyButton from "@/components/CopyButton";
 import { AREA_LABELS } from "@/lib/bottleneck";
 import { GRID, quadrantOf, SCOPE_LABELS, STYLE_LABELS } from "@/lib/matrix";
@@ -28,6 +28,8 @@ const CHANNEL_NAMES: Record<PostChannel, string> = {
   instagram: "인스타그램",
   blog: "네이버 블로그",
   threads: "스레드",
+  place: "네이버 플레이스",
+  daangn: "당근",
 };
 const AREAS: FunnelArea[] = ["inflow", "trust", "conversion"];
 
@@ -451,28 +453,45 @@ export function ProfileSection({
   );
 }
 
-// 4) 이번 주 글감 3개 × 채널 탭
+// 4) 이번 주 글감 3개 × 5대 채널 탭(예전 결과는 있는 채널만)
 export function WeeklySection({
   topics,
   example,
   className,
+  title = "이번 주 글감 · 채널별 완성 원고",
+  right,
 }: {
   topics: WeeklyTopic[];
   example: boolean;
   className: string;
+  title?: string;
+  right?: ReactNode;
 }) {
   const [ti, setTi] = useState(0);
-  const [ch, setCh] = useState<PostChannel>("instagram");
+  const [picked, setPicked] = useState<PostChannel>("instagram");
   const topic = topics[Math.min(ti, topics.length - 1)];
+  const channels = (Object.keys(CHANNEL_NAMES) as PostChannel[]).filter(
+    (c) => topic.posts[c],
+  );
+  const ch = channels.includes(picked) ? picked : channels[0];
   const post = topic.posts[ch];
+  if (!post) return null;
   const tags = post.keywords.map((k) => `#${k}`).join(" ");
-  const full = [post.title, post.text, ch === "instagram" ? tags : ""]
+  const extrasText = (post.extras ?? [])
+    .map((x) => `[${x.label}]\n${x.items.map((it) => `- ${it}`).join("\n")}`)
+    .join("\n\n");
+  const full = [
+    post.title,
+    post.text,
+    ch === "instagram" ? tags : "",
+    extrasText,
+  ]
     .filter(Boolean)
     .join("\n\n");
 
   return (
     <section aria-label="이번 주 글감" className={className}>
-      <Title no={1} title="이번 주 글감 · 채널별 완성 원고" example={example} />
+      <Title no={1} title={title} example={example} right={right} />
 
       <ol className="mt-4 grid gap-3 md:grid-cols-3">
         {topics.map((t, i) => (
@@ -483,8 +502,13 @@ export function WeeklySection({
               aria-pressed={i === ti}
               className={`h-full w-full rounded-xl border p-4 text-left shadow-sm ${i === ti ? "border-navy bg-white ring-1 ring-navy" : "border-line bg-white hover:bg-bg"}`}
             >
-              <span className="text-[12px] font-semibold text-mint-strong">
+              <span className="flex items-center gap-1.5 text-[12px] font-semibold text-mint-strong">
                 글감 {i + 1}
+                {t.example && !example && (
+                  <span className="rounded bg-amber-100 px-1.5 text-[11px] text-amber-800">
+                    예시
+                  </span>
+                )}
               </span>
               <span className="mt-1 block text-[15px] leading-snug font-bold">
                 {t.title}
@@ -500,16 +524,16 @@ export function WeeklySection({
       <div
         role="tablist"
         aria-label="채널"
-        className="mt-5 flex gap-1 rounded-xl bg-bg p-1"
+        className="mt-5 flex gap-1 overflow-x-auto rounded-xl bg-bg p-1"
       >
-        {(Object.keys(CHANNEL_NAMES) as PostChannel[]).map((c) => (
+        {channels.map((c) => (
           <button
             key={c}
             type="button"
             role="tab"
             aria-selected={c === ch}
-            onClick={() => setCh(c)}
-            className={`h-10 flex-1 rounded-lg text-[14px] font-semibold ${c === ch ? "bg-white text-ink shadow-sm" : "text-ink/55 hover:text-ink"}`}
+            onClick={() => setPicked(c)}
+            className={`h-10 min-w-[5.5rem] flex-1 rounded-lg px-2 text-[14px] font-semibold whitespace-nowrap ${c === ch ? "bg-white text-ink shadow-sm" : "text-ink/55 hover:text-ink"}`}
           >
             {CHANNEL_NAMES[c]}
           </button>
@@ -519,7 +543,7 @@ export function WeeklySection({
       <div role="tabpanel" className="mt-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[13px] font-semibold text-ink/60">
-            추천 키워드
+            {ch === "instagram" ? "해시태그" : "추천 키워드"}
           </span>
           {post.keywords.map((k) => (
             <span
@@ -529,7 +553,11 @@ export function WeeklySection({
               #{k}
             </span>
           ))}
-          <CopyButton text={tags} label="추천 키워드" className="ml-auto" />
+          <CopyButton
+            text={tags}
+            label={ch === "instagram" ? "해시태그" : "추천 키워드"}
+            className="ml-auto"
+          />
         </div>
         {post.title && (
           <div className="mt-3 flex items-center justify-between gap-2">
@@ -538,6 +566,27 @@ export function WeeklySection({
           </div>
         )}
         <TextBox text={post.text} className="mt-3" />
+        {(post.extras ?? []).map((x) => (
+          <div
+            key={x.label}
+            className="mt-4 rounded-xl border border-line bg-bg/60 p-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[14px] font-bold">{x.label}</span>
+              <CopyButton text={x.items.join("\n\n")} label={x.label} />
+            </div>
+            <ul className="mt-2 flex flex-col gap-2">
+              {x.items.map((it, i) => (
+                <li
+                  key={i}
+                  className="rounded-lg bg-white px-3 py-2 text-[14px] leading-relaxed whitespace-pre-wrap shadow-sm"
+                >
+                  {it}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
         <div className="mt-3 flex items-center justify-between gap-3">
           <span className="text-[12px] text-ink/45">
             {Array.from(post.text).length}자

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AuthStatus from "@/components/AuthStatus";
+import FeedbackBox from "@/components/FeedbackBox";
 import { BRAND } from "@/lib/brand";
 import { useAuth } from "@/lib/supabase/useAuth";
 import { useIsAdmin } from "@/lib/useIsAdmin";
@@ -92,6 +93,40 @@ export function AdminModeButton({
   );
 }
 
+/** 사이드바 맨 아래 작은 링크 → 의견 보내기 창(저장은 feedback 표 그대로) */
+function FeedbackLink() {
+  const ref = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => ref.current?.showModal()}
+        className="mt-2 px-1 text-[13px] text-ink/55 underline hover:text-ink"
+      >
+        이런 기능이 있으면 좋겠어요
+      </button>
+      <dialog
+        ref={ref}
+        aria-label="의견 보내기"
+        className="m-auto w-[min(26rem,92vw)] rounded-2xl border border-line bg-white p-5 shadow-xl backdrop:bg-black/40"
+      >
+        <FeedbackBox
+          source="dashboard"
+          label="이런 기능 있으면 좋겠어요"
+          placeholder="한 줄로 적어 주세요"
+        />
+        <button
+          type="button"
+          onClick={() => ref.current?.close()}
+          className="mt-3 h-10 w-full rounded-xl border border-line text-[14px] font-semibold"
+        >
+          닫기
+        </button>
+      </dialog>
+    </>
+  );
+}
+
 function Logo() {
   return (
     <Link href="/" className="flex items-center gap-3">
@@ -169,6 +204,7 @@ export default function Sidebar() {
         </nav>
         <div className="border-t border-line pt-4">
           <AuthStatus auth={auth} />
+          <FeedbackLink />
         </div>
       </aside>
 
@@ -208,6 +244,7 @@ export default function Sidebar() {
             </nav>
             <div className="mt-4 border-t border-line pt-4">
               <AuthStatus auth={auth} />
+              <FeedbackLink />
             </div>
           </div>
         )}

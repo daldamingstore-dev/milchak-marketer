@@ -14,13 +14,23 @@ import {
   METRIC_FIELDS,
   normalizeBrand,
   PROFILE_TEXT_MAX,
-  QUESTIONS,
 } from "@/lib/questions";
+import PhotoButton from "@/components/PhotoButton";
+import { readCaptureFile } from "@/lib/photo";
+import {
+  answerOf,
+  composeBrand,
+  isAnswered,
+  seedSurvey,
+  SURVEY,
+  type Survey,
+  type SurveyAnswer,
+} from "@/lib/survey";
 import type { Brand, BrandField } from "@/types";
 
-// 0단계 = 기본 정보, 1~6단계 = 질문, 마지막 = 실제 숫자 3칸 + 지금 쓰는 글
-const METRIC_STEP = QUESTIONS.length + 1;
-const TOTAL_STEPS = QUESTIONS.length + 2;
+// 0단계 = 기본 정보, 1~10단계 = 질문, 마지막 = 실제 숫자 3칸 + 지금 쓰는 글
+const METRIC_STEP = SURVEY.length + 1;
+const TOTAL_STEPS = SURVEY.length + 2;
 
 function loadDraft(): Brand {
   try {
@@ -29,6 +39,17 @@ function loadDraft(): Brand {
   } catch {
     return EMPTY_BRAND;
   }
+}
+
+function loadSurvey(): Survey {
+  let raw: unknown = null;
+  try {
+    const v = localStorage.getItem(STORAGE_KEYS.survey);
+    raw = v ? JSON.parse(v) : null;
+  } catch {
+    // 깨진 값은 버리고 예전 답에서 채움
+  }
+  return seedSurvey(raw, loadDraft());
 }
 
 function loadStep(): number {
@@ -58,6 +79,9 @@ export default function InterviewForm() {
   const [answers, setAnswers] = useState<Brand>(loadDraft);
   const [step, setStep] = useState<number>(loadStep);
   const firstFieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const [survey, setSurvey] = useState<Survey>(loadSurvey);
+  const [reading, setReading] = useState(false);
+  const [captureNote, setCaptureNote] = useState("");
   // 다른 화면에서 "가게 정보 없음"으로 보내졌는지
   const [needBrand] = useState(
     () => new URLSearchParams(window.location.search).get("need") === "brand",
@@ -66,14 +90,14 @@ export default function InterviewForm() {
 
   const isBasic = step === 0;
   const isMetrics = step === METRIC_STEP;
-  const question = isBasic || isMetrics ? null : QUESTIONS[step - 1];
+  const question = isBasic || isMetrics ? null : SURVEY[step - 1];
   const isLast = step === TOTAL_STEPS - 1;
   const canNext = isBasic
     ? BASIC_FIELDS.every((f) => f.optional || answers[f.key].trim())
     : isMetrics
       ? METRIC_FIELDS.every((f) => /^\d+$/.test(answers[f.key].trim())) &&
         Array.from(answers.profile_text).length <= PROFILE_TEXT_MAX
-      : answers[question!.key].trim().length > 0;
+      : isAnswered(survey, question!.id);
   const progress = Math.round(((step + 1) / TOTAL_STEPS) * 100);
 
   // 입력할 때마다 저장 → 새로고침해도 유지
@@ -88,6 +112,60 @@ export default function InterviewForm() {
 
   function update(key: BrandField, value: string) {
     setAnswers((a) => ({ ...a, [key]: value }));
+  }
+
+  function answer(next: SurveyAnswer) {
+    const all = { ...survey, [question!.id]: next };
+    setSurvey(all);
+    localStorage.setItem(STORAGE_KEYS.survey, JSON.stringify(all));
+    setAnswers((a) => composeBrand(a, all));
+  }
+
+  function pickOption(option: string) {
+    const now = answerOf(survey, question!.id);
+    if (question!.type === "single")
+      return answer({ picks: [option], text: "" });
+    const has = now.picks.includes(option);
+    answer({
+      ...now,
+      picks: has
+        ? now.picks.filter((p) => p !== option)
+        : [...now.picks, option],
+    });
+  }
+
+  async function fillFromCapture(file: File) {
+    setReading(true);
+    setCaptureNote("");
+    const r = await readCaptureFile<{
+      uploadsWeek: number | null;
+      views30: number | null;
+      inquiries30: number | null;
+      profileText: string;
+    }>("onboard", file);
+    setReading(false);
+    if (!r.ok) {
+      setCaptureNote(r.message);
+      return;
+    }
+    const d = r.reading;
+    const patch: Partial<Brand> = {};
+    if (d.uploadsWeek !== null) patch.uploads_week = String(d.uploadsWeek);
+    if (d.views30 !== null) patch.views_30d = String(d.views30);
+    if (d.inquiries30 !== null) patch.inquiries_30d = String(d.inquiries30);
+    if (d.profileText) patch.profile_text = d.profileText;
+    setAnswers((a) => ({ ...a, ...patch }));
+    const found = [
+      patch.uploads_week && "업로드 횟수",
+      patch.views_30d && "조회수",
+      patch.inquiries_30d && "문의 수",
+      patch.profile_text && "프로필 문구",
+    ].filter(Boolean);
+    setCaptureNote(
+      found.length
+        ? `${found.join("·")}를 채웠어요. 맞는지 확인하고 빈 칸은 직접 적어 주세요.`
+        : "캡처에서 채울 값을 찾지 못했어요. 직접 적어 주세요.",
+    );
   }
 
   function handleNext() {
@@ -113,9 +191,9 @@ export default function InterviewForm() {
               ? "기본 정보"
               : isMetrics
                 ? "실제 숫자"
-                : `질문 ${step} / ${QUESTIONS.length}`}
+                : `질문 ${step} / ${SURVEY.length}`}
           </span>
-          <span className="text-ink/50">약 5분</span>
+          <span className="text-ink/50">약 5분 · 10문항</span>
         </div>
         <div
           className="mt-2 h-2 w-full overflow-hidden rounded-full bg-ink/10"
@@ -149,8 +227,8 @@ export default function InterviewForm() {
                 role="status"
                 className="mt-3 rounded-xl bg-point-soft px-4 py-3 text-[16px] leading-relaxed text-ink/80"
               >
-                가게 정보를 먼저 만들어 주세요. 인터뷰를 마치면 대시보드와
-                밀착 코치 챗봇을 쓸 수 있어요.
+                가게 정보를 먼저 만들어 주세요. 인터뷰를 마치면 대시보드와 밀착
+                코치 챗봇을 쓸 수 있어요.
               </p>
             )}
             <p className="mt-2 text-[17px] text-ink/60">
@@ -191,6 +269,26 @@ export default function InterviewForm() {
             <p className="mt-2 text-[17px] text-ink/60">
               유입·신뢰·전환 병목을 이 숫자로 채점해요. 모르면 0을 적어 주세요.
             </p>
+            <div className="mt-4">
+              <PhotoButton
+                label="인스타·블로그 프로필/통계 캡처로 자동 채우기"
+                onPick={fillFromCapture}
+                busy={reading}
+                className="w-full"
+              />
+              <p className="mt-1 text-sm text-ink/50">
+                캡처에 보이는 값만 채워요. 고객 이름이 보이는 부분은 가려
+                주세요.
+              </p>
+              {captureNote && (
+                <p
+                  role="status"
+                  className="mt-2 rounded-xl bg-point-soft px-4 py-3 text-[15px]"
+                >
+                  {captureNote}
+                </p>
+              )}
+            </div>
             <div className="mt-6 flex flex-col gap-5">
               {METRIC_FIELDS.map((f, i) => (
                 <label key={f.key} htmlFor={`m-${f.key}`} className="block">
@@ -246,26 +344,67 @@ export default function InterviewForm() {
             </div>
           </>
         ) : (
-          <>
-            <label htmlFor={`q-${question!.key}`} className="block">
-              <span className="block text-[24px] leading-snug font-bold">
-                {question!.title}
-              </span>
-              <span className="mt-2 block text-[17px] text-ink/60">
-                {question!.hint}
-              </span>
-            </label>
-            <textarea
-              key={question!.key}
-              id={`q-${question!.key}`}
-              ref={firstFieldRef}
-              rows={4}
-              value={answers[question!.key]}
-              placeholder={question!.placeholder}
-              onChange={(e) => update(question!.key, e.target.value)}
-              className={`${inputClass} mt-6 resize-none`}
-            />
-          </>
+          <fieldset key={question!.id}>
+            <legend className="text-[24px] leading-snug font-bold">
+              {question!.title}
+            </legend>
+            <p className="mt-2 text-[17px] text-ink/60">{question!.hint}</p>
+            {question!.options && (
+              <div className="mt-6 flex flex-col gap-3">
+                {question!.options.map((o) => {
+                  const on = answerOf(survey, question!.id).picks.includes(o);
+                  return (
+                    <label
+                      key={o}
+                      className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border bg-white px-4 text-lg ${on ? "border-point ring-2 ring-point/30" : "border-ink/15"}`}
+                    >
+                      <input
+                        type={
+                          question!.type === "single" ? "radio" : "checkbox"
+                        }
+                        name={question!.id}
+                        checked={on}
+                        onChange={() => pickOption(o)}
+                        className="h-5 w-5 accent-[#10b981]"
+                      />
+                      {o}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+            {question!.type === "text" && (
+              <textarea
+                ref={firstFieldRef}
+                aria-label={question!.title}
+                rows={4}
+                value={answerOf(survey, question!.id).text}
+                placeholder={question!.placeholder}
+                maxLength={400}
+                onChange={(e) => answer({ picks: [], text: e.target.value })}
+                className={`${inputClass} mt-6 resize-none`}
+              />
+            )}
+            {(question!.type === "line" || question!.custom) && (
+              <input
+                ref={question!.type === "line" ? firstFieldRef : undefined}
+                type="text"
+                aria-label={question!.custom ? "직접 입력" : question!.title}
+                value={answerOf(survey, question!.id).text}
+                placeholder={
+                  question!.custom ? "직접 입력" : question!.placeholder
+                }
+                maxLength={200}
+                onChange={(e) =>
+                  answer({
+                    ...answerOf(survey, question!.id),
+                    text: e.target.value,
+                  })
+                }
+                className={`${inputClass} mt-4`}
+              />
+            )}
+          </fieldset>
         )}
         <p className="mt-3 text-sm text-ink/50">
           입력한 내용은 이 기기에 자동 저장됩니다.

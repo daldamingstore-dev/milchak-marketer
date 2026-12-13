@@ -3,7 +3,7 @@ export const BRAND = {
   name: "밀착마케터",
   slogan: "혼자 홍보가 막막한 사장님 대신 5분 처방",
   description:
-    "6가지 질문에 답하면 브랜드 한 문장 3안, 프로필, 이번 주 글감, GEO (AI 검색 노출 점검)를 정리해 드립니다.",
+    "10가지 질문에 답하면 브랜드 한 문장 3안, 프로필, 이번 주 글감, GEO (AI 검색 노출 점검)를 정리해 드립니다.",
   price: {
     // 단위: 원. 유료 요금은 아직 정하지 않았습니다(null).
     diagnosis: 0,
@@ -29,4 +29,10 @@ export const STORAGE_KEYS = {
   lastResult: "milchak:last-result",
   /** 매일 성장 기록(날짜별) */
   tracker: "milchak:tracker-v1",
+  /** 스튜디오에서 새로 받은 글감 */
+  weekly: "milchak:weekly-v2",
+  /** 인터뷰 10문항의 고른 답 */
+  survey: "milchak:survey-v1",
+  /** 오늘·이번 주 미션 체크 */
+  missions: "milchak:missions-v1",
 } as const;

@@ -107,7 +107,36 @@ export async function readDbSnapshot(): Promise<DiagnosisSnapshot | null> {
   }
 }
 
+/** 스튜디오에서 새로 받은 글감. 그 뒤에 새 진단을 받으면(한 문장이 바뀌면) 버립니다. */
+export function saveWeeklyOverride(topics: WeeklyTopic[]) {
+  try {
+    const base = readDeviceSnapshot()?.statement ?? "";
+    localStorage.setItem(STORAGE_KEYS.weekly, JSON.stringify({ base, topics }));
+  } catch {
+    // 저장 공간이 없어도 화면은 그대로
+  }
+}
+
+function withOverride(
+  snap: DiagnosisSnapshot | null,
+): DiagnosisSnapshot | null {
+  if (!snap) return null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.weekly);
+    const o = raw
+      ? (JSON.parse(raw) as { base?: string; topics?: WeeklyTopic[] })
+      : null;
+    const device = readDeviceSnapshot()?.statement ?? "";
+    if (o && o.base === device && Array.isArray(o.topics) && o.topics.length) {
+      return { ...snap, weekly: o.topics, weeklyExample: false };
+    }
+  } catch {
+    // 깨진 값은 무시
+  }
+  return snap;
+}
+
 /** 기기 → DB 순서로 읽습니다. */
 export async function loadSnapshot(): Promise<DiagnosisSnapshot | null> {
-  return readDeviceSnapshot() ?? (await readDbSnapshot());
+  return withOverride(readDeviceSnapshot() ?? (await readDbSnapshot()));
 }

@@ -1,0 +1,159 @@
+import { weeklyFocus } from "@/lib/ai/diagnose";
+import { readImage } from "@/lib/ai/image";
+import { visionAvailable } from "@/lib/ai/vision";
+import { exampleTopics, generateWeekly } from "@/lib/ai/weekly";
+import { getUserFromRequest } from "@/lib/supabase/auth";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
+import type { StatementBrand, WeeklyTopic } from "@/types";
+
+// 콘텐츠 스튜디오: 새 글감 3개 × 5대 채널 원고(+ 카드뉴스 문구).
+// POST { brand?, photo?: dataURL, exclude?: string[] }
+// → { ok, topics, example, remaining, limitReached, message }
+// - 가게 정보: 화면이 보낸 인터뷰 답(brand)이 있으면 그것을, 없으면 DB brands 의 내 행을 씁니다.
+// - 사진이 있으면 Gemini 가 사진 속 제품·분위기를 원고에 반영합니다.
+// - 하루 한도에서 1회로 셉니다. AI가 모두 실패하면 예시 글감으로 화면을 엽니다.
+
+const FIELDS: (keyof StatementBrand)[] = [
+  "name",
+  "industry",
+  "area",
+  "tone",
+  "q1",
+  "q2",
+  "q3",
+  "q4",
+  "q5",
+  "q6",
+  "uploads_week",
+  "views_30d",
+  "inquiries_30d",
+  "profile_text",
+];
+const MAX_FIELD = 500;
+const MAX_EXCLUDE = 12;
+
+const json = (body: unknown, status = 200) =>
+  Response.json(body, { status, headers: { "cache-control": "no-store" } });
+
+const clip = (v: unknown, max = MAX_FIELD) =>
+  typeof v === "string" ? Array.from(v.trim()).slice(0, max).join("") : "";
+
+function brandFrom(raw: unknown): StatementBrand | null {
+  if (!raw || typeof raw !== "object") return null;
+  const src = raw as Record<string, unknown>;
+  const b = {} as StatementBrand;
+  for (const k of FIELDS) b[k] = clip(src[k]);
+  for (const k of ["uploads_week", "views_30d", "inquiries_30d"] as const) {
+    if (!/^\d{1,7}$/.test(b[k])) b[k] = "";
+  }
+  return b.name && b.q1 ? b : null;
+}
+
+async function brandFromDb(userId: string): Promise<StatementBrand | null> {
+  try {
+    const { data, error } = await createServerSupabase()
+      .from("brands")
+      .select("name, industry, area, tone, q1, q2, q3, q4, q5, q6")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .abortSignal(AbortSignal.timeout(5_000));
+    if (error) throw new Error(`${error.code ?? ""} ${error.message}`.trim());
+    return brandFrom({ ...(data?.[0] ?? {}) });
+  } catch (e) {
+    console.log(
+      `[weekly] 가게 정보 읽기 실패 reason="${e instanceof Error ? e.message : String(e)}"`,
+    );
+    return null;
+  }
+}
+
+export async function POST(request: Request) {
+  const user = await getUserFromRequest(request);
+  if (!user)
+    return json({ ok: false, topics: [], message: "로그인이 필요해요." }, 401);
+
+  let body: Record<string, unknown> = {};
+  try {
+    body = ((await request.json()) ?? {}) as Record<string, unknown>;
+  } catch {
+    // 아래에서 처리
+  }
+
+  let photo = null;
+  if (body.photo !== undefined && body.photo !== null && body.photo !== "") {
+    photo = readImage(body.photo);
+    if (!photo) {
+      return json(
+        {
+          ok: false,
+          topics: [],
+          message: "사진은 JPG·PNG·WEBP 3MB 이하만 올릴 수 있어요.",
+        },
+        400,
+      );
+    }
+  }
+  const exclude = (Array.isArray(body.exclude) ? body.exclude : [])
+    .map((t) => clip(t, 40))
+    .filter(Boolean)
+    .slice(0, MAX_EXCLUDE);
+
+  const brand = brandFrom(body.brand) ?? (await brandFromDb(user.id));
+  if (!brand) {
+    return json(
+      {
+        ok: false,
+        topics: [],
+        message: "가게 정보가 없어요. 먼저 진단(인터뷰)을 받아 주세요.",
+      },
+      400,
+    );
+  }
+
+  const { remaining } = await getRemaining(user.id);
+  if (remaining <= 0) {
+    console.log(`[weekly] tokens_in=0 tokens_out=0 ms=0 result=limit_reached`);
+    return json({
+      ok: false,
+      topics: [],
+      limitReached: true,
+      remaining: 0,
+      message: LIMIT_MESSAGE,
+    });
+  }
+
+  // 사진을 못 읽는 AI 설정이면 사진 없이 씁니다(화면에 알림).
+  const usePhoto = photo && visionAvailable() ? photo : null;
+  const run = await generateWeekly(brand, weeklyFocus(brand), {
+    photo: usePhoto,
+    exclude,
+  });
+  const topics: WeeklyTopic[] = run.value ?? exampleTopics();
+  await logUsage({
+    userId: user.id,
+    kind: "weekly",
+    model: run.model,
+    inputTokens: run.usage.input,
+    outputTokens: run.usage.output,
+    ms: run.ms,
+    ok: !!run.value,
+    fallback: !run.value,
+  });
+  const exampleCount = topics.filter((t) => t.example).length;
+  return json({
+    ok: true,
+    topics,
+    example: !run.value,
+    limitReached: false,
+    remaining: Math.max(0, remaining - 1),
+    message: !run.value
+      ? "AI가 지금 글감을 만들지 못해 예시를 보여 드려요. 잠시 뒤 다시 눌러 주세요."
+      : exampleCount
+        ? `${exampleCount}개 글감은 AI가 만들지 못해 예시로 채웠어요.`
+        : photo && !usePhoto
+          ? "지금 AI 설정은 사진을 읽지 못해 글만으로 만들었어요."
+          : "",
+  });
+}

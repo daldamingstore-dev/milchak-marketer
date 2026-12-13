@@ -10,9 +10,9 @@ export function brandFactLines(brand: StatementBrand): string[] {
     `Q1 업종·주 고객·상품: ${brand.q1}`,
     `Q2 손님의 불편·걱정: ${brand.q2}`,
     `Q3 대표의 계기와 기준: ${brand.q3}`,
-    `Q4 재방문 이유와 손님이 실제로 쓰는 말: ${brand.q4}`,
-    `Q5 채널 상태: ${brand.q5}`,
-    `Q6 이번 달 목표: ${brand.q6}`,
+    `Q4 손님이 고르는 기준·재방문 주기: ${brand.q4}`,
+    `Q5 유입 방식·업로드·콘텐츠 상태: ${brand.q5}`,
+    `Q6 이번 달 목표·홍보 고민: ${brand.q6}`,
   ];
 }
 

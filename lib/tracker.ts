@@ -1,6 +1,7 @@
 "use client";
 
 import { STORAGE_KEYS } from "@/lib/brand";
+import { readChannelViews, type ChannelViews } from "@/lib/channels";
 import { normalizeBrand } from "@/lib/questions";
 import { authHeader } from "@/lib/supabase/client";
 
@@ -11,6 +12,8 @@ export interface DayLog {
   uploaded: boolean;
   views: number | null;
   inquiries: number | null;
+  /** 올린 채널과 채널별 조회수(예전 기록에는 없음) */
+  channels?: ChannelViews;
   updatedAt: string;
 }
 export type TrackerData = Record<string, DayLog>;
@@ -45,6 +48,7 @@ export function readLocal(): TrackerData {
           uploaded: v.uploaded,
           views: typeof v.views === "number" ? v.views : null,
           inquiries: typeof v.inquiries === "number" ? v.inquiries : null,
+          channels: readChannelViews(v.channels),
           updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : "",
         };
       }
@@ -88,6 +92,8 @@ export async function syncFromDb(): Promise<{
           uploaded: r.uploaded,
           views: r.views,
           inquiries: r.inquiries,
+          // 009 SQL 전에는 DB에 채널 칸이 없으므로 이 기기 값을 지킵니다.
+          channels: r.channels ? readChannelViews(r.channels) : mine?.channels,
           updatedAt: r.updatedAt,
         };
       }

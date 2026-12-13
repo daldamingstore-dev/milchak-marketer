@@ -1,94 +1,116 @@
+import reportMock from "@/data/report.mock.json";
+import { findBannedWords } from "@/lib/bottleneck";
 import type {
+  CardSlide,
   ChannelPost,
-  PostChannel,
   StatementBrand,
   WeeklyTopic,
 } from "@/types";
-import { findBannedWords } from "@/lib/bottleneck";
 import { brandFactLines, FACT_RULES } from "./brandFacts";
-import { callLlm, LlmError, type LlmUsage } from "./llm";
+import { callLlm, LlmError, type LlmImage, type LlmUsage } from "./llm";
 import { extractJson } from "./schema";
 
-// 이번 주 글감 3개 × 채널 3곳(인스타그램·네이버 블로그·스레드) 완성 원고와 채널별 키워드 5개.
-// 실패하면 null 을 돌려주고 호출한 쪽이 예시로 채웁니다.
+// 이번 주 글감 3개 × 5대 채널(인스타그램·네이버 블로그·스레드·네이버 플레이스·당근) 완성 원고 + 카드뉴스 5장 문구.
+// 글감마다 AI를 따로(동시에) 부릅니다: 한 번에 다 쓰면 블로그가 짧아지고 응답이 깨지기 쉬워서입니다.
+// 글감마다 '보는 각도'를 달리 줘서 세 글감이 겹치지 않게 하고, 실패한 글감만 예시로 채웁니다.
 
-const TIMEOUT_MS = 45_000;
-const MAX_ATTEMPTS = 2;
+const TIMEOUT_MS = 50_000;
+const MAX_ATTEMPTS = 3;
 
-/** 검사 기준. 프롬프트는 TARGETS 길이를 요구하고, 검사는 이 범위면 통과시킵니다. */
-export const POST_LIMITS: Record<PostChannel, { min: number; max: number }> = {
-  instagram: { min: 60, max: 600 },
-  blog: { min: 250, max: 2000 },
-  threads: { min: 30, max: 350 },
-};
-const TARGETS: Record<PostChannel, string> = {
-  instagram: "150~400자",
-  blog: "700~1200자(공백 포함, 반드시 700자 이상)",
-  threads: "80~250자",
-};
+/** 검사 기준(프롬프트 목표보다 조금 너그럽게) */
+export const LIMITS = {
+  instagramBody: { min: 300, max: 800 },
+  hashtags: { min: 5, max: 10 },
+  blogTotal: { min: 1100, max: 2400 },
+  blogSection: { min: 280 },
+  threadsLines: { min: 3, max: 4 },
+} as const;
+
+const ANGLES = [
+  "[행동] 이번 달 목표(Q6)와 상품·이용 방법(Q1)을 소재로, 손님이 바로 해 볼 수 있는 행동(예약·주문·방문 방법 등)을 알려 주는 글감. 대표의 계기·맛·품질 이야기와 손님 후기는 쓰지 않습니다.",
+  "[이야기] 대표의 계기와 기준(Q3)을 소재로, 이 가게가 왜 이렇게 하는지 보여 주는 글감. 예약·주문 방법 안내와 손님 후기 인용은 중심으로 삼지 않습니다.",
+  "[손님] 손님의 불편·걱정(Q2)과 손님이 고르는 기준(Q4)을 소재로, 손님의 하루 장면에서 시작하는 글감. 대표의 계기·기준 이야기는 중심으로 삼지 않습니다.",
+] as const;
 
 export const WEEKLY_SYSTEM = `당신은 동네 소상공인의 SNS 글을 대신 써 주는 카피라이터입니다.
-사장님이 오늘 그대로 복사해 올릴 수 있는 완성 원고를 씁니다.
+사장님이 오늘 그대로 복사해 올릴 수 있는 완성 원고를 씁니다. 글감 1개에 대해 5개 채널 원고와 카드뉴스 문구를 씁니다.
 
 ${FACT_RULES}
+- 이벤트·쿠폰·새소식의 혜택·기간·가격·수량이 [가게 정보]에 없으면 지어내지 말고 [혜택], [기간]처럼 대괄호 빈칸으로 남겨 사장님이 채우게 합니다.
+- 리뷰 답글 예시는 손님이 남길 법한 리뷰를 가정한 '답글'만 씁니다(가짜 리뷰 본문을 만들지 않음).
 
-[할 일]
-이번 주에 올릴 글감 3개를 고르고, 글감마다 채널 3곳의 완성 원고를 씁니다.
-- title: 글감 제목(25자 이내). why: 이번 주에 이 글감인 이유 1줄(50자 이내, 이번 달 목표·병목 처방과 연결).
-- instagram: ${TARGETS.instagram}. 첫 줄은 눈길을 끄는 한 줄, 줄바꿈으로 읽기 쉽게, 마지막 줄은 행동 유도. 해시태그는 text에 넣지 말고 keywords로.
-- blog: 네이버 블로그. title(30자 이내, 지역·업종 키워드 포함) + text ${TARGETS.blog}, 소제목 없이 문단 4~6개(가게 소개 → 손님의 고민 → 대표의 기준·이야기 → 손님이 한 말 → 행동 안내), 검색될 업종·지역 단어를 자연스럽게.
-- threads: ${TARGETS.threads}. 대화하듯 짧게, 질문이나 행동 유도로 마무리.
-- keywords: 채널마다 추천 키워드 정확히 5개(#·공백 없이 한 단어씩, 가게·지역·업종·상품 관련).
+[채널별 규칙]
+- title: 글감 제목(25자 이내). why: 이번 주에 이 글감인 이유 1줄(50자 이내).
+- instagram: hook = 첫 줄 훅 1문장(스크롤을 멈추게 하는 질문·장면). body = 공감 본문 400~480자(반드시 350자 이상). 짧은 문단 6~8개(문단마다 50~70자, 문단 사이 빈 줄): 손님의 상황 → 공감 → 대표의 이야기·기준 → 손님이 한 말 → 오늘 행동 순서. cta = 댓글·저장을 부르는 마지막 1~2문장. hashtags = 5~10개(# 없이 한 단어씩, 지역·업종·상품).
+- blog: 네이버 블로그. title = 30자 이내, 지역·업종 검색 키워드 포함. intro = 도입 문단 120~200자. sections = 소제목 3개, 각 heading 은 검색 키워드가 들어간 소제목(20자 이내), 각 body 는 문장 8~10개로 된 400~480자 문단(반드시 380자 이상). outro = 행동 안내 마무리 100~150자. 전체 1,200~1,500자. keywords = 검색 키워드 5개.
+- threads: lines = 구어체 3~4줄(각 1문장, 공감 훅으로 시작). question = 질문형 마무리 1문장(물음표로 끝남). keywords 5개.
+- place: 네이버 플레이스. notice = 새소식/이벤트 공지 글 200~350자. review_replies = 단골 리뷰 답글 예시 2개(각 60~120자, 서로 다른 상황). checklist = 플레이스 세팅 체크 3가지(각 40자 이내, 바로 할 수 있는 일). keywords 5개.
+- daangn: 당근 동네생활/비즈프로필 소식 글. post = 이웃에게 말하듯 200~350자. coupon = 단골 쿠폰 문구 1개(60자 이내, 혜택은 [혜택] 빈칸 허용). checklist = 당근 세팅 체크 3가지(각 40자 이내). keywords 5개.
+- cards: 카드뉴스 5장. 1장 = 표지(질문·후킹, title 20자 이내), 2~4장 = 핵심 포인트(title 20자 이내 + body 60자 이내), 5장 = 마지막 행동 유도(CTA). 표지의 body 는 부제 1줄.
 - 사장님이 알려 준 예약·문의 방법이 없으면 "DM으로 물어봐 주세요"처럼 일반적인 안내만 씁니다.
 
-[출력] 설명 없이 JSON만. 코드블록 표시 금지.
-{"topics":[{"title":"","why":"","posts":{
- "instagram":{"keywords":["","","","",""],"text":""},
- "blog":{"title":"","keywords":["","","","",""],"text":""},
- "threads":{"keywords":["","","","",""],"text":""}}}]}`;
+[사진이 함께 오면]
+사진에서 확실히 보이는 제품·색·분위기·공간만 원고와 카드에 자연스럽게 녹입니다. 사진에서 메뉴 이름·가격·재료를 추측하지 않습니다.
 
-// 응답 구조를 고정해 깨진 JSON(엉뚱한 키 등)을 막습니다.
+[출력] 설명 없이 JSON만.`;
+
 const STR = { type: "string" };
-const KEYWORDS = { type: "array", items: STR, minItems: 5, maxItems: 5 };
-const POST = {
+const STRS = (min: number, max: number) => ({
+  type: "array",
+  items: STR,
+  minItems: min,
+  maxItems: max,
+});
+const obj = (properties: Record<string, unknown>) => ({
   type: "object",
-  properties: { keywords: KEYWORDS, text: STR },
-  required: ["keywords", "text"],
-};
-const WEEKLY_SCHEMA = {
-  type: "object",
-  properties: {
-    topics: {
+  properties,
+  required: Object.keys(properties),
+});
+const TOPIC_SCHEMA = obj({
+  title: STR,
+  why: STR,
+  instagram: obj({ hook: STR, body: STR, cta: STR, hashtags: STRS(5, 10) }),
+  blog: obj({
+    title: STR,
+    intro: STR,
+    sections: {
       type: "array",
       minItems: 3,
       maxItems: 3,
-      items: {
-        type: "object",
-        properties: {
-          title: STR,
-          why: STR,
-          posts: {
-            type: "object",
-            properties: {
-              instagram: POST,
-              blog: {
-                type: "object",
-                properties: { title: STR, keywords: KEYWORDS, text: STR },
-                required: ["title", "keywords", "text"],
-              },
-              threads: POST,
-            },
-            required: ["instagram", "blog", "threads"],
-          },
-        },
-        required: ["title", "why", "posts"],
-      },
+      items: obj({ heading: STR, body: STR }),
     },
+    outro: STR,
+    keywords: STRS(5, 5),
+  }),
+  threads: obj({ lines: STRS(3, 4), question: STR, keywords: STRS(5, 5) }),
+  place: obj({
+    notice: STR,
+    review_replies: STRS(2, 2),
+    checklist: STRS(3, 3),
+    keywords: STRS(5, 5),
+  }),
+  daangn: obj({
+    post: STR,
+    coupon: STR,
+    checklist: STRS(3, 3),
+    keywords: STRS(5, 5),
+  }),
+  cards: {
+    type: "array",
+    minItems: 5,
+    maxItems: 5,
+    items: obj({ title: STR, body: STR }),
   },
-  required: ["topics"],
-};
+});
+
+export interface WeeklyOptions {
+  photo?: LlmImage | null;
+  /** 이미 받은 글감 제목(겹치지 않게) */
+  exclude?: string[];
+}
 
 export interface WeeklyRun {
+  /** 3개 모두 실패하면 null. 일부만 실패하면 그 자리는 예시(example:true) */
   value: WeeklyTopic[] | null;
   usage: LlmUsage;
   model: string;
@@ -97,10 +119,15 @@ export interface WeeklyRun {
 
 const len = (s: string) => Array.from(s).length;
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const strs = (v: unknown) =>
+  Array.isArray(v) ? v.map(str).filter(Boolean) : [];
+const tag = (s: string) => s.replace(/^#+/, "").replace(/\s+/g, "");
 
 export function buildWeeklyUser(
   brand: StatementBrand,
   focus: string,
+  angle: string,
+  opts: WeeklyOptions,
   retryReason?: string,
 ): string {
   const lines = [
@@ -108,9 +135,20 @@ export function buildWeeklyUser(
     ...brandFactLines(brand),
     "",
     `[이번 주 병목 처방] ${focus}`,
-    "",
-    "글감 3개를 만들어 주세요.",
+    `[이 글감의 각도] ${angle}`,
+    "세 글감은 서로 다른 각도로 동시에 만들어집니다. 제목에 다른 각도의 핵심 소재를 쓰지 말고, 이 각도만의 소재로 제목을 정하세요.",
   ];
+  if (opts.exclude?.length) {
+    lines.push(
+      `[겹치면 안 되는 기존 글감] ${opts.exclude.map((t) => `"${t}"`).join(", ")} — 주제와 제목이 겹치지 않는 새 글감으로 써 주세요.`,
+    );
+  }
+  if (opts.photo)
+    lines.push("[사진] 사장님이 올린 가게/제품 사진을 함께 보냅니다.");
+  lines.push(
+    "",
+    "글감 1개와 5개 채널 원고, 카드뉴스 5장 문구를 만들어 주세요.",
+  );
   if (retryReason)
     lines.push(
       `직전 응답은 검사에 실패했습니다(${retryReason}). 조건을 지켜 다시 만들어 주세요.`,
@@ -118,128 +156,256 @@ export function buildWeeklyUser(
   return lines.join("\n");
 }
 
-type Checked =
-  { ok: true; value: WeeklyTopic[] } | { ok: false; reason: string };
+type Checked = { ok: true; value: WeeklyTopic } | { ok: false; reason: string };
 
-function checkPost(
-  raw: unknown,
-  channel: PostChannel,
-  at: string,
-): ChannelPost | string {
-  const p = (raw ?? {}) as Record<string, unknown>;
-  const text = str(p.text);
-  const keywords = (Array.isArray(p.keywords) ? p.keywords : [])
-    .map((k) => str(k).replace(/^#/, "").replace(/\s+/g, ""))
-    .filter(Boolean);
-  const { min, max } = POST_LIMITS[channel];
-  if (len(text) < min || len(text) > max)
-    return `${at} ${channel} 글이 ${min}~${max}자가 아님(${len(text)}자)`;
-  if (keywords.length < 5) return `${at} ${channel} 키워드가 5개가 아님`;
-  const post: ChannelPost = { keywords: keywords.slice(0, 5), text };
-  if (channel === "blog") {
-    const title = str(p.title);
-    if (!title) return `${at} 블로그 제목이 없음`;
-    post.title = title;
-  }
-  return post;
-}
-
-function check(raw: string): Checked {
-  let d: Record<string, unknown>;
+function checkTopic(raw: string): Checked {
+  let d: Record<string, Record<string, unknown>>;
   try {
-    d = extractJson(raw) as Record<string, unknown>;
+    d = extractJson(raw) as Record<string, Record<string, unknown>>;
   } catch (e) {
     return {
       ok: false,
-      reason: `JSON 형식이 아님(${e instanceof Error ? e.message.slice(0, 80) : ""})`,
+      reason: `JSON 형식이 아님(${e instanceof Error ? e.message.slice(0, 60) : ""})`,
     };
   }
-  const list = Array.isArray(d.topics)
-    ? (d.topics as Record<string, unknown>[])
-    : [];
-  if (list.length < 3) return { ok: false, reason: "글감이 3개가 아님" };
+  const title = str(d.title);
+  const why = str(d.why);
+  if (!title || !why) return { ok: false, reason: "제목·이유가 비었음" };
 
-  const topics: WeeklyTopic[] = [];
-  for (const [i, t] of list.slice(0, 3).entries()) {
-    const at = `${i + 1}번 글감`;
-    const title = str(t.title);
-    const why = str(t.why);
-    if (!title || !why)
-      return { ok: false, reason: `${at} 제목·이유가 비었음` };
-    const posts = (t.posts ?? {}) as Record<string, unknown>;
-    const out = {} as Record<PostChannel, ChannelPost>;
-    for (const ch of ["instagram", "blog", "threads"] as PostChannel[]) {
-      const r = checkPost(posts[ch], ch, at);
-      if (typeof r === "string") return { ok: false, reason: r };
-      out[ch] = r;
-    }
-    topics.push({ title, why, posts: out });
+  // 인스타그램
+  const ig = d.instagram ?? {};
+  const igBody = str(ig.body);
+  const hashtags = strs(ig.hashtags).map(tag).filter(Boolean);
+  if (!str(ig.hook) || !str(ig.cta))
+    return { ok: false, reason: "인스타 훅·CTA가 비었음" };
+  if (
+    len(igBody) < LIMITS.instagramBody.min ||
+    len(igBody) > LIMITS.instagramBody.max
+  ) {
+    return {
+      ok: false,
+      reason: `인스타 본문이 350~500자가 아님(${len(igBody)}자)`,
+    };
   }
+  if (hashtags.length < LIMITS.hashtags.min)
+    return { ok: false, reason: "해시태그가 5개 미만" };
+  const instagram: ChannelPost = {
+    keywords: hashtags.slice(0, LIMITS.hashtags.max),
+    text: [str(ig.hook), igBody, str(ig.cta)].join("\n\n"),
+  };
 
-  const all = topics
-    .flatMap((t) => [
-      t.title,
-      t.why,
-      ...Object.values(t.posts).flatMap((p) => [
-        p.title ?? "",
-        p.text,
-        ...p.keywords,
-      ]),
-    ])
-    .join("\n");
+  // 블로그
+  const bl = d.blog ?? {};
+  const sections = (Array.isArray(bl.sections) ? bl.sections : []) as Record<
+    string,
+    unknown
+  >[];
+  if (
+    sections.length < 3 ||
+    sections.some(
+      (s) => !str(s.heading) || len(str(s.body)) < LIMITS.blogSection.min,
+    )
+  ) {
+    return {
+      ok: false,
+      reason: `블로그 소제목 문단이 짧음(${sections.map((x) => len(str(x.body))).join("·")}자, 각 380자 이상)`,
+    };
+  }
+  const blogText = [
+    str(bl.intro),
+    ...sections.slice(0, 3).map((s) => `■ ${str(s.heading)}\n${str(s.body)}`),
+    str(bl.outro),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  if (!str(bl.title)) return { ok: false, reason: "블로그 제목이 없음" };
+  if (
+    len(blogText) < LIMITS.blogTotal.min ||
+    len(blogText) > LIMITS.blogTotal.max
+  ) {
+    return {
+      ok: false,
+      reason: `블로그 전체가 1,200~1,500자가 아님(${len(blogText)}자)`,
+    };
+  }
+  const blog: ChannelPost = {
+    title: str(bl.title),
+    keywords: strs(bl.keywords).map(tag).slice(0, 5),
+    text: blogText,
+  };
+
+  // 스레드
+  const th = d.threads ?? {};
+  const thLines = strs(th.lines);
+  const question = str(th.question);
+  if (thLines.length < LIMITS.threadsLines.min || !question)
+    return { ok: false, reason: "스레드 3~4줄·질문 마무리가 없음" };
+  const threads: ChannelPost = {
+    keywords: strs(th.keywords).map(tag).slice(0, 5),
+    text: [...thLines.slice(0, LIMITS.threadsLines.max), question].join("\n"),
+  };
+
+  // 네이버 플레이스
+  const pl = d.place ?? {};
+  const replies = strs(pl.review_replies);
+  const plChecks = strs(pl.checklist);
+  if (!str(pl.notice) || replies.length < 2 || plChecks.length < 3) {
+    return {
+      ok: false,
+      reason: "플레이스 공지·리뷰 답글 2개·세팅 체크 3개 중 빈 칸이 있음",
+    };
+  }
+  const place: ChannelPost = {
+    keywords: strs(pl.keywords).map(tag).slice(0, 5),
+    text: str(pl.notice),
+    extras: [
+      { label: "단골 리뷰 답글 예시", items: replies.slice(0, 2) },
+      { label: "플레이스 세팅 체크", items: plChecks.slice(0, 3) },
+    ],
+  };
+
+  // 당근
+  const dg = d.daangn ?? {};
+  const dgChecks = strs(dg.checklist);
+  if (!str(dg.post) || !str(dg.coupon) || dgChecks.length < 3) {
+    return {
+      ok: false,
+      reason: "당근 소식·쿠폰·세팅 체크 3개 중 빈 칸이 있음",
+    };
+  }
+  const daangn: ChannelPost = {
+    keywords: strs(dg.keywords).map(tag).slice(0, 5),
+    text: str(dg.post),
+    extras: [
+      { label: "단골 쿠폰 문구", items: [str(dg.coupon)] },
+      { label: "당근 세팅 체크", items: dgChecks.slice(0, 3) },
+    ],
+  };
+
+  // 카드뉴스
+  const cards: CardSlide[] = (
+    Array.isArray(d.cards)
+      ? (d.cards as unknown as Record<string, unknown>[])
+      : []
+  )
+    .map((c) => ({ title: str(c.title), body: str(c.body) }))
+    .filter((c) => c.title);
+  if (cards.length < 5) return { ok: false, reason: "카드뉴스 5장이 아님" };
+
+  const posts = { instagram, blog, threads, place, daangn };
+  const all = [
+    title,
+    why,
+    ...Object.values(posts).flatMap((p) => [
+      p.title ?? "",
+      p.text,
+      ...p.keywords,
+      ...(p.extras ?? []).flatMap((x) => x.items),
+    ]),
+    ...cards.flatMap((c) => [c.title, c.body]),
+  ].join("\n");
   const banned = findBannedWords(all);
   if (banned.length)
     return { ok: false, reason: `금지어 사용: ${banned.join(", ")}` };
-  return { ok: true, value: topics };
+
+  return { ok: true, value: { title, why, posts, cards: cards.slice(0, 5) } };
 }
 
-/** focus: 이번 주 병목 처방(규칙 문장이라도 넣음). 실패해도 던지지 않습니다. */
-export async function generateWeekly(
+interface TopicRun {
+  value: WeeklyTopic | null;
+  usage: LlmUsage;
+  provider: string;
+  model: string;
+  attempts: number;
+  reason: string;
+}
+
+async function generateTopic(
   brand: StatementBrand,
   focus: string,
-): Promise<WeeklyRun> {
-  const startedAt = Date.now();
+  angle: string,
+  opts: WeeklyOptions,
+): Promise<TopicRun> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  const usage: LlmUsage = { input: 0, output: 0 };
-  let provider = process.env.LLM_PROVIDER || "gemini";
-  let model = process.env.LLM_MODEL || "-";
-  let attempts = 0;
-  let reason = "";
-  let value: WeeklyTopic[] | null = null;
-
+  const run: TopicRun = {
+    value: null,
+    usage: { input: 0, output: 0 },
+    provider: process.env.LLM_PROVIDER || "gemini",
+    model: process.env.LLM_MODEL || "-",
+    attempts: 0,
+    reason: "",
+  };
   try {
-    while (attempts < MAX_ATTEMPTS && !value) {
-      attempts += 1;
+    while (run.attempts < MAX_ATTEMPTS && !run.value) {
+      run.attempts += 1;
       try {
         const res = await callLlm({
           system: WEEKLY_SYSTEM,
-          user: buildWeeklyUser(brand, focus, reason || undefined),
+          user: buildWeeklyUser(
+            brand,
+            focus,
+            angle,
+            opts,
+            run.reason || undefined,
+          ),
           signal: controller.signal,
-          jsonSchema: WEEKLY_SCHEMA,
+          jsonSchema: TOPIC_SCHEMA,
+          images: opts.photo ? [opts.photo] : undefined,
         });
-        provider = res.provider;
-        model = res.model;
-        usage.input += res.usage.input;
-        usage.output += res.usage.output;
-        const checked = check(res.text);
-        if (checked.ok) value = checked.value;
-        else reason = checked.reason;
+        run.provider = res.provider;
+        run.model = res.model;
+        run.usage.input += res.usage.input;
+        run.usage.output += res.usage.output;
+        const checked = checkTopic(res.text);
+        if (checked.ok) run.value = checked.value;
+        else run.reason = checked.reason;
       } catch (e) {
         const err = e instanceof LlmError ? e : new LlmError("알 수 없는 오류");
-        usage.input += err.usage.input;
-        usage.output += err.usage.output;
-        reason = controller.signal.aborted ? "타임아웃" : err.message;
+        run.usage.input += err.usage.input;
+        run.usage.output += err.usage.output;
+        run.reason = controller.signal.aborted ? "타임아웃" : err.message;
         if (!err.retryable || controller.signal.aborted) break;
       }
     }
   } finally {
     clearTimeout(timer);
   }
+  return run;
+}
 
-  const ms = Date.now() - startedAt;
-  console.log(
-    `[weekly] provider=${provider} model=${model} tokens_in=${usage.input} tokens_out=${usage.output} ms=${ms} attempts=${attempts} fallback=${!value}${reason && !value ? ` reason="${reason}"` : ""}`,
+/** 예시 글감(모퉁이 커피). 실패한 자리에 씁니다. */
+export function exampleTopics(): WeeklyTopic[] {
+  return (reportMock.weekly as WeeklyTopic[]).map((t) => ({
+    ...t,
+    example: true,
+  }));
+}
+
+/** focus: 이번 주 병목 처방. 실패해도 던지지 않습니다. */
+export async function generateWeekly(
+  brand: StatementBrand,
+  focus: string,
+  opts: WeeklyOptions = {},
+): Promise<WeeklyRun> {
+  const startedAt = Date.now();
+  const runs = await Promise.all(
+    ANGLES.map((angle) => generateTopic(brand, focus, angle, opts)),
   );
-  return { value, usage, model, ms };
+  const usage = runs.reduce(
+    (u, r) => ({
+      input: u.input + r.usage.input,
+      output: u.output + r.usage.output,
+    }),
+    { input: 0, output: 0 },
+  );
+  const okCount = runs.filter((r) => r.value).length;
+  const examples = exampleTopics();
+  const value = okCount ? runs.map((r, i) => r.value ?? examples[i]) : null;
+  const ms = Date.now() - startedAt;
+  const reasons = runs.filter((r) => !r.value && r.reason).map((r) => r.reason);
+  console.log(
+    `[weekly] provider=${runs[0].provider} model=${runs[0].model} tokens_in=${usage.input} tokens_out=${usage.output} ms=${ms} topics_ok=${okCount}/3 attempts=${runs.map((r) => r.attempts).join("+")} photo=${opts.photo ? "y" : "n"} fallback=${okCount < 3}${reasons.length ? ` reason="${reasons.join(" | ").slice(0, 200)}"` : ""}`,
+  );
+  return { value, usage, model: runs[0].model, ms };
 }

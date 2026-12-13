@@ -10,7 +10,7 @@ export default function TrackerPage() {
       <header>
         <h1 className="text-[26px] leading-snug font-bold">매일 성장 기록</h1>
         <p className="mt-1 text-[16px] text-ink/60">
-          하루 30초, 올렸는지와 숫자 두 개만 적어 주세요.
+          하루 30초, 올린 채널과 숫자를 적거나 통계 캡처를 올려 주세요.
         </p>
       </header>
       <TrackerSection />

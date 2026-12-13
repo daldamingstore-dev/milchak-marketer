@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { readChannelViews } from "@/lib/channels";
 import { createUserSupabase, getUserFromRequest } from "@/lib/supabase/auth";
 
 // 매일 성장 기록(daily_logs). 로그인한 사용자의 토큰으로 접속하므로 RLS가 그대로 적용됩니다(자기 기록만).
@@ -13,6 +14,9 @@ const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
 const MISSING_TABLE = new Set(["PGRST205", "42P01"]);
+// 009_daily_log_channels.sql 전이면 channels 열이 없습니다.
+const MISSING_COLUMN = new Set(["PGRST204", "42703"]);
+const COLUMNS = "log_date, uploaded, views, inquiries, updated_at";
 
 function seoulDate(offsetDays = 0): string {
   const d = new Date(Date.now() + offsetDays * 86_400_000);
@@ -31,24 +35,31 @@ export async function GET(request: Request) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ ok: false, db: false, logs: [] }, 401);
   try {
-    const { data, error } = await createUserSupabase(user.token)
-      .from("daily_logs")
-      .select("log_date, uploaded, views, inquiries, updated_at")
-      .gte("log_date", seoulDate(-120))
-      .order("log_date", { ascending: true })
-      .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
+    const read = (columns: string) =>
+      createUserSupabase(user.token)
+        .from("daily_logs")
+        .select(columns)
+        .gte("log_date", seoulDate(-120))
+        .order("log_date", { ascending: true })
+        .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
+    let { data, error } = await read(`${COLUMNS}, channels`);
+    if (error && MISSING_COLUMN.has(error.code ?? ""))
+      ({ data, error } = await read(COLUMNS));
     if (error) {
       if (MISSING_TABLE.has(error.code ?? ""))
         return json({ ok: false, db: false, logs: [] });
       throw new Error(`${error.code ?? ""} ${error.message}`.trim());
     }
-    const logs = (data ?? []).map((r) => ({
-      date: String(r.log_date),
-      uploaded: r.uploaded === true,
-      views: typeof r.views === "number" ? r.views : null,
-      inquiries: typeof r.inquiries === "number" ? r.inquiries : null,
-      updatedAt: typeof r.updated_at === "string" ? r.updated_at : "",
-    }));
+    const logs = ((data ?? []) as unknown as Record<string, unknown>[]).map(
+      (r) => ({
+        date: String(r.log_date),
+        uploaded: r.uploaded === true,
+        views: typeof r.views === "number" ? r.views : null,
+        inquiries: typeof r.inquiries === "number" ? r.inquiries : null,
+        channels: r.channels ? readChannelViews(r.channels) : null,
+        updatedAt: typeof r.updated_at === "string" ? r.updated_at : "",
+      }),
+    );
     return json({ ok: true, db: true, logs });
   } catch (e) {
     console.log(
@@ -94,20 +105,25 @@ export async function PUT(request: Request) {
   }
 
   try {
-    const { error } = await createUserSupabase(user.token)
-      .from("daily_logs")
-      .upsert(
-        {
-          user_id: user.id,
-          log_date: date,
-          uploaded: body.uploaded,
-          views,
-          inquiries,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,log_date" },
-      )
-      .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
+    const row = {
+      user_id: user.id,
+      log_date: date,
+      uploaded: body.uploaded,
+      views,
+      inquiries,
+      updated_at: new Date().toISOString(),
+    };
+    const write = (value: Record<string, unknown>) =>
+      createUserSupabase(user.token)
+        .from("daily_logs")
+        .upsert(value, { onConflict: "user_id,log_date" })
+        .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
+    let { error } = await write({
+      ...row,
+      channels: readChannelViews(body.channels),
+    });
+    if (error && MISSING_COLUMN.has(error.code ?? ""))
+      ({ error } = await write(row));
     if (error) {
       if (MISSING_TABLE.has(error.code ?? ""))
         return json({ ok: false, db: false });

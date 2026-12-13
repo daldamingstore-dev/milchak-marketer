@@ -19,7 +19,7 @@ import type {
 } from "@/types";
 import { generateReport } from "./report";
 import { suggestStatements } from "./statement";
-import { generateWeekly } from "./weekly";
+import { exampleTopics, generateWeekly } from "./weekly";
 
 // 한 번 진단 = AI 3번을 동시에 부릅니다(한 문장 3안 · 리포트 · 이번 주 글감).
 // 실패한 칸은 예시로 채우고 report.examples 에 표시합니다(빈 칸 0개). 점수는 규칙으로 계산합니다.
@@ -38,16 +38,20 @@ const EXAMPLE_STATEMENTS = {
   rubric: statementMock.rubric,
 };
 
-export async function runDiagnosis(
-  brand: StatementBrand,
-): Promise<DiagnosisRun> {
-  // 글감 호출에 넘길 이번 주 초점: 숫자로만 먼저 매긴 단계별 점수(붙여 넣은 글 판정 전)
+/** 글감 호출에 넘길 이번 주 초점: 숫자로만 먼저 매긴 단계별 점수(붙여 넣은 글 판정 전) */
+export function weeklyFocus(brand: StatementBrand): string {
   const pre = scoreBottleneck(brand, null, null);
-  const focus = `${(["inflow", "trust", "conversion"] as const)
+  return `${(["inflow", "trust", "conversion"] as const)
     .map((a) => `${AREA_LABELS[a]} ${pre.areas[a].score}/5`)
     .join(
       " · ",
     )} — 가장 약한 단계: ${AREA_LABELS[pre.top]}. 이번 달 목표: ${brand.q6 || "입력 없음"}`;
+}
+
+export async function runDiagnosis(
+  brand: StatementBrand,
+): Promise<DiagnosisRun> {
+  const focus = weeklyFocus(brand);
 
   const [st, rp, wk] = await Promise.all([
     suggestStatements(brand),
@@ -69,8 +73,7 @@ export async function runDiagnosis(
   const profile: ProfileCopy = rp.value?.profile ?? reportMock.profile;
   const aeo: AeoCheckItem[] =
     rp.value?.aeo ?? (reportMock.aeo as AeoCheckItem[]);
-  const weekly: WeeklyTopic[] =
-    wk.value ?? (reportMock.weekly as WeeklyTopic[]);
+  const weekly: WeeklyTopic[] = wk.value ?? exampleTopics();
   const toneRules = rp.value?.toneRules ?? reportMock.toneRules;
   const mm = reportMock.matrix;
   const matrix =
@@ -103,7 +106,16 @@ export async function runDiagnosis(
       ...weekly.flatMap((t) => [
         t.title,
         t.why,
-        ...Object.values(t.posts).flatMap((p) => [p.title ?? "", p.text]),
+        ...Object.values(t.posts).flatMap((p) =>
+          p
+            ? [
+                p.title ?? "",
+                p.text,
+                ...(p.extras ?? []).flatMap((x) => x.items),
+              ]
+            : [],
+        ),
+        ...(t.cards ?? []).flatMap((c) => [c.title, c.body]),
       ]),
       ...aeo.map((a) => a.tip ?? ""),
       matrix.reason,

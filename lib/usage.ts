@@ -4,9 +4,10 @@ import { createServerSupabase } from "@/lib/supabase/server";
 // 하루 AI 호출 한도(DAILY_LIMIT, 한국 시간 00:00 기준)와 usage_logs 기록.
 // 쓰기·세기는 서버(비밀 키)만 합니다.
 
-export type UsageKind = "statement" | "chat";
+export type UsageKind = "statement" | "chat" | "weekly" | "vision";
 
-export const LIMIT_MESSAGE = "오늘 쓸 수 있는 횟수를 모두 썼어요. 내일 00시(한국 시간)에 다시 채워집니다.";
+export const LIMIT_MESSAGE =
+  "오늘 쓸 수 있는 횟수를 모두 썼어요. 내일 00시(한국 시간)에 다시 채워집니다.";
 
 export function dailyLimit(): number {
   const n = Number(process.env.DAILY_LIMIT);
@@ -31,7 +32,9 @@ export async function getRemaining(userId: string): Promise<Remaining> {
     return { limit, remaining: Math.max(0, limit - used), counted: true };
   } catch (e) {
     // 세지 못하면 화면을 막지 않습니다(CLAUDE.md 실패 대비). 로그로 원인을 남깁니다.
-    console.log(`[usage] 건수 확인 실패 reason="${e instanceof Error ? e.message : String(e)}"`);
+    console.log(
+      `[usage] 건수 확인 실패 reason="${e instanceof Error ? e.message : String(e)}"`,
+    );
     return { limit, remaining: limit, counted: false };
   }
 }
@@ -66,6 +69,8 @@ export async function logUsage(row: UsageRow): Promise<void> {
       .abortSignal(AbortSignal.timeout(5_000));
     if (error) throw new Error(`${error.code ?? ""} ${error.message}`.trim());
   } catch (e) {
-    console.log(`[usage] 기록 실패 kind=${row.kind} reason="${e instanceof Error ? e.message : String(e)}"`);
+    console.log(
+      `[usage] 기록 실패 kind=${row.kind} reason="${e instanceof Error ? e.message : String(e)}"`,
+    );
   }
 }

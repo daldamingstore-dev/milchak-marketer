@@ -2,6 +2,22 @@
 
 import { useEffect, useState } from "react";
 import {
+  BeforeAfter,
+  CHANNEL_COLORS,
+  ChannelBars,
+  DailyChart,
+  RateDonut,
+} from "@/components/Charts";
+import PhotoButton from "@/components/PhotoButton";
+import {
+  CHANNEL_KEYS,
+  CHANNEL_LABELS,
+  type ChannelKey,
+  type ChannelViews,
+} from "@/lib/channels";
+import { readCaptureFile } from "@/lib/photo";
+import {
+  addDays,
   periodStats,
   readBaseline,
   readLocal,
@@ -40,12 +56,90 @@ export default function TrackerView() {
   const [form, setForm] = useState(() => toForm(readLocal()[today]));
   const [saving, setSaving] = useState<"idle" | "saving" | "saved">("idle");
 
+  // 캡처 읽기
+  const [reading, setReading] = useState(false);
+  const [captureNote, setCaptureNote] = useState("");
+  const [captured, setCaptured] = useState<Partial<Record<ChannelKey, number>>>(
+    {},
+  );
+
   function toForm(log: TrackerData[string] | undefined) {
+    const channels: Partial<Record<ChannelKey, string>> = {};
+    for (const k of CHANNEL_KEYS) {
+      if (log?.channels && k in log.channels)
+        channels[k] = log.channels[k]?.toString() ?? "";
+    }
     return {
       uploaded: log?.uploaded ?? false,
       views: log?.views != null ? String(log.views) : "",
       inquiries: log?.inquiries != null ? String(log.inquiries) : "",
+      channels,
     };
+  }
+
+  /** 채널별 조회수를 하나라도 적었으면 합계가 조회수가 됩니다. */
+  function withTotal(next: ReturnType<typeof toForm>) {
+    const nums = Object.values(next.channels).filter((v) => v !== "");
+    return nums.length
+      ? { ...next, views: String(nums.reduce((a, v) => a + Number(v), 0)) }
+      : next;
+  }
+
+  function toggleChannel(k: ChannelKey) {
+    const channels = { ...form.channels };
+    if (k in channels) delete channels[k];
+    else channels[k] = "";
+    const hadNumbers = Object.values(form.channels).some((v) => v !== "");
+    const next = withTotal({
+      ...form,
+      channels,
+      uploaded: form.uploaded || !(k in form.channels),
+    });
+    if (hadNumbers && !Object.values(channels).some((v) => v !== ""))
+      next.views = "";
+    setForm(next);
+    setSaving("idle");
+  }
+
+  async function readCapturePhoto(file: File) {
+    setReading(true);
+    setCaptureNote("");
+    const r = await readCaptureFile<{
+      channel: ChannelKey | null;
+      views: number | null;
+      inquiries: number | null;
+      period: string;
+    }>("stats", file);
+    setReading(false);
+    if (!r.ok) {
+      setCaptureNote(r.message);
+      return;
+    }
+    const { channel, views, inquiries, period } = r.reading;
+    if (views === null && inquiries === null) {
+      setCaptureNote(
+        "캡처에서 조회수·문의 수를 찾지 못했어요. 직접 적어 주세요.",
+      );
+      return;
+    }
+    const inq = { ...captured };
+    if (channel && inquiries !== null) inq[channel] = inquiries;
+    setCaptured(inq);
+    setForm((f) => {
+      const next = { ...f, channels: { ...f.channels } };
+      if (channel && views !== null) next.channels[channel] = String(views);
+      else if (views !== null) next.views = String(views);
+      if (inquiries !== null) {
+        next.inquiries = String(
+          channel ? Object.values(inq).reduce((a, b) => a + b, 0) : inquiries,
+        );
+      }
+      return withTotal(next);
+    });
+    setSaving("idle");
+    setCaptureNote(
+      `${channel ? CHANNEL_LABELS[channel] : "채널 모름"}: 조회 ${views ?? "–"} · 문의 ${inquiries ?? "–"}${period ? ` (캡처 기간: ${period} — 하루치가 맞는지 확인해 주세요)` : ""}. 확인한 뒤 [숫자 저장]을 눌러 주세요.`,
+    );
   }
 
   useEffect(() => {
@@ -64,12 +158,20 @@ export default function TrackerView() {
   function pick(d: string) {
     setDate(d);
     setForm(toForm(data[d]));
+    setCaptured({});
+    setCaptureNote("");
     setSaving("idle");
   }
 
   async function save(next = form) {
     setSaving("saving");
+    const channels: ChannelViews = {};
+    for (const k of CHANNEL_KEYS) {
+      const v = next.channels[k];
+      if (v !== undefined) channels[k] = v === "" ? null : Number(v);
+    }
     const r = await saveDay(date, {
+      channels,
       uploaded: next.uploaded,
       views: next.views === "" ? null : Number(next.views),
       inquiries: next.inquiries === "" ? null : Number(next.inquiries),
@@ -173,6 +275,78 @@ export default function TrackerView() {
             {form.uploaded ? "업로드 완료!" : "오늘 글을 올렸다면 눌러 주세요"}
           </button>
 
+          <fieldset className="mt-4">
+            <legend className="text-[14px] font-semibold">
+              올린 채널과 채널별 조회수
+            </legend>
+            <ul className="mt-2 flex flex-col gap-2">
+              {CHANNEL_KEYS.map((k) => {
+                const on = k in form.channels;
+                return (
+                  <li key={k} className="flex min-h-11 items-center gap-3">
+                    <label className="flex flex-1 cursor-pointer items-center gap-2 text-[14px] font-semibold">
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => toggleChannel(k)}
+                        className="h-5 w-5 accent-[#10b981]"
+                      />
+                      <i
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ background: CHANNEL_COLORS[k] }}
+                      />
+                      {CHANNEL_LABELS[k]}
+                    </label>
+                    {on && (
+                      <span className="flex w-36 items-center rounded-lg border border-line bg-white px-2 focus-within:border-navy">
+                        <input
+                          inputMode="numeric"
+                          aria-label={`${CHANNEL_LABELS[k]} 조회수`}
+                          value={form.channels[k]}
+                          placeholder="조회수"
+                          onChange={(e) => {
+                            setForm(
+                              withTotal({
+                                ...form,
+                                channels: {
+                                  ...form.channels,
+                                  [k]: onlyDigits(e.target.value),
+                                },
+                              }),
+                            );
+                            setSaving("idle");
+                          }}
+                          className="h-10 w-full bg-transparent text-right text-[15px] font-semibold outline-none"
+                        />
+                        <span className="pl-1 text-[13px] text-ink/50">회</span>
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
+          <div className="mt-3">
+            <PhotoButton
+              label="통계 캡처 사진 올리기"
+              onPick={readCapturePhoto}
+              busy={reading}
+              className="w-full"
+            />
+            <p className="mt-1 text-[12px] text-ink/45">
+              인스타·블로그·플레이스 통계 화면을 올리면 AI가 채널·조회수·문의
+              수를 읽어 채워요. 고객 이름이 보이는 화면은 가려 주세요.
+            </p>
+            {captureNote && (
+              <p
+                role="status"
+                className="mt-2 rounded-lg bg-mint-soft px-3 py-2 text-[13px]"
+              >
+                {captureNote}
+              </p>
+            )}
+          </div>
+
           <form
             className="mt-4 grid grid-cols-2 gap-3"
             onSubmit={(e) => {
@@ -182,7 +356,7 @@ export default function TrackerView() {
           >
             {(
               [
-                ["views", "조회수", "회", "프로필·글·지도 조회를 합친 수"],
+                ["views", "총 조회수", "회", "채널별로 적으면 자동 합계"],
                 ["inquiries", "문의 수", "건", "DM·전화·예약 문의"],
               ] as const
             ).map(([key, label, unit, hint]) => (
@@ -192,6 +366,10 @@ export default function TrackerView() {
                   <input
                     inputMode="numeric"
                     value={form[key]}
+                    readOnly={
+                      key === "views" &&
+                      Object.values(form.channels).some((v) => v !== "")
+                    }
                     onChange={(e) => {
                       setForm({ ...form, [key]: onlyDigits(e.target.value) });
                       setSaving("idle");
@@ -292,6 +470,28 @@ export default function TrackerView() {
           {period}일 중 {s.logged}일 기록했어요. 기록하지 않은 날은 0으로
           셉니다.
         </p>
+        <div className="mt-5 grid gap-6 lg:grid-cols-2">
+          <DailyChart data={data} end={today} days={period} metric="views" />
+          <DailyChart
+            data={data}
+            end={today}
+            days={period}
+            metric="inquiries"
+          />
+        </div>
+        <div className="mt-6 grid items-center gap-6 md:grid-cols-[1fr_auto]">
+          <ChannelBars data={data} end={today} days={period} />
+          <RateDonut
+            label="최근 30일 업로드 달성률"
+            done={
+              Array.from(
+                { length: 30 },
+                (_, i) => data[addDays(today, -i)]?.uploaded,
+              ).filter(Boolean).length
+            }
+            goal={30}
+          />
+        </div>
       </section>
 
       {/* Before vs After */}
@@ -348,6 +548,16 @@ export default function TrackerView() {
             </p>
           </li>
         </ul>
+        <div className="mt-5">
+          <BeforeAfter
+            rows={compare.map((c) => ({
+              label: c.label,
+              before: c.before,
+              after: c.after,
+              unit: c.unit,
+            }))}
+          />
+        </div>
         {s30.logged < 30 && (
           <p className="mt-3 text-[12px] text-ink/45">
             30일 숫자는 기록한 날만 더한 값이에요. 기록이 30일 쌓이면 진단 때와

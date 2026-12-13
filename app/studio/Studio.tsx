@@ -3,10 +3,20 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { WeeklySection } from "@/app/result/ResultSections";
-import { loadSnapshot, type DiagnosisSnapshot } from "@/lib/lastDiagnosis";
+import PhotoButton from "@/components/PhotoButton";
+import { STORAGE_KEYS } from "@/lib/brand";
+import {
+  loadSnapshot,
+  saveWeeklyOverride,
+  type DiagnosisSnapshot,
+} from "@/lib/lastDiagnosis";
+import { fileToDataUrl } from "@/lib/photo";
+import { normalizeBrand } from "@/lib/questions";
+import { authHeader } from "@/lib/supabase/client";
+import type { WeeklyTopic } from "@/types";
 import BrandCardMaker from "./BrandCardMaker";
 
-// 콘텐츠 스튜디오: 최근 진단의 이번 주 글감(채널 탭)과 브랜드 카드 제작기.
+// 콘텐츠 스튜디오: 사진 올리기 → 이번 주 글감(5대 채널) → 카드뉴스 제작기.
 
 const card = "rounded-2xl border border-line bg-white p-5 shadow-sm lg:p-6";
 
@@ -15,8 +25,23 @@ type State =
   | { status: "none" }
   | { status: "ready"; snap: DiagnosisSnapshot };
 
+function draftBrand() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.interviewDraft);
+    return raw ? normalizeBrand(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Studio() {
   const [state, setState] = useState<State>({ status: "loading" });
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  // 지금까지 본 글감 제목(겹치지 않게 서버에 보냄)
+  const [seen, setSeen] = useState<string[]>([]);
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -59,6 +84,61 @@ export default function Studio() {
   }
 
   const { snap } = state;
+
+  async function pickPhoto(file: File) {
+    try {
+      setPhoto(await fileToDataUrl(file));
+      setNotice(
+        "사진을 올렸어요. [새 글감 3개 다시 받기]를 누르면 사진 속 분위기를 원고에 담아요.",
+      );
+    } catch {
+      setNotice("사진 파일을 열 수 없어요. JPG·PNG 사진을 올려 주세요.");
+    }
+  }
+
+  async function regenerate() {
+    if (busy) return;
+    setBusy(true);
+    setNotice("새 글감과 5개 채널 원고를 쓰는 중이에요. 30초쯤 걸려요.");
+    const titles = [...seen, ...snap.weekly.map((t) => t.title)].slice(-12);
+    try {
+      const res = await fetch("/api/weekly", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...(await authHeader()),
+        },
+        body: JSON.stringify({ brand: draftBrand(), photo, exclude: titles }),
+        signal: AbortSignal.timeout(120_000),
+      });
+      const d = (await res.json()) as {
+        ok?: boolean;
+        topics?: WeeklyTopic[];
+        example?: boolean;
+        message?: string;
+      };
+      // AI가 모두 실패한 예시 응답이면 지금 글감을 그대로 둡니다.
+      if (!d.ok || !d.topics?.length || d.example) {
+        setNotice(
+          d.message || "새 글감을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.",
+        );
+        return;
+      }
+      saveWeeklyOverride(d.topics);
+      setSeen(titles);
+      setRound((r) => r + 1);
+      setState({
+        status: "ready",
+        snap: { ...snap, weekly: d.topics, weeklyExample: false },
+      });
+      setNotice(d.message || "새 글감 3개를 받았어요.");
+    } catch {
+      setNotice("연결이 원활하지 않아요. 잠시 뒤 다시 눌러 주세요.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-5">
       {snap.matrix && (
@@ -75,16 +155,76 @@ export default function Studio() {
           <span className="text-ink/45">({snap.matrix.label})</span>
         </div>
       )}
+
+      <section aria-label="가게 사진" className={card}>
+        <div className="flex flex-wrap items-center gap-4">
+          {photo && (
+            // 방금 고른 사진의 미리보기(data URL)라 next/image 를 쓰지 않습니다.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={photo}
+              alt="올린 가게·제품 사진"
+              className="h-20 w-20 rounded-xl border border-line object-cover"
+            />
+          )}
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[17px] font-bold">
+              가게/제품 사진 올리기 (선택)
+            </h2>
+            <p className="mt-0.5 text-[13px] leading-relaxed text-ink/60">
+              사진 속 제품·분위기를 원고에 담고, 카드 이미지 배경으로도 쓸 수
+              있어요. 사람 얼굴·개인정보가 보이는 사진은 피해 주세요.
+            </p>
+          </div>
+          <PhotoButton
+            label={photo ? "사진 바꾸기" : "사진 올리기"}
+            busyLabel="처리 중…"
+            onPick={pickPhoto}
+          />
+          {photo && (
+            <button
+              type="button"
+              onClick={() => setPhoto(null)}
+              className="h-11 rounded-xl border border-line px-3 text-[14px] font-semibold"
+            >
+              빼기
+            </button>
+          )}
+        </div>
+      </section>
+
+      {notice && (
+        <p
+          role="status"
+          className="rounded-xl bg-mint-soft px-4 py-3 text-[14px] text-ink/80"
+        >
+          {notice}
+        </p>
+      )}
+
       <WeeklySection
+        key={round}
         topics={snap.weekly}
         example={snap.weeklyExample}
         className={card}
+        right={
+          <button
+            type="button"
+            onClick={regenerate}
+            disabled={busy}
+            className="h-10 rounded-xl bg-navy px-4 text-[14px] font-bold text-white disabled:opacity-60"
+          >
+            {busy ? "만드는 중…" : "새 글감 3개 다시 받기"}
+          </button>
+        }
       />
       <BrandCardMaker
+        key={`card-${round}`}
         brandName={snap.brandName || "우리 가게"}
         place={snap.place}
         statement={snap.statement}
-        topics={snap.weekly.map((t) => t.title)}
+        topics={snap.weekly}
+        photo={photo}
         className={card}
       />
       <p className="text-[13px] text-ink/50">

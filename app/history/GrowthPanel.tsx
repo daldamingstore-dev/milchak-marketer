@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AREA_LABELS } from "@/lib/bottleneck";
+import { STORAGE_KEYS } from "@/lib/brand";
+import { authHeader } from "@/lib/supabase/client";
 import { loadSnapshot, type DiagnosisSnapshot } from "@/lib/lastDiagnosis";
 import {
   addDays,
-  periodStats,
   readLocal,
   syncFromDb,
   todayKey,
@@ -20,7 +21,89 @@ import ScoreDonut from "./ScoreDonut";
 
 const card = "rounded-2xl border border-line bg-white shadow-sm";
 const AREAS: FunnelArea[] = ["inflow", "trust", "conversion"];
-const WEEKDAY = "일월화수목금토";
+const REDIAGNOSE_DAYS = 7;
+
+/** 이번 주 월요일(서울 날짜) */
+function weekStart(today: string): string {
+  const dow = new Date(`${today}T00:00:00Z`).getUTCDay();
+  return addDays(today, -((dow + 6) % 7));
+}
+
+function readChecks(): Record<string, boolean> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.missions);
+    const v = raw ? (JSON.parse(raw) as unknown) : null;
+    return v && typeof v === "object" ? (v as Record<string, boolean>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** 마지막 진단일(DB). 못 읽으면 null → 배너를 띄우지 않습니다. */
+async function lastDiagnosisAt(): Promise<string | null> {
+  try {
+    const res = await fetch("/api/diagnosis/latest", {
+      headers: await authHeader(),
+      cache: "no-store",
+    });
+    const d = (await res.json()) as {
+      ok?: boolean;
+      diagnosis?: { at?: string } | null;
+    };
+    return d.ok && d.diagnosis?.at ? d.diagnosis.at : null;
+  } catch {
+    return null;
+  }
+}
+
+function weekMissions(
+  data: TrackerData,
+  start: string,
+  snap: DiagnosisSnapshot | null,
+) {
+  const days = Array.from({ length: 7 }, (_, i) => data[addDays(start, i)]);
+  const uploads = days.filter((d) => d?.uploaded).length;
+  const logged = days.filter(
+    (d) => d && (d.views != null || d.inquiries != null),
+  ).length;
+  const second = snap?.matrix?.channels[1]?.channel;
+  return [
+    {
+      key: "w-upload",
+      title: `글 3번 올리기 (${uploads}/3)`,
+      auto: uploads >= 3,
+      href: "/studio",
+    },
+    {
+      key: "w-log",
+      title: `숫자 3일 이상 기록하기 (${logged}/3)`,
+      auto: logged >= 3,
+      href: "/tracker",
+    },
+    {
+      key: "w-card",
+      title: "카드뉴스 1세트 만들어 올리기",
+      auto: false,
+      href: "/studio",
+    },
+    {
+      key: "w-reply",
+      title: "리뷰·댓글·문의에 모두 답하기",
+      auto: false,
+      href: "/studio",
+    },
+    ...(second
+      ? [
+          {
+            key: "w-second",
+            title: `2순위 채널(${second})에 1번 올리기`,
+            auto: false,
+            href: "/studio",
+          },
+        ]
+      : []),
+  ];
+}
 
 interface Mission {
   key: string;
@@ -77,6 +160,9 @@ export default function GrowthPanel() {
   const [snap, setSnap] = useState<DiagnosisSnapshot | null>(null);
   const [data, setData] = useState<TrackerData>({});
   const [ready, setReady] = useState(false);
+  const [checks, setChecks] = useState<Record<string, boolean>>({});
+  // 마지막 진단 뒤 지난 날 수
+  const [age, setAge] = useState<number | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -85,6 +171,14 @@ export default function GrowthPanel() {
     });
     syncFromDb().then((r) => {
       if (alive) setData(r.data);
+    });
+    Promise.resolve().then(() => {
+      if (alive) setChecks(readChecks());
+    });
+    lastDiagnosisAt().then((at) => {
+      const t = at ? Date.parse(at) : NaN;
+      if (alive && !Number.isNaN(t))
+        setAge(Math.floor((Date.now() - t) / 86_400_000));
     });
     loadSnapshot().then((s) => {
       if (!alive) return;
@@ -97,15 +191,68 @@ export default function GrowthPanel() {
   }, []);
 
   const today = todayKey();
-  const s7 = periodStats(data, 7);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const b = snap?.bottleneck ?? null;
   const list = missions(snap, data[today]);
-  const doneCount = list.filter((m) => m.done).length;
+  const start = weekStart(today);
+  const week = weekMissions(data, start, snap);
+
+  function toggle(key: string) {
+    const next = { ...checks, [key]: !checks[key] };
+    setChecks(next);
+    try {
+      localStorage.setItem(STORAGE_KEYS.missions, JSON.stringify(next));
+    } catch {
+      // 저장 공간이 없어도 화면은 그대로
+    }
+  }
+
+  const groups = [
+    {
+      id: "today",
+      title: "오늘 미션",
+      items: list.map((m) => ({
+        key: `${today}:${m.key}`,
+        title: m.title,
+        body: m.body,
+        auto: m.done,
+        href: m.href,
+        cta: m.cta,
+      })),
+    },
+    {
+      id: "week",
+      title: "이번 주 미션",
+      items: week.map((m) => ({
+        ...m,
+        key: `${start}:${m.key}`,
+        body: "",
+        cta: "바로 가기",
+      })),
+    },
+  ];
 
   return (
     <>
-      <section className="grid gap-4 md:grid-cols-2">
+      {age !== null && age >= REDIAGNOSE_DAYS && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-navy px-5 py-4 text-white"
+        >
+          <p className="text-[15px] font-semibold">
+            이번 주 재진단 & 새 글감 받을 차례예요
+            <span className="ml-2 text-[13px] font-normal text-white/70">
+              마지막 진단 {age}일 전
+            </span>
+          </p>
+          <Link
+            href="/interview"
+            className="inline-flex h-10 items-center rounded-xl bg-mint px-4 text-[14px] font-bold text-white"
+          >
+            재진단하기
+          </Link>
+        </div>
+      )}
+      <section>
         {/* 성장 점수 */}
         <div className={`${card} flex flex-col p-5`}>
           <div className="flex items-baseline justify-between gap-2">
@@ -157,109 +304,62 @@ export default function GrowthPanel() {
             </ul>
           </div>
         </div>
-
-        {/* 최근 7일 기록 */}
-        <div className={`${card} flex flex-col p-5`}>
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-[17px] font-bold">최근 7일 기록</h2>
-            <Link
-              href="/tracker"
-              className="text-[13px] font-semibold text-navy underline"
-            >
-              기록하기
-            </Link>
-          </div>
-          <ol className="mt-4 grid grid-cols-7 gap-1.5 text-center">
-            {days.map((d) => {
-              const log = data[d];
-              const dow = WEEKDAY[new Date(`${d}T00:00:00Z`).getUTCDay()];
-              return (
-                <li key={d} className="flex flex-col items-center gap-1">
-                  <span
-                    className={`text-[11px] ${d === today ? "font-bold text-navy" : "text-ink/45"}`}
-                  >
-                    {d === today ? "오늘" : dow}
-                  </span>
-                  <span
-                    className={`flex h-9 w-9 items-center justify-center rounded-full text-[13px] font-semibold ${
-                      log?.uploaded
-                        ? "bg-mint text-white shadow-[0_0_10px_rgba(16,185,129,0.5)]"
-                        : log
-                          ? "bg-line text-ink/60"
-                          : "bg-bg text-ink/35"
-                    }`}
-                    aria-label={`${d} ${log?.uploaded ? "업로드" : log ? "기록만" : "기록 없음"}`}
-                  >
-                    {Number(d.slice(8))}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-          <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
-            {[
-              ["업로드", `${s7.uploads}회`],
-              ["조회", `${s7.views.toLocaleString("ko-KR")}회`],
-              ["문의", `${s7.inquiries.toLocaleString("ko-KR")}건`],
-            ].map(([k, v]) => (
-              <div key={k} className="rounded-xl bg-bg py-3">
-                <dt className="text-[12px] text-ink/50">{k}</dt>
-                <dd className="mt-0.5 text-[18px] font-bold tabular-nums">
-                  {v}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-auto pt-3 text-[12px] text-ink/45">
-            7일 중 {s7.logged}일 기록 · 전환율{" "}
-            {s7.rate === null ? "–" : `${(s7.rate * 100).toFixed(1)}%`}
-          </p>
-        </div>
       </section>
 
-      {/* 오늘의 실행 미션 3가지 */}
-      <section aria-labelledby="missions">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 id="missions" className="text-[18px] font-bold">
-            오늘의 실행 미션 3가지
-          </h2>
-          <span className="text-[13px] font-semibold text-mint-strong">
-            {doneCount} / {list.length} 완료
-          </span>
-        </div>
-        <ol className="mt-4 grid gap-4 md:grid-cols-3">
-          {list.map((m, i) => (
-            <li
-              key={m.key}
-              className={`${card} flex flex-col gap-3 p-5 ${m.done ? "border-mint" : ""}`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full bg-mint-soft px-2.5 py-0.5 text-[12px] font-semibold text-mint-strong">
-                  미션 {i + 1} · {m.tag}
+      {/* 오늘·이번 주 미션 체크리스트 */}
+      <section
+        aria-label="미션"
+        className="grid items-start gap-4 md:grid-cols-2"
+      >
+        {groups.map((g) => {
+          const done = g.items.filter((m) => m.auto || checks[m.key]).length;
+          return (
+            <div key={g.id} className={`${card} p-5`}>
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-[17px] font-bold">{g.title}</h2>
+                <span className="text-[13px] font-semibold text-mint-strong">
+                  {done} / {g.items.length} 완료
                 </span>
-                {m.done && (
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-mint text-[13px] font-bold text-white">
-                    ✓
-                  </span>
-                )}
               </div>
-              <h3
-                className={`text-[17px] leading-snug font-bold ${m.done ? "text-ink/50 line-through" : ""}`}
-              >
-                {m.title}
-              </h3>
-              <p className="text-[14px] leading-relaxed text-ink/60">
-                {m.body}
-              </p>
-              <Link
-                href={m.href}
-                className="mt-auto inline-flex h-11 items-center justify-center rounded-xl bg-navy px-4 text-[15px] font-semibold text-white hover:bg-slate-800"
-              >
-                {m.cta}
-              </Link>
-            </li>
-          ))}
-        </ol>
+              <ul className="mt-3 flex flex-col divide-y divide-line">
+                {g.items.map((m) => {
+                  const on = m.auto || !!checks[m.key];
+                  return (
+                    <li key={m.key} className="flex items-start gap-3 py-3">
+                      <input
+                        type="checkbox"
+                        id={m.key}
+                        checked={on}
+                        disabled={m.auto}
+                        onChange={() => toggle(m.key)}
+                        className="mt-0.5 h-5 w-5 shrink-0 accent-[#10b981]"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <label
+                          htmlFor={m.key}
+                          className={`block text-[15px] leading-snug font-semibold ${on ? "text-ink/45 line-through" : ""}`}
+                        >
+                          {m.title}
+                        </label>
+                        {m.body && (
+                          <p className="mt-0.5 text-[13px] leading-relaxed text-ink/55">
+                            {m.body}
+                          </p>
+                        )}
+                      </div>
+                      <Link
+                        href={m.href}
+                        className="shrink-0 text-[13px] font-semibold text-navy underline"
+                      >
+                        {m.cta}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
       </section>
     </>
   );

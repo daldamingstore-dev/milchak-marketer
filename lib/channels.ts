@@ -146,3 +146,32 @@ export function readChannels(v: unknown): ChannelAccounts {
   }
   return out;
 }
+
+/** 매일 기록의 채널별 조회수. 키가 있으면 그 채널에 올린 날, 값은 조회수(모르면 null). */
+export type ChannelViews = Partial<Record<ChannelKey, number | null>>;
+
+export const CHANNEL_KEYS: ChannelKey[] = [
+  "instagram",
+  "blog",
+  "place",
+  "threads",
+  "daangn",
+];
+
+export function readChannelViews(v: unknown): ChannelViews {
+  const src = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const out: ChannelViews = {};
+  for (const k of CHANNEL_KEYS) {
+    if (!(k in src)) continue;
+    const n = src[k];
+    out[k] =
+      typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 9_999_999
+        ? n
+        : null;
+  }
+  return out;
+}
+
+export const CHANNEL_LABELS = Object.fromEntries(
+  CHANNEL_FIELDS.map((f) => [f.key, f.label.replace(/ (아이디|주소)$/, "")]),
+) as Record<ChannelKey, string>;

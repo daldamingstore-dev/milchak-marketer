@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import FeedbackBox from "@/components/FeedbackBox";
 import { AdminModeButton } from "@/components/Sidebar";
 import { STORAGE_KEYS } from "@/lib/brand";
 import { authHeader } from "@/lib/supabase/client";
@@ -14,6 +13,7 @@ import type {
 import { readRubric, type Rubric } from "@/lib/diagnosis";
 import GrowthPanel from "./GrowthPanel";
 import ProfileCard, { type BrandBasics } from "./ProfileCard";
+import ReportPanel from "./ReportPanel";
 import RubricBars from "./RubricBars";
 import ScoreDonut from "./ScoreDonut";
 import WeekCalendar from "./WeekCalendar";
@@ -166,14 +166,14 @@ const MODEL_BOXES: {
   from: string;
   pick: (a: Answers) => string;
 }[] = [
-  { label: "타깃 고객", from: "Q1 업종·주 고객·상품", pick: (a) => a.q1 },
+  { label: "타깃 고객", from: "상품·고객 질문", pick: (a) => a.q1 },
   {
     label: "핵심 가치",
-    from: "Q3 대표의 계기와 기준",
+    from: "브랜드 원칙·강점",
     pick: (a) => a.q3 || a.q4,
   },
-  { label: "주력 채널", from: "Q5 채널 상태", pick: (a) => a.q5 },
-  { label: "전환 목표", from: "Q6 이번 달 목표", pick: (a) => a.q6 },
+  { label: "주력 채널", from: "유입·업로드 상태", pick: (a) => a.q5 },
+  { label: "전환 목표", from: "이번 달 목표", pick: (a) => a.q6 },
 ];
 
 function formatDate(at: string): string {
@@ -319,11 +319,14 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {/* 성장 점수 · 최근 7일 기록 · 오늘의 실행 미션 3가지 */}
+      {/* 운영 리포트(오늘·1주일·한 달) */}
+      <ReportPanel />
+
+      {/* 성장 점수 · 오늘/이번 주 미션 */}
+      <GrowthPanel />
+
       {/* 내 정보 · 채널 계정 (바로 수정) */}
       <ProfileCard onSaved={applyBrand} />
-
-      <GrowthPanel />
 
       {/* 비즈니스 모델 한눈에 보기 */}
       <section aria-labelledby="model" className={`${card} p-5`}>
@@ -332,7 +335,7 @@ export default function Dashboard() {
             비즈니스 모델 한눈에 보기
           </h2>
           <span className="text-[12px] text-ink/45">
-            인터뷰 답(Q1~Q6)을 그대로 모았어요
+            인터뷰 답을 그대로 모았어요
           </span>
         </div>
         <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -364,8 +367,8 @@ export default function Dashboard() {
         </dl>
       </section>
 
-      {/* 점수 + 의견 */}
-      <section className="grid gap-4 md:grid-cols-2">
+      {/* 브랜드 한 문장 점수 */}
+      <section>
         <div className={`${card} flex flex-col p-5`}>
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[17px] font-bold">브랜드 한 문장 점수</h2>
@@ -384,14 +387,6 @@ export default function Dashboard() {
           <div className="mt-6 border-t border-line pt-5">
             <WeekCalendar />
           </div>
-        </div>
-
-        <div className={`${card} flex flex-col p-5`}>
-          <FeedbackBox
-            source="dashboard"
-            label="이런 기능 있으면 좋겠어요"
-            placeholder="한 줄로 적어 주세요"
-          />
         </div>
       </section>
 
