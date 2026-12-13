@@ -3,7 +3,9 @@ import type {
   ChannelMatrix,
   ProfileCopy,
   StatementBrand,
+  WeekAction,
 } from "@/types";
+import { readActions } from "@/lib/actions";
 import { buildMatrix, quadrantTable } from "@/lib/matrix";
 import type { AiChecks, Prescriptions } from "@/lib/bottleneck";
 import { findBannedWords, toCount } from "@/lib/bottleneck";
@@ -54,13 +56,20 @@ ${AEO_LABELS.slice(0, 4)
    - tips: 판정한 사분면의 1·2·3순위 채널(아래 표) 각각을 이번 달에 어떻게 관리할지 처방 1줄씩(각 60자 이내, 가게 사실 기반).
 ${quadrantTable()}
 
+7) actions: 사장님 여건에 딱 맞춘 '이번 주 실행 방법' 정확히 3가지. Q5의 쓸 수 있는 시간·홍보 예산·운영 채널·막히는 순간, Q2 타겟, Q6 목표, Q1·Q3·Q4 주관식을 모두 반영합니다.
+   - what(무엇을, 40자 이내): 한 가지 구체적인 행동. where(어디에, 30자 이내): 채널과 위치(예: 네이버 플레이스 '소식').
+   - how(어떻게, 130자 이내): 순서·횟수·걸리는 시간·넣을 문구를 바로 따라 할 수 있게.
+   - 세 가지에 드는 시간의 합은 Q5의 시간 안이어야 합니다. 비용도 예산 안이어야 하며, 예산이 0원이면 유료 광고·유료 도구·유료 제작을 쓰지 않습니다.
+   - 가게에 없는 할인·행사·서비스를 새로 만들라고 하지 않습니다.
+
 [출력] 설명 없이 JSON만. 코드블록 표시 금지.
 {"checks":{"target":{"pass":false,"reason":""},"problem":{"pass":false,"reason":""},"voice":{"pass":false,"reason":""}},
  "prescriptions":{"inflow":"","trust":"","conversion":""},
  "profile":{"instagram":"","naver_place":""},
  "aeo":[{"done":false,"tip":""},{"done":false,"tip":""},{"done":false,"tip":""},{"done":false,"tip":""},{"tip":""}],
  "tone_rules":["","",""],
- "matrix":{"scope":"local","style":"proof","reason":"","tips":["","",""]}}`;
+ "matrix":{"scope":"local","style":"proof","reason":"","tips":["","",""]},
+ "actions":[{"what":"","where":"","how":""},{"what":"","where":"","how":""},{"what":"","where":"","how":""}]}`;
 
 // 응답 구조를 고정해 깨진 JSON 을 막습니다.
 const STR = { type: "string" };
@@ -108,6 +117,16 @@ const REPORT_SCHEMA = {
       },
       required: ["scope", "style", "reason", "tips"],
     },
+    actions: {
+      type: "array",
+      minItems: 3,
+      maxItems: 3,
+      items: {
+        type: "object",
+        properties: { what: STR, where: STR, how: STR },
+        required: ["what", "where", "how"],
+      },
+    },
   },
   required: [
     "checks",
@@ -116,6 +135,7 @@ const REPORT_SCHEMA = {
     "aeo",
     "tone_rules",
     "matrix",
+    "actions",
   ],
 };
 
@@ -126,6 +146,7 @@ export interface ReportAi {
   aeo: AeoCheckItem[];
   toneRules: string[];
   matrix: ChannelMatrix;
+  actions: WeekAction[];
 }
 
 export interface ReportRun {
@@ -249,6 +270,10 @@ function check(raw: string, brand: StatementBrand): Checked {
     tips.slice(0, 3),
   );
 
+  const actions = readActions(d.actions);
+  if (actions.length < 3)
+    return { ok: false, reason: "실행 방법 3가지에 빈 칸이 있음" };
+
   const banned = findBannedWords(
     [
       ...Object.values(prescriptions),
@@ -258,6 +283,7 @@ function check(raw: string, brand: StatementBrand): Checked {
       ...toneRules,
       matrix.reason,
       ...tips,
+      ...actions.flatMap((x) => [x.what, x.where, x.how]),
     ].join("\n"),
   );
   if (banned.length)
@@ -265,7 +291,7 @@ function check(raw: string, brand: StatementBrand): Checked {
 
   return {
     ok: true,
-    value: { checks, prescriptions, profile, aeo, toneRules, matrix },
+    value: { checks, prescriptions, profile, aeo, toneRules, matrix, actions },
   };
 }
 

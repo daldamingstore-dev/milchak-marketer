@@ -9,6 +9,7 @@ import { hasAnyAnswer, normalizeBrand } from "@/lib/questions";
 import type { Brand, StatementResponse } from "@/types";
 import {
   AeoSection,
+  ActionsSection,
   BottleneckSection,
   ProfileSection,
   StatementsSection,
@@ -241,6 +242,11 @@ export default function ResultView() {
         <MatrixSection
           matrix={report.matrix}
           example={!!report.examples.matrix}
+          className={`${card} md:col-span-2`}
+        />
+        <ActionsSection
+          actions={report.actions}
+          basic={!!report.examples.actions}
           className={`${card} md:col-span-2`}
         />
         <BottleneckSection

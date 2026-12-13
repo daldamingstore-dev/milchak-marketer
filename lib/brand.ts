@@ -22,7 +22,7 @@ export function formatPrice(won: number | null): string {
 export const STORAGE_KEYS = {
   // v2: 기본 정보 + Q1~Q6 형식 (예전 6문항 답변과 섞이지 않게 키를 바꿈)
   interviewDraft: "milchak:interview-draft-v2",
-  interviewStep: "milchak:interview-step-v2",
+  interviewStep: "milchak:interview-step-v3",
   /** 마지막 3안 결과(같은 답변이면 다시 호출하지 않기 위해) */
   statementResult: "milchak:statement-result",
   /** 마지막으로 화면에 보여 준 진단(예시 칸 포함). /studio·/history 가 읽음 */
@@ -32,7 +32,7 @@ export const STORAGE_KEYS = {
   /** 스튜디오에서 새로 받은 글감 */
   weekly: "milchak:weekly-v2",
   /** 인터뷰 10문항의 고른 답 */
-  survey: "milchak:survey-v1",
+  survey: "milchak:survey-v2",
   /** 오늘·이번 주 미션 체크 */
   missions: "milchak:missions-v1",
 } as const;

@@ -32,11 +32,11 @@ type State =
 
 const QUESTIONS: { key: keyof Detail["brand"]; label: string }[] = [
   { key: "q1", label: "Q1 업종·주 고객·상품" },
-  { key: "q2", label: "Q2 손님의 불편·걱정" },
+  { key: "q2", label: "Q2 핵심 타겟 고객" },
   { key: "q3", label: "Q3 대표의 계기와 기준" },
-  { key: "q4", label: "Q4 선택 기준·재방문 주기" },
-  { key: "q5", label: "Q5 유입·업로드·콘텐츠 상태" },
-  { key: "q6", label: "Q6 이번 달 목표·고민" },
+  { key: "q4", label: "Q4 손님이 자주 하는 말" },
+  { key: "q5", label: "Q5 채널·시간·예산·막히는 점" },
+  { key: "q6", label: "Q6 가장 급한 목표" },
 ];
 
 function formatDate(at: string): string {

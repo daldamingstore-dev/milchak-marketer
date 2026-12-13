@@ -15,6 +15,7 @@ import type {
   StatementResponse,
   StatementType,
   WeeklyTopic,
+  WeekAction,
 } from "@/types";
 
 // /result 의 결과 칸들. 글은 서버가 준 그대로 보여 주고 복사합니다.
@@ -218,6 +219,53 @@ export function MatrixSection({
 }
 
 // 2) 유입·신뢰·전환 병목
+/** 시간·예산에 맞춘 이번 주 실행 방법 3가지. 예전 결과에는 없어 그리지 않습니다. */
+export function ActionsSection({
+  actions,
+  basic,
+  className,
+}: {
+  actions?: WeekAction[];
+  /** AI가 만들지 못해 기본 처방으로 채웠는지 */
+  basic: boolean;
+  className: string;
+}) {
+  if (!actions?.length) return null;
+  return (
+    <section className={className}>
+      <h2 className="text-[19px] font-bold">이번 주 실행 방법 3가지</h2>
+      <p className="mt-1 text-[14px] text-ink/60">
+        {basic
+          ? "AI 처방을 만들지 못해 기본 처방을 보여 드려요."
+          : "사장님이 알려 주신 시간·예산에 맞췄어요."}
+      </p>
+      <ol className="mt-4 grid gap-4 xl:grid-cols-3">
+        {actions.map((a, i) => (
+          <li key={i} className="rounded-2xl border border-line p-4">
+            <p className="text-[13px] font-semibold text-mint-strong">
+              실행 {i + 1}
+            </p>
+            <dl className="mt-2 flex flex-col gap-2 text-[15px] leading-relaxed">
+              <div>
+                <dt className="text-[12px] text-ink/50">무엇을</dt>
+                <dd className="font-bold">{a.what}</dd>
+              </div>
+              <div>
+                <dt className="text-[12px] text-ink/50">어디에</dt>
+                <dd>{a.where}</dd>
+              </div>
+              <div>
+                <dt className="text-[12px] text-ink/50">어떻게</dt>
+                <dd>{a.how}</dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export function BottleneckSection({
   report,
   className,

@@ -1,4 +1,5 @@
 import "server-only";
+import { readActions } from "@/lib/actions";
 import { readMatrix } from "@/lib/matrix";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { ChannelMatrix, LatestDiagnosis } from "@/types";
@@ -45,6 +46,7 @@ export async function readLatestDiagnosis(
     rubric: (obj(row.rubric_json) as LatestDiagnosis["rubric"]) ?? null,
     bottleneck: (obj(st.bottleneck) as LatestDiagnosis["bottleneck"]) ?? null,
     matrix: readMatrix(st.matrix),
+    actions: readActions(st.actions),
     profile: (obj(st.profile) as LatestDiagnosis["profile"]) ?? null,
     weekly: Array.isArray(st.weekly)
       ? (st.weekly as LatestDiagnosis["weekly"])

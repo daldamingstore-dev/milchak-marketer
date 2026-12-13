@@ -248,10 +248,19 @@ export interface ChannelMatrix {
   channels: ChannelPlanItem[];
 }
 
+/** 이번 주 실행 방법 1가지: 무엇을 · 어디에 · 어떻게 */
+export interface WeekAction {
+  what: string;
+  where: string;
+  how: string;
+}
+
 export interface DiagnosisReport {
   bottleneck: BottleneckReport;
   /** 예전 결과에는 없을 수 있습니다 */
   matrix?: ChannelMatrix;
+  /** 시간·예산에 맞춘 이번 주 실행 방법 3가지. 예전 결과에는 없을 수 있습니다 */
+  actions?: WeekAction[];
   /** 결과 전체(문장·소개글·글감·AEO 팁)에서 찾은 금지어 */
   banned: { count: number; found: string[] };
   profile: ProfileCopy;
@@ -266,6 +275,7 @@ export interface DiagnosisReport {
     weekly: boolean;
     aeo: boolean;
     matrix?: boolean;
+    actions?: boolean;
   };
 }
 
@@ -277,6 +287,7 @@ export interface LatestDiagnosis {
   rubric: StatementResponse["rubric"] | null;
   bottleneck: BottleneckReport | null;
   matrix: ChannelMatrix | null;
+  actions: WeekAction[];
   profile: ProfileCopy | null;
   weekly: WeeklyTopic[];
   aeo: AeoCheckItem[];

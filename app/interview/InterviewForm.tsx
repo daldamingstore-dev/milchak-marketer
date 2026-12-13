@@ -21,6 +21,7 @@ import {
   answerOf,
   composeBrand,
   isAnswered,
+  OTHER,
   seedSurvey,
   SURVEY,
   type Survey,
@@ -71,6 +72,13 @@ async function saveBrand(brand: Brand): Promise<void> {
   }
 }
 
+/** 진단 시작 전 안내: 진단을 마치면 받는 것 */
+const RESULTS = [
+  "내 가게 밀착 채널 매트릭스 위치",
+  "유입·신뢰·전환 맞춤 점수",
+  "시간·예산 여건에 딱 맞춘 이번 주 실행 방법 3가지",
+];
+
 const inputClass =
   "w-full rounded-2xl border border-ink/15 bg-white px-4 py-4 text-lg placeholder:text-ink/35 focus:border-point focus:outline-none focus:ring-2 focus:ring-point/30";
 
@@ -80,6 +88,8 @@ export default function InterviewForm() {
   const [step, setStep] = useState<number>(loadStep);
   const firstFieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const [survey, setSurvey] = useState<Survey>(loadSurvey);
+  // 답하던 중이면 안내를 건너뛰고 이어서 합니다.
+  const [started, setStarted] = useState(() => loadStep() > 0);
   const [reading, setReading] = useState(false);
   const [captureNote, setCaptureNote] = useState("");
   // 다른 화면에서 "가게 정보 없음"으로 보내졌는지
@@ -123,15 +133,25 @@ export default function InterviewForm() {
 
   function pickOption(option: string) {
     const now = answerOf(survey, question!.id);
-    if (question!.type === "single")
-      return answer({ picks: [option], text: "" });
+    if (question!.type === "single") {
+      // '기타'를 다시 눌러도 적던 글은 남깁니다.
+      return answer({
+        picks: [option],
+        text: option === OTHER ? now.text : "",
+      });
+    }
     const has = now.picks.includes(option);
-    answer({
-      ...now,
-      picks: has
-        ? now.picks.filter((p) => p !== option)
-        : [...now.picks, option],
-    });
+    let picks = has
+      ? now.picks.filter((p) => p !== option)
+      : [...now.picks, option];
+    // '거의 안 함'은 다른 채널과 함께 고를 수 없습니다.
+    if (!has) {
+      picks =
+        option === "거의 안 함"
+          ? [option]
+          : picks.filter((p) => p !== "거의 안 함");
+    }
+    answer({ picks, text: picks.includes(OTHER) ? now.text : "" });
   }
 
   async function fillFromCapture(file: File) {
@@ -182,6 +202,58 @@ export default function InterviewForm() {
     if (step > 0) setStep((s) => s - 1);
   }
 
+  if (!started) {
+    return (
+      <>
+        <section className="mt-6 rounded-2xl border border-line bg-white p-6 shadow-sm">
+          <p className="text-[13px] font-semibold text-point-strong">
+            1:1 마케팅 밀착 진단
+          </p>
+          <h1 className="mt-1 text-[22px] leading-snug font-bold">
+            시작하기 전에 알려 드려요
+          </h1>
+          {needBrand && (
+            <p
+              role="status"
+              className="mt-3 rounded-xl bg-point-soft px-4 py-3 text-[16px] leading-relaxed text-ink/80"
+            >
+              가게 정보를 먼저 만들어 주세요. 진단을 마치면 대시보드와 밀착 코치
+              챗봇을 쓸 수 있어요.
+            </p>
+          )}
+          <p className="mt-3 text-[17px] leading-relaxed text-ink/75">
+            사장님 가게에 꼭 맞는 밀착 마케팅과 실제 매출로 이어지는 실행 방법을
+            찾기 위해 10가지 핵심 질문을 드립니다. 시간과 예산 여건까지 꼼꼼히
+            알려주세요. (약 3~5분 소요)
+          </p>
+          <h2 className="mt-6 text-base font-bold">진단을 마치면 받는 것</h2>
+          <ol className="mt-3 flex flex-col gap-2">
+            {RESULTS.map((r, i) => (
+              <li
+                key={r}
+                className="flex items-center gap-3 rounded-xl bg-mint-soft px-4 py-3 text-[16px]"
+              >
+                <span className="font-bold text-point-strong">
+                  {["①", "②", "③"][i]}
+                </span>
+                {r}
+              </li>
+            ))}
+          </ol>
+        </section>
+        <BottomBar>
+          <button
+            type="button"
+            onClick={() => setStarted(true)}
+            className={primaryButton}
+          >
+            밀착 진단 시작하기
+          </button>
+        </BottomBar>
+      </>
+    );
+  }
+
   return (
     <>
       <div className="pt-6">
@@ -193,7 +265,7 @@ export default function InterviewForm() {
                 ? "실제 숫자"
                 : `질문 ${step} / ${SURVEY.length}`}
           </span>
-          <span className="text-ink/50">약 5분 · 10문항</span>
+          <span className="text-ink/50">약 3~5분 · 10문항</span>
         </div>
         <div
           className="mt-2 h-2 w-full overflow-hidden rounded-full bg-ink/10"
@@ -347,6 +419,11 @@ export default function InterviewForm() {
           <fieldset key={question!.id}>
             <legend className="text-[24px] leading-snug font-bold">
               {question!.title}
+              {question!.optional && (
+                <span className="ml-1 text-base font-normal text-ink/50">
+                  (선택)
+                </span>
+              )}
             </legend>
             <p className="mt-2 text-[17px] text-ink/60">{question!.hint}</p>
             {question!.options && (
@@ -385,23 +462,21 @@ export default function InterviewForm() {
                 className={`${inputClass} mt-6 resize-none`}
               />
             )}
-            {(question!.type === "line" || question!.custom) && (
+            {answerOf(survey, question!.id).picks.includes(OTHER) && (
               <input
-                ref={question!.type === "line" ? firstFieldRef : undefined}
                 type="text"
-                aria-label={question!.custom ? "직접 입력" : question!.title}
+                autoFocus
+                aria-label="기타 직접 입력"
                 value={answerOf(survey, question!.id).text}
-                placeholder={
-                  question!.custom ? "직접 입력" : question!.placeholder
-                }
-                maxLength={200}
+                placeholder="직접 입력해 주세요"
+                maxLength={100}
                 onChange={(e) =>
                   answer({
                     ...answerOf(survey, question!.id),
                     text: e.target.value,
                   })
                 }
-                className={`${inputClass} mt-4`}
+                className={`${inputClass} mt-3`}
               />
             )}
           </fieldset>

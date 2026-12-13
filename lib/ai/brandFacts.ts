@@ -7,12 +7,12 @@ export function brandFactLines(brand: StatementBrand): string[] {
     `업종: ${brand.industry}`,
     `지역: ${brand.area}`,
     `원하는 말투: ${brand.tone || "담백하고 따뜻하게"}`,
-    `Q1 업종·주 고객·상품: ${brand.q1}`,
-    `Q2 손님의 불편·걱정: ${brand.q2}`,
-    `Q3 대표의 계기와 기준: ${brand.q3}`,
-    `Q4 손님이 고르는 기준·재방문 주기: ${brand.q4}`,
-    `Q5 유입 방식·업로드·콘텐츠 상태: ${brand.q5}`,
-    `Q6 이번 달 목표·홍보 고민: ${brand.q6}`,
+    `Q1 주력 상품·서비스와 운영 형태: ${brand.q1}`,
+    `Q2 꼭 만나고 싶은 핵심 타겟 고객: ${brand.q2}`,
+    `Q3 가게의 강점·포기 못 하는 원칙: ${brand.q3}`,
+    `Q4 손님이 실제로 자주 하는 말·칭찬·질문: ${brand.q4 || "입력 없음"}`,
+    `Q5 운영 채널·쓸 수 있는 시간·홍보 예산·막히는 순간: ${brand.q5}`,
+    `Q6 지금 가장 급한 마케팅 목표: ${brand.q6}`,
   ];
 }
 

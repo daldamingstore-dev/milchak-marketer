@@ -1,3 +1,4 @@
+import { ruleActions } from "@/lib/actions";
 import statementMock from "@/data/statement.mock.json";
 import reportMock from "@/data/report.mock.json";
 import { buildBrief } from "@/lib/brief";
@@ -85,6 +86,9 @@ export async function runDiagnosis(
       mm.tips,
     );
 
+  // AI가 실패하면 예시 가게의 글이 아니라, 고른 채널·시간에 맞춘 기본 처방을 씁니다.
+  const actions = rp.value?.actions ?? ruleActions(brand, matrix);
+
   const recommended =
     base.statements.find((s) => s.type === base.recommended)?.text ??
     base.statements[0]?.text ??
@@ -121,12 +125,14 @@ export async function runDiagnosis(
       matrix.reason,
       ...matrix.channels.map((c) => c.tip),
       bottleneck.prescription,
+      ...actions.flatMap((a) => [a.what, a.where, a.how]),
     ].join("\n"),
   );
 
   const report: DiagnosisReport = {
     bottleneck,
     matrix,
+    actions,
     banned: { count: banned.length, found: banned },
     profile,
     weekly,
@@ -138,6 +144,7 @@ export async function runDiagnosis(
       weekly: !wk.value,
       aeo: !rp.value,
       matrix: !rp.value,
+      actions: !rp.value,
     },
   };
 
