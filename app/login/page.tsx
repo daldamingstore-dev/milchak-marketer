@@ -49,7 +49,7 @@ export default function LoginPage() {
             id="hero"
             className="mt-4 text-[28px] leading-snug font-bold lg:text-[36px]"
           >
-            혼자 홍보가 막막한 사장님 대신,
+            혼자 매출과 홍보가 막막한 사장님을 위한,
             <br />
             <span className="text-mint">1:1 밀착 마케팅 파트너</span>
           </h1>
