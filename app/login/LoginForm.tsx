@@ -1,12 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { primaryButton, secondaryButton } from "@/components/BottomBar";
+import { STORAGE_KEYS } from "@/lib/brand";
+import { hasAnyAnswer, normalizeBrand } from "@/lib/questions";
+import {
+  AGE_GROUPS,
+  checkProfile,
+  EMPTY_PROFILE,
+  MIN_PASSWORD,
+  PROFILE_LIMITS,
+  type SignupProfile,
+} from "@/lib/signup";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/useAuth";
-
-const MIN_PASSWORD = 6;
 
 // 로그인 뒤 돌아갈 곳. 앱 안 경로만 허용합니다.
 function nextPath(): string {
@@ -17,15 +25,42 @@ function nextPath(): string {
 // Supabase 오류를 그대로 보여 주지 않습니다(이메일·내부 메시지 노출 방지).
 function friendlyError(message: string): string {
   const m = message.toLowerCase();
-  if (m.includes("invalid login credentials")) return "이메일 또는 비밀번호가 맞지 않아요.";
-  if (m.includes("email not confirmed")) return "메일 확인 링크를 먼저 눌러 주세요.";
-  if (m.includes("rate limit") || m.includes("too many")) return "요청이 많아요. 잠시 뒤 다시 시도해 주세요.";
-  if (m.includes("password")) return `비밀번호는 ${MIN_PASSWORD}자 이상으로 적어 주세요.`;
+  if (m.includes("invalid login credentials"))
+    return "이메일 또는 비밀번호가 맞지 않아요.";
+  if (m.includes("email not confirmed"))
+    return "메일 확인 링크를 먼저 눌러 주세요.";
+  if (m.includes("rate limit") || m.includes("too many"))
+    return "요청이 많아요. 잠시 뒤 다시 시도해 주세요.";
+  if (m.includes("password"))
+    return `비밀번호는 ${MIN_PASSWORD}자 이상으로 적어 주세요.`;
   if (m.includes("email")) return "이메일 주소를 다시 확인해 주세요.";
   return "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
 }
 
 type Notice = { kind: "error" | "info"; text: string } | null;
+type Mode = "login" | "signup";
+
+/** 가입할 때 적은 업체명·업종을 인터뷰 첫 칸에 미리 채웁니다(이미 적은 답이 있으면 그대로 둠). */
+function seedInterview(p: SignupProfile) {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.interviewDraft);
+    const draft = normalizeBrand(raw ? JSON.parse(raw) : {});
+    if (hasAnyAnswer(draft)) return;
+    localStorage.setItem(
+      STORAGE_KEYS.interviewDraft,
+      JSON.stringify({
+        ...draft,
+        name: p.business_name.trim(),
+        industry: p.industry.trim(),
+      }),
+    );
+  } catch {
+    // 저장 공간이 없어도 가입은 그대로
+  }
+}
+
+const inputClass =
+  "h-14 rounded-2xl border border-ink/15 bg-white px-4 text-[17px] outline-none focus:border-point";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -34,47 +69,104 @@ export default function LoginForm() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
+  const [mode, setMode] = useState<Mode>("login");
+  const [profile, setProfile] = useState<SignupProfile>(EMPTY_PROFILE);
+  // 막 가입한 사람은 가게 인터뷰부터 시작합니다.
+  const justSignedUp = useRef(false);
 
   // 이미 로그인했거나, 메일 확인 링크로 막 돌아온 경우 바로 이동
   useEffect(() => {
-    if (auth.status === "in") router.replace(nextPath());
+    if (auth.status === "in")
+      router.replace(justSignedUp.current ? "/interview" : nextPath());
   }, [auth.status, router]);
 
   const passwordShort = password.length > 0 && password.length < MIN_PASSWORD;
-  const canSubmit = !busy && email.trim().length > 0 && password.length >= MIN_PASSWORD;
+  const basicsOk = email.trim().length > 0 && password.length >= MIN_PASSWORD;
+  const canSubmit =
+    !busy && basicsOk && (mode === "login" || checkProfile(profile) === null);
+  const setField = (k: keyof SignupProfile, v: string) =>
+    setProfile((p) => ({ ...p, [k]: v }));
 
-  async function submit(mode: "login" | "signup") {
+  function switchMode(next: Mode) {
+    setMode(next);
+    setNotice(null);
+  }
+
+  async function submit() {
     // 6자 미만은 서버에 보내지 않습니다.
     if (password.length < MIN_PASSWORD) {
-      setNotice({ kind: "error", text: `비밀번호는 ${MIN_PASSWORD}자 이상으로 적어 주세요.` });
+      setNotice({
+        kind: "error",
+        text: `비밀번호는 ${MIN_PASSWORD}자 이상으로 적어 주세요.`,
+      });
       return;
     }
     const supabase = createBrowserSupabase();
     if (!supabase) {
-      setNotice({ kind: "error", text: "지금은 로그인을 쓸 수 없어요. 관리자에게 알려 주세요." });
+      setNotice({
+        kind: "error",
+        text: "지금은 로그인을 쓸 수 없어요. 관리자에게 알려 주세요.",
+      });
       return;
     }
     setBusy(true);
     setNotice(null);
     try {
       if (mode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        if (error) setNotice({ kind: "error", text: friendlyError(error.message) });
-        // 성공하면 useAuth가 'in'으로 바뀌어 위 effect가 이동시킵니다.
-      } else {
-        const { error } = await supabase.auth.signUp({
+        const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: `${window.location.origin}/login` },
         });
-        if (error) setNotice({ kind: "error", text: friendlyError(error.message) });
-        else {
-          setPassword("");
-          setNotice({ kind: "info", text: "가입 신청을 받았어요. 메일함에서 확인 링크를 눌러 주세요." });
+        if (error)
+          setNotice({ kind: "error", text: friendlyError(error.message) });
+        // 성공하면 useAuth가 'in'으로 바뀌어 위 effect가 이동시킵니다.
+      } else {
+        const problem = checkProfile(profile);
+        if (problem) {
+          setNotice({ kind: "error", text: problem });
+          return;
+        }
+        // 1) 서버가 '메일 확인 완료' 상태로 계정을 만듭니다(추가 정보는 user_metadata).
+        const res = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email: email.trim(), password, ...profile }),
+        });
+        const d = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          message?: string;
+        };
+        if (!d.ok) {
+          setNotice({
+            kind: "error",
+            text:
+              d.message ||
+              "지금은 가입하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+          });
+          if (res.status === 409) setMode("login");
+          return;
+        }
+        // 2) 바로 로그인 → useAuth 가 'in' 이 되면 위 effect 가 /interview 로 이동시킵니다.
+        justSignedUp.current = true;
+        seedInterview(profile);
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) {
+          justSignedUp.current = false;
+          setMode("login");
+          setNotice({
+            kind: "info",
+            text: "가입했어요. 로그인 버튼을 눌러 주세요.",
+          });
         }
       }
     } catch {
-      setNotice({ kind: "error", text: "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요." });
+      setNotice({
+        kind: "error",
+        text: "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+      });
     } finally {
       setBusy(false);
     }
@@ -82,14 +174,20 @@ export default function LoginForm() {
 
   return (
     <section className="pt-8 pb-10">
-      <h1 className="text-[26px] leading-snug font-bold">로그인</h1>
-      <p className="mt-2 text-[17px] text-ink/60">진단 결과와 가게 기록은 로그인한 뒤에 볼 수 있어요.</p>
+      <h1 className="text-[26px] leading-snug font-bold">
+        {mode === "login" ? "로그인" : "회원가입"}
+      </h1>
+      <p className="mt-2 text-[17px] text-ink/60">
+        {mode === "login"
+          ? "진단 결과와 가게 기록은 로그인한 뒤에 볼 수 있어요."
+          : "메일 확인 없이 바로 시작해요. 네 칸만 더 적어 주세요."}
+      </p>
 
       <form
         className="mt-8 flex flex-col gap-5"
         onSubmit={(e) => {
           e.preventDefault();
-          submit("login");
+          void submit();
         }}
       >
         <label className="flex flex-col gap-2">
@@ -100,28 +198,95 @@ export default function LoginForm() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-14 rounded-2xl border border-ink/15 bg-white px-4 text-[17px] outline-none focus:border-point"
+            className={inputClass}
           />
         </label>
         <label className="flex flex-col gap-2">
           <span className="text-[16px] font-semibold">비밀번호</span>
           <input
             type="password"
-            autoComplete="current-password"
+            autoComplete={
+              mode === "login" ? "current-password" : "new-password"
+            }
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="h-14 rounded-2xl border border-ink/15 bg-white px-4 text-[17px] outline-none focus:border-point"
+            className={inputClass}
           />
-          <span className={`text-[14px] ${passwordShort ? "font-semibold text-red-700" : "text-ink/50"}`}>
-            {passwordShort ? `${MIN_PASSWORD}자 이상 적어 주세요 (${password.length}자)` : `${MIN_PASSWORD}자 이상`}
+          <span
+            className={`text-[14px] ${passwordShort ? "font-semibold text-red-700" : "text-ink/50"}`}
+          >
+            {passwordShort
+              ? `${MIN_PASSWORD}자 이상 적어 주세요 (${password.length}자)`
+              : `${MIN_PASSWORD}자 이상`}
           </span>
         </label>
+
+        {mode === "signup" && (
+          <fieldset className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-4 shadow-sm">
+            <legend className="px-1 text-[14px] font-semibold text-ink/60">
+              사장님 정보
+            </legend>
+            {(
+              [
+                ["owner_name", "대표자 이름", "예) 김민지", "name"],
+                [
+                  "business_name",
+                  "업체/브랜드명",
+                  "예) 모퉁이 커피",
+                  "organization",
+                ],
+                ["industry", "업종", "예) 카페", "off"],
+              ] as const
+            ).map(([key, label, placeholder, ac]) => (
+              <label key={key} className="flex flex-col gap-2">
+                <span className="text-[16px] font-semibold">{label}</span>
+                <input
+                  value={profile[key]}
+                  onChange={(e) => setField(key, e.target.value)}
+                  placeholder={placeholder}
+                  autoComplete={ac}
+                  maxLength={PROFILE_LIMITS[key]}
+                  className={inputClass}
+                />
+              </label>
+            ))}
+            <div className="flex flex-col gap-2">
+              <span id="age-label" className="text-[16px] font-semibold">
+                연령대
+              </span>
+              <div
+                role="radiogroup"
+                aria-labelledby="age-label"
+                className="grid grid-cols-3 gap-2"
+              >
+                {AGE_GROUPS.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    role="radio"
+                    aria-checked={profile.age_group === g}
+                    onClick={() => setField("age_group", g)}
+                    className={`h-12 rounded-xl border text-[15px] font-semibold ${
+                      profile.age_group === g
+                        ? "border-navy bg-navy text-white"
+                        : "border-ink/15 bg-white text-ink/70 hover:border-navy"
+                    }`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </fieldset>
+        )}
 
         {notice && (
           <p
             role={notice.kind === "error" ? "alert" : "status"}
             className={`rounded-xl px-4 py-3 text-[16px] leading-relaxed ${
-              notice.kind === "error" ? "bg-red-50 text-red-800" : "bg-point-soft text-ink/80"
+              notice.kind === "error"
+                ? "bg-red-50 text-red-800"
+                : "bg-point-soft text-ink/80"
             }`}
           >
             {notice.text}
@@ -130,15 +295,19 @@ export default function LoginForm() {
 
         <div className="mt-2 flex flex-col gap-3">
           <button type="submit" disabled={!canSubmit} className={primaryButton}>
-            {busy ? "처리하는 중…" : "로그인"}
+            {busy
+              ? "처리하는 중…"
+              : mode === "login"
+                ? "로그인"
+                : "가입하고 바로 시작하기"}
           </button>
           <button
             type="button"
-            disabled={!canSubmit}
-            onClick={() => submit("signup")}
+            disabled={busy}
+            onClick={() => switchMode(mode === "login" ? "signup" : "login")}
             className={`${secondaryButton} disabled:opacity-40`}
           >
-            회원가입
+            {mode === "login" ? "회원가입" : "이미 계정이 있어요 · 로그인"}
           </button>
         </div>
       </form>
