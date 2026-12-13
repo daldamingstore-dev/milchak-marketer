@@ -18,6 +18,7 @@ import type {
   StatementType,
   WeeklyTopic,
 } from "@/types";
+import type { LlmImage } from "./llm";
 import { generateReport } from "./report";
 import { suggestStatements } from "./statement";
 import { exampleTopics, generateWeekly } from "./weekly";
@@ -51,12 +52,13 @@ export function weeklyFocus(brand: StatementBrand): string {
 
 export async function runDiagnosis(
   brand: StatementBrand,
+  captures: LlmImage[] = [],
 ): Promise<DiagnosisRun> {
   const focus = weeklyFocus(brand);
 
   const [st, rp, wk] = await Promise.all([
     suggestStatements(brand),
-    generateReport(brand),
+    generateReport(brand, captures),
     generateWeekly(brand, focus),
   ]);
 
@@ -126,6 +128,8 @@ export async function runDiagnosis(
       ...matrix.channels.map((c) => c.tip),
       bottleneck.prescription,
       ...actions.flatMap((a) => [a.what, a.where, a.how]),
+      rp.value?.account?.summary ?? "",
+      ...(rp.value?.account?.problems ?? []),
     ].join("\n"),
   );
 
@@ -133,6 +137,7 @@ export async function runDiagnosis(
     bottleneck,
     matrix,
     actions,
+    account: rp.value?.account,
     banned: { count: banned.length, found: banned },
     profile,
     weekly,

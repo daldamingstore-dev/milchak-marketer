@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { captureSignature, loadCaptures } from "@/lib/captures";
 import { STORAGE_KEYS } from "@/lib/brand";
 import { authHeader } from "@/lib/supabase/client";
 import { announceRemaining } from "@/lib/usageEvents";
@@ -9,6 +10,7 @@ import { hasAnyAnswer, normalizeBrand } from "@/lib/questions";
 import type { Brand, StatementResponse } from "@/types";
 import {
   AeoSection,
+  AccountSection,
   ActionsSection,
   BottleneckSection,
   ProfileSection,
@@ -79,7 +81,12 @@ function loadCached(key: string): Ready | null {
 // 같은 답으로 동시에 두 번 부르지 않도록 진행 중인 요청을 공유합니다.
 const inflight = new Map<string, Promise<State>>();
 
-function requestDiagnosis(body: string): Promise<State> {
+function requestDiagnosis(
+  brand: string,
+  captures: string[],
+  body: string,
+): Promise<State> {
+  // body 는 저장·중복 확인용 키(답 + 캡처 표식). 사진 자체는 저장 키에 넣지 않습니다.
   const running = inflight.get(body);
   if (running) return running;
   const p = (async (): Promise<State> => {
@@ -90,7 +97,7 @@ function requestDiagnosis(body: string): Promise<State> {
           "content-type": "application/json",
           ...(await authHeader()),
         },
-        body: `{"brand":${body}}`,
+        body: `{"brand":${brand},"captures":${JSON.stringify(captures)}}`,
       });
       const json: unknown = await res.json();
       if (!isShape(json)) return { status: "error" };
@@ -141,7 +148,9 @@ function Notice({ children }: { children: React.ReactNode }) {
 
 export default function ResultView() {
   const [draft] = useState(loadDraft);
-  const cacheKey = draft ? JSON.stringify(draft) : "";
+  const [captures] = useState(loadCaptures);
+  const brandJson = draft ? JSON.stringify(draft) : "";
+  const cacheKey = draft ? brandJson + captureSignature(captures) : "";
   const [state, setState] = useState<State>(() => {
     if (!draft) return { status: "empty" };
     const cached = loadCached(cacheKey);
@@ -151,13 +160,13 @@ export default function ResultView() {
   useEffect(() => {
     if (state.status !== "loading" || !cacheKey) return;
     let alive = true;
-    requestDiagnosis(cacheKey).then((next) => {
+    requestDiagnosis(brandJson, captures, cacheKey).then((next) => {
       if (alive) setState(next);
     });
     return () => {
       alive = false;
     };
-  }, [state.status, cacheKey]);
+  }, [state.status, brandJson, captures, cacheKey]);
 
   if (state.status === "empty") {
     return (
@@ -242,6 +251,10 @@ export default function ResultView() {
         <MatrixSection
           matrix={report.matrix}
           example={!!report.examples.matrix}
+          className={`${card} md:col-span-2`}
+        />
+        <AccountSection
+          account={report.account}
           className={`${card} md:col-span-2`}
         />
         <ActionsSection

@@ -1,5 +1,8 @@
 import { runDiagnosis } from "@/lib/ai/diagnose";
 import { emptyStatements } from "@/lib/ai/statement";
+import { readImage } from "@/lib/ai/image";
+import type { LlmImage } from "@/lib/ai/llm";
+import { visionAvailable } from "@/lib/ai/vision";
 import { saveDiagnosis } from "@/lib/diagnosisStore";
 import { getUserFromRequest } from "@/lib/supabase/auth";
 import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
@@ -54,6 +57,16 @@ function toBrand(body: unknown): StatementBrand | null {
   return FIELDS.some((k) => brand[k]) ? brand : null;
 }
 
+/** 첨부 캡처(최대 2장). 모양이 틀린 것은 버립니다. 사진을 못 읽는 공급자면 보내지 않습니다. */
+function toCaptures(body: unknown): LlmImage[] {
+  const raw = (body as { captures?: unknown } | null)?.captures;
+  if (!Array.isArray(raw) || !visionAvailable()) return [];
+  return raw
+    .slice(0, 2)
+    .map(readImage)
+    .filter((i): i is LlmImage => i !== null);
+}
+
 function reply(body: StatementResponse, status = 200) {
   return Response.json(body, {
     status,
@@ -92,7 +105,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const { response, model, ms } = await runDiagnosis(brand);
+  const { response, model, ms } = await runDiagnosis(brand, toCaptures(body));
   await Promise.all([
     logUsage({
       userId: user.id,

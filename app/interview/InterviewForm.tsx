@@ -16,7 +16,8 @@ import {
   PROFILE_TEXT_MAX,
 } from "@/lib/questions";
 import PhotoButton from "@/components/PhotoButton";
-import { readCaptureFile } from "@/lib/photo";
+import { loadCaptures, MAX_CAPTURES, saveCaptures } from "@/lib/captures";
+import { fileToDataUrl, readCaptureFile } from "@/lib/photo";
 import {
   answerOf,
   composeBrand,
@@ -92,6 +93,7 @@ export default function InterviewForm() {
   const [started, setStarted] = useState(() => loadStep() > 0);
   const [reading, setReading] = useState(false);
   const [captureNote, setCaptureNote] = useState("");
+  const [captures, setCaptures] = useState<string[]>(loadCaptures);
   // 다른 화면에서 "가게 정보 없음"으로 보내졌는지
   const [needBrand] = useState(
     () => new URLSearchParams(window.location.search).get("need") === "brand",
@@ -154,9 +156,27 @@ export default function InterviewForm() {
     answer({ picks, text: picks.includes(OTHER) ? now.text : "" });
   }
 
-  async function fillFromCapture(file: File) {
+  function keepCaptures(next: string[]) {
+    setCaptures(next);
+    return saveCaptures(next);
+  }
+
+  // 첨부(진단 AI가 읽음) + 보이는 숫자·프로필 문구 자동 채우기
+  async function addCapture(file: File) {
+    if (captures.length >= MAX_CAPTURES) return;
     setReading(true);
     setCaptureNote("");
+    try {
+      if (!keepCaptures([...captures, await fileToDataUrl(file)])) {
+        setCaptureNote(
+          "사진을 이 기기에 저장하지 못했어요. 이 화면에서 새로고침하면 사라질 수 있어요.",
+        );
+      }
+    } catch {
+      setReading(false);
+      setCaptureNote("사진 파일을 열 수 없어요. JPG·PNG 캡처를 올려 주세요.");
+      return;
+    }
     const r = await readCaptureFile<{
       uploadsWeek: number | null;
       views30: number | null;
@@ -165,7 +185,7 @@ export default function InterviewForm() {
     }>("onboard", file);
     setReading(false);
     if (!r.ok) {
-      setCaptureNote(r.message);
+      setCaptureNote(`사진은 첨부했어요. ${r.message}`);
       return;
     }
     const d = r.reading;
@@ -183,8 +203,8 @@ export default function InterviewForm() {
     ].filter(Boolean);
     setCaptureNote(
       found.length
-        ? `${found.join("·")}를 채웠어요. 맞는지 확인하고 빈 칸은 직접 적어 주세요.`
-        : "캡처에서 채울 값을 찾지 못했어요. 직접 적어 주세요.",
+        ? `사진을 첨부하고 ${found.join("·")}를 채웠어요. 맞는지 확인해 주세요.`
+        : "사진을 첨부했어요. 채울 숫자는 찾지 못해 직접 적어 주세요.",
     );
   }
 
@@ -225,6 +245,10 @@ export default function InterviewForm() {
             사장님 가게에 꼭 맞는 밀착 마케팅과 실제 매출로 이어지는 실행 방법을
             찾기 위해 10가지 핵심 질문을 드립니다. 시간과 예산 여건까지 꼼꼼히
             알려주세요. (약 3~5분 소요)
+          </p>
+          <p className="mt-2 text-[15px] text-ink/55">
+            채널 프로필·통계 캡처가 있으면 준비해 주세요. 마지막 단계에서 2장까지
+            올릴 수 있어요(선택).
           </p>
           <h2 className="mt-6 text-base font-bold">진단을 마치면 받는 것</h2>
           <ol className="mt-3 flex flex-col gap-2">
@@ -341,16 +365,54 @@ export default function InterviewForm() {
             <p className="mt-2 text-[17px] text-ink/60">
               유입·신뢰·전환 병목을 이 숫자로 채점해요. 모르면 0을 적어 주세요.
             </p>
-            <div className="mt-4">
-              <PhotoButton
-                label="인스타·블로그 프로필/통계 캡처로 자동 채우기"
-                onPick={fillFromCapture}
-                busy={reading}
-                className="w-full"
-              />
-              <p className="mt-1 text-sm text-ink/50">
-                캡처에 보이는 값만 채워요. 고객 이름이 보이는 부분은 가려
-                주세요.
+            <fieldset className="mt-4 rounded-2xl border border-line bg-white p-4">
+              <legend className="sr-only">채널 캡처 첨부</legend>
+              <p className="text-base font-semibold">
+                내 채널 프로필·통계 캡처 올리기
+                <span className="ml-1 font-normal text-ink/50">
+                  (최대 {MAX_CAPTURES}장, 선택)
+                </span>
+              </p>
+              <p className="mt-1 text-[15px] text-ink/60">
+                진단 AI가 캡처를 읽고 지금 계정 상태·문제점과 실행 방법을 더
+                정확하게 알려 드려요.
+              </p>
+              {captures.length > 0 && (
+                <ul className="mt-3 flex flex-wrap gap-3">
+                  {captures.map((src, i) => (
+                    <li key={i} className="flex flex-col items-center gap-1">
+                      {/* 기기에 있는 data URL 미리보기라 next/image 를 쓰지 않습니다 */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={src}
+                        alt={`첨부한 캡처 ${i + 1}`}
+                        className="h-32 w-24 rounded-xl border border-line bg-bg object-contain"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          keepCaptures(captures.filter((_, j) => j !== i));
+                          setCaptureNote("");
+                        }}
+                        className="h-8 px-2 text-sm text-ink/60 underline"
+                      >
+                        {i + 1}번 빼기
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {captures.length < MAX_CAPTURES && (
+                <PhotoButton
+                  label={`캡처 사진 올리기 (${captures.length}/${MAX_CAPTURES})`}
+                  onPick={addCapture}
+                  busy={reading}
+                  className="mt-3 w-full"
+                />
+              )}
+              <p className="mt-2 text-sm text-ink/50">
+                손님 이름·댓글·DM이 보이는 부분은 가려 주세요. 사진은 이 기기에
+                두고 진단할 때만 AI에게 보내며, 서버에 저장하지 않아요.
               </p>
               {captureNote && (
                 <p
@@ -360,7 +422,7 @@ export default function InterviewForm() {
                   {captureNote}
                 </p>
               )}
-            </div>
+            </fieldset>
             <div className="mt-6 flex flex-col gap-5">
               {METRIC_FIELDS.map((f, i) => (
                 <label key={f.key} htmlFor={`m-${f.key}`} className="block">

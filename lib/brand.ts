@@ -35,4 +35,6 @@ export const STORAGE_KEYS = {
   survey: "milchak:survey-v2",
   /** 오늘·이번 주 미션 체크 */
   missions: "milchak:missions-v1",
+  /** 인터뷰에 첨부한 채널 캡처(최대 2장) */
+  captures: "milchak:captures-v1",
 } as const;

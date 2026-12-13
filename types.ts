@@ -255,12 +255,20 @@ export interface WeekAction {
   how: string;
 }
 
+/** 첨부 캡처에서 읽은 지금 계정 상태 */
+export interface AccountReview {
+  summary: string;
+  problems: string[];
+}
+
 export interface DiagnosisReport {
   bottleneck: BottleneckReport;
   /** 예전 결과에는 없을 수 있습니다 */
   matrix?: ChannelMatrix;
   /** 시간·예산에 맞춘 이번 주 실행 방법 3가지. 예전 결과에는 없을 수 있습니다 */
   actions?: WeekAction[];
+  /** 캡처를 첨부했을 때만 있습니다 */
+  account?: AccountReview;
   /** 결과 전체(문장·소개글·글감·AEO 팁)에서 찾은 금지어 */
   banned: { count: number; found: string[] };
   profile: ProfileCopy;

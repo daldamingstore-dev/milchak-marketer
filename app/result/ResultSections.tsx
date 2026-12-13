@@ -16,6 +16,7 @@ import type {
   StatementType,
   WeeklyTopic,
   WeekAction,
+  AccountReview,
 } from "@/types";
 
 // /result 의 결과 칸들. 글은 서버가 준 그대로 보여 주고 복사합니다.
@@ -219,6 +220,41 @@ export function MatrixSection({
 }
 
 // 2) 유입·신뢰·전환 병목
+/** 첨부 캡처에서 읽은 계정 상태. 캡처가 없으면 그리지 않습니다. */
+export function AccountSection({
+  account,
+  className,
+}: {
+  account?: AccountReview;
+  className: string;
+}) {
+  if (!account) return null;
+  return (
+    <section className={className}>
+      <h2 className="text-[19px] font-bold">지금 계정 상태와 문제점</h2>
+      <p className="mt-1 text-[14px] text-ink/60">
+        올려 주신 캡처를 AI가 읽은 결과예요. 실제 화면과 다르면 알려 주신 답을
+        기준으로 봐 주세요.
+      </p>
+      {account.summary && (
+        <p className="mt-3 text-[16px] leading-relaxed">{account.summary}</p>
+      )}
+      {account.problems.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-2">
+          {account.problems.map((p, i) => (
+            <li
+              key={i}
+              className="rounded-xl bg-amber-50 px-4 py-3 text-[15px] leading-relaxed text-amber-900"
+            >
+              {p}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /** 시간·예산에 맞춘 이번 주 실행 방법 3가지. 예전 결과에는 없어 그리지 않습니다. */
 export function ActionsSection({
   actions,
