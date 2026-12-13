@@ -21,6 +21,8 @@ export interface LlmRequest {
   signal?: AbortSignal;
   /** 기능별 모델(예: CHAT_MODEL). 비우면 LLM_MODEL */
   model?: string;
+  /** 응답 JSON 구조(JSON Schema). Gemini 는 이 구조로만 답하게 강제하고, 다른 공급자는 무시합니다. */
+  jsonSchema?: Record<string, unknown>;
 }
 
 /** 호출 실패. 메시지에는 키 값이 들어가지 않습니다. */
@@ -66,7 +68,10 @@ async function postJson(
   });
   if (!res.ok) {
     // 응답 본문은 로그에 남기지 않음(요청 내용이 섞일 수 있음). 상태 코드만.
-    throw new LlmError(`HTTP ${res.status}`, res.status === 429 || res.status >= 500);
+    throw new LlmError(
+      `HTTP ${res.status}`,
+      res.status === 429 || res.status >= 500,
+    );
   }
   return (await res.json()) as Record<string, unknown>;
 }
@@ -74,7 +79,7 @@ async function postJson(
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 
 async function callGemini(
-  { system, user, signal }: LlmRequest,
+  { system, user, signal, jsonSchema }: LlmRequest,
   apiKey: string,
   model: string,
 ): Promise<Omit<LlmResult, "provider" | "model">> {
@@ -87,6 +92,7 @@ async function callGemini(
       contents: [{ role: "user", parts: [{ text: user }] }],
       generationConfig: {
         responseMimeType: "application/json",
+        ...(jsonSchema ? { responseJsonSchema: jsonSchema } : {}),
         maxOutputTokens: MAX_OUTPUT_TOKENS,
       },
     },
@@ -98,7 +104,9 @@ async function callGemini(
     input: num(meta.promptTokenCount),
     output: num(meta.candidatesTokenCount) + num(meta.thoughtsTokenCount),
   };
-  const candidate = (data.candidates as Record<string, unknown>[] | undefined)?.[0];
+  const candidate = (
+    data.candidates as Record<string, unknown>[] | undefined
+  )?.[0];
   const parts = ((candidate?.content as Record<string, unknown> | undefined)
     ?.parts ?? []) as { text?: string; thought?: boolean }[];
   const text = parts
@@ -106,7 +114,11 @@ async function callGemini(
     .map((p) => p.text)
     .join("");
   if (!text) {
-    throw new LlmError(`빈 응답 (finishReason: ${String(candidate?.finishReason)})`, true, usage);
+    throw new LlmError(
+      `빈 응답 (finishReason: ${String(candidate?.finishReason)})`,
+      true,
+      usage,
+    );
   }
   return { text, usage };
 }
@@ -131,12 +143,19 @@ async function callOpenAI(
   );
 
   const u = (data.usage ?? {}) as Record<string, unknown>;
-  const usage = { input: num(u.prompt_tokens), output: num(u.completion_tokens) };
+  const usage = {
+    input: num(u.prompt_tokens),
+    output: num(u.completion_tokens),
+  };
   const choice = (data.choices as Record<string, unknown>[] | undefined)?.[0];
   const message = (choice?.message ?? {}) as Record<string, unknown>;
   const text = typeof message.content === "string" ? message.content : "";
   if (!text) {
-    throw new LlmError(`빈 응답 (finish_reason: ${String(choice?.finish_reason)})`, true, usage);
+    throw new LlmError(
+      `빈 응답 (finish_reason: ${String(choice?.finish_reason)})`,
+      true,
+      usage,
+    );
   }
   return { text, usage };
 }
@@ -175,7 +194,11 @@ async function callAnthropic(
     .map((b) => b.text)
     .join("");
   if (!text) {
-    throw new LlmError(`빈 응답 (stop_reason: ${String(data.stop_reason)})`, true, usage);
+    throw new LlmError(
+      `빈 응답 (stop_reason: ${String(data.stop_reason)})`,
+      true,
+      usage,
+    );
   }
   return { text, usage };
 }

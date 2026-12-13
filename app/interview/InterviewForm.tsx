@@ -11,13 +11,16 @@ import { authHeader } from "@/lib/supabase/client";
 import {
   BASIC_FIELDS,
   EMPTY_BRAND,
+  METRIC_FIELDS,
   normalizeBrand,
+  PROFILE_TEXT_MAX,
   QUESTIONS,
 } from "@/lib/questions";
 import type { Brand, BrandField } from "@/types";
 
-// 0단계 = 기본 정보, 1~6단계 = 질문
-const TOTAL_STEPS = QUESTIONS.length + 1;
+// 0단계 = 기본 정보, 1~6단계 = 질문, 마지막 = 실제 숫자 3칸 + 지금 쓰는 글
+const METRIC_STEP = QUESTIONS.length + 1;
+const TOTAL_STEPS = QUESTIONS.length + 2;
 
 function loadDraft(): Brand {
   try {
@@ -62,11 +65,15 @@ export default function InterviewForm() {
   const [saving, setSaving] = useState(false);
 
   const isBasic = step === 0;
-  const question = isBasic ? null : QUESTIONS[step - 1];
+  const isMetrics = step === METRIC_STEP;
+  const question = isBasic || isMetrics ? null : QUESTIONS[step - 1];
   const isLast = step === TOTAL_STEPS - 1;
   const canNext = isBasic
     ? BASIC_FIELDS.every((f) => f.optional || answers[f.key].trim())
-    : answers[question!.key].trim().length > 0;
+    : isMetrics
+      ? METRIC_FIELDS.every((f) => /^\d+$/.test(answers[f.key].trim())) &&
+        Array.from(answers.profile_text).length <= PROFILE_TEXT_MAX
+      : answers[question!.key].trim().length > 0;
   const progress = Math.round(((step + 1) / TOTAL_STEPS) * 100);
 
   // 입력할 때마다 저장 → 새로고침해도 유지
@@ -102,7 +109,11 @@ export default function InterviewForm() {
       <div className="pt-6">
         <div className="flex items-center justify-between text-base">
           <span className="font-semibold text-point-strong">
-            {isBasic ? "기본 정보" : `질문 ${step} / ${QUESTIONS.length}`}
+            {isBasic
+              ? "기본 정보"
+              : isMetrics
+                ? "실제 숫자"
+                : `질문 ${step} / ${QUESTIONS.length}`}
           </span>
           <span className="text-ink/50">약 5분</span>
         </div>
@@ -134,8 +145,12 @@ export default function InterviewForm() {
               어떤 가게인지 알려 주세요
             </h1>
             {needBrand && (
-              <p role="status" className="mt-3 rounded-xl bg-point-soft px-4 py-3 text-[16px] leading-relaxed text-ink/80">
-                가게 정보를 먼저 만들어 주세요. 인터뷰를 마치면 대시보드와 브랜드 코치를 쓸 수 있어요.
+              <p
+                role="status"
+                className="mt-3 rounded-xl bg-point-soft px-4 py-3 text-[16px] leading-relaxed text-ink/80"
+              >
+                가게 정보를 먼저 만들어 주세요. 인터뷰를 마치면 대시보드와
+                브랜드 코치를 쓸 수 있어요.
               </p>
             )}
             <p className="mt-2 text-[17px] text-ink/60">
@@ -147,7 +162,9 @@ export default function InterviewForm() {
                   <span className="mb-2 block text-base font-semibold">
                     {f.label}
                     {f.optional && (
-                      <span className="ml-1 font-normal text-ink/50">(선택)</span>
+                      <span className="ml-1 font-normal text-ink/50">
+                        (선택)
+                      </span>
                     )}
                   </span>
                   <input
@@ -156,12 +173,76 @@ export default function InterviewForm() {
                     type="text"
                     value={answers[f.key]}
                     placeholder={f.placeholder}
-                    enterKeyHint={i === BASIC_FIELDS.length - 1 ? "next" : "enter"}
+                    enterKeyHint={
+                      i === BASIC_FIELDS.length - 1 ? "next" : "enter"
+                    }
                     onChange={(e) => update(f.key, e.target.value)}
                     className={inputClass}
                   />
                 </label>
               ))}
+            </div>
+          </>
+        ) : isMetrics ? (
+          <>
+            <h1 className="text-[24px] leading-snug font-bold">
+              지금 숫자를 알려 주세요
+            </h1>
+            <p className="mt-2 text-[17px] text-ink/60">
+              유입·신뢰·전환 병목을 이 숫자로 채점해요. 모르면 0을 적어 주세요.
+            </p>
+            <div className="mt-6 flex flex-col gap-5">
+              {METRIC_FIELDS.map((f, i) => (
+                <label key={f.key} htmlFor={`m-${f.key}`} className="block">
+                  <span className="mb-2 block text-base font-semibold">
+                    {f.label}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <input
+                      id={`m-${f.key}`}
+                      ref={i === 0 ? firstFieldRef : undefined}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={answers[f.key]}
+                      placeholder={f.placeholder}
+                      onChange={(e) =>
+                        update(
+                          f.key,
+                          e.target.value.replace(/[^0-9]/g, "").slice(0, 7),
+                        )
+                      }
+                      className={inputClass}
+                    />
+                    <span className="shrink-0 text-base text-ink/60">
+                      {f.unit}
+                    </span>
+                  </span>
+                </label>
+              ))}
+              <label htmlFor="m-profile_text" className="block">
+                <span className="mb-1 block text-base font-semibold">
+                  지금 쓰는 인스타·지도 프로필 문구 또는 최근 올린 글 1개
+                  <span className="ml-1 font-normal text-ink/50">(선택)</span>
+                </span>
+                <span className="mb-2 block text-[15px] text-ink/55">
+                  붙여 넣으면 타깃·문제 해결·행동 유도·금지어를 점검해요.
+                </span>
+                <textarea
+                  id="m-profile_text"
+                  rows={5}
+                  value={answers.profile_text}
+                  placeholder="예) 구미 신평동 출근길 커피 ☕ 미리 주문하면 바로 픽업! DM 주세요"
+                  onChange={(e) => update("profile_text", e.target.value)}
+                  className={`${inputClass} resize-none`}
+                />
+                <span
+                  className={`mt-1 block text-right text-sm ${Array.from(answers.profile_text).length > PROFILE_TEXT_MAX ? "font-semibold text-red-700" : "text-ink/45"}`}
+                >
+                  {Array.from(answers.profile_text).length} / {PROFILE_TEXT_MAX}
+                  자
+                </span>
+              </label>
             </div>
           </>
         ) : (
@@ -195,7 +276,11 @@ export default function InterviewForm() {
 
       <BottomBar>
         {step > 0 && (
-          <button type="button" onClick={handleBack} className={secondaryButton}>
+          <button
+            type="button"
+            onClick={handleBack}
+            className={secondaryButton}
+          >
             이전
           </button>
         )}

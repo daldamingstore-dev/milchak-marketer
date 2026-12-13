@@ -1,12 +1,14 @@
-import { emptyStatements, suggestStatements } from "@/lib/ai/statement";
+import { runDiagnosis } from "@/lib/ai/diagnose";
+import { emptyStatements } from "@/lib/ai/statement";
 import { saveDiagnosis } from "@/lib/diagnosisStore";
 import { getUserFromRequest } from "@/lib/supabase/auth";
 import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
 import type { StatementBrand, StatementResponse } from "@/types";
 
-// 로그인 확인 → 오늘 남은 횟수 확인 → AI 호출 → usage_logs 1행 + (성공이면) diagnoses 1행.
-// 응답 모양(StatementResponse)은 그대로입니다.
-// 로그인 사용자에게 예시(mock) 문장은 쓰지 않습니다.
+// 로그인 확인 → 오늘 남은 횟수 확인 → 진단(AI 3번 동시: 한 문장·리포트·글감) → usage_logs 1행 + (성공이면) diagnoses 1행.
+// 한 번 진단은 하루 한도에서 1회로 셉니다(토큰은 세 호출의 합).
+// 응답 모양(StatementResponse)은 그대로이고 report 가 덧붙습니다.
+// AI가 실패한 칸은 '예시'로 채우고 report.examples / fallback 으로 표시합니다(예시는 진단 기록에 저장하지 않음).
 const FIELDS: (keyof StatementBrand)[] = [
   "name",
   "industry",
@@ -18,8 +20,18 @@ const FIELDS: (keyof StatementBrand)[] = [
   "q4",
   "q5",
   "q6",
+  "uploads_week",
+  "views_30d",
+  "inquiries_30d",
+  "profile_text",
 ];
 const MAX_FIELD_LENGTH = 500; // 입력 토큰(원가) 상한
+const MAX_PROFILE_TEXT_LENGTH = 1500; // 붙여 넣은 프로필·글
+const NUMERIC_FIELDS: (keyof StatementBrand)[] = [
+  "uploads_week",
+  "views_30d",
+  "inquiries_30d",
+];
 
 function toBrand(body: unknown): StatementBrand | null {
   const raw = (body as { brand?: unknown } | null)?.brand;
@@ -28,8 +40,16 @@ function toBrand(body: unknown): StatementBrand | null {
   const brand = {} as StatementBrand;
   for (const key of FIELDS) {
     const v = src[key];
-    brand[key] =
-      typeof v === "string" ? v.trim().slice(0, MAX_FIELD_LENGTH) : "";
+    const max =
+      key === "profile_text" ? MAX_PROFILE_TEXT_LENGTH : MAX_FIELD_LENGTH;
+    const text =
+      typeof v === "string" ? Array.from(v.trim()).slice(0, max).join("") : "";
+    // 숫자 칸은 0 이상 정수만(아니면 비움 = 입력 없음)
+    brand[key] = NUMERIC_FIELDS.includes(key)
+      ? /^\d{1,7}$/.test(text)
+        ? text
+        : ""
+      : text;
   }
   return FIELDS.some((k) => brand[k]) ? brand : null;
 }
@@ -72,7 +92,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const { response, model, ms } = await suggestStatements(brand);
+  const { response, model, ms } = await runDiagnosis(brand);
   await Promise.all([
     logUsage({
       userId: user.id,
@@ -84,7 +104,17 @@ export async function POST(request: Request) {
       ok: !response.fallback,
       fallback: response.fallback,
     }),
-    saveDiagnosis({ userId: user.id, response, model }),
+    saveDiagnosis({
+      userId: user.id,
+      response,
+      model,
+      inputs: {
+        uploads_week: brand.uploads_week,
+        views_30d: brand.views_30d,
+        inquiries_30d: brand.inquiries_30d,
+        profile_text: brand.profile_text,
+      },
+    }),
   ]);
   return reply({
     ...response,

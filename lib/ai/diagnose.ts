@@ -1,0 +1,126 @@
+import statementMock from "@/data/statement.mock.json";
+import reportMock from "@/data/report.mock.json";
+import { buildBrief } from "@/lib/brief";
+import {
+  AREA_LABELS,
+  findBannedWords,
+  scoreBottleneck,
+} from "@/lib/bottleneck";
+import type {
+  AeoCheckItem,
+  DiagnosisReport,
+  ProfileCopy,
+  Statement,
+  StatementBrand,
+  StatementResponse,
+  StatementType,
+  WeeklyTopic,
+} from "@/types";
+import { generateReport } from "./report";
+import { suggestStatements } from "./statement";
+import { generateWeekly } from "./weekly";
+
+// 한 번 진단 = AI 3번을 동시에 부릅니다(한 문장 3안 · 리포트 · 이번 주 글감).
+// 실패한 칸은 예시로 채우고 report.examples 에 표시합니다(빈 칸 0개). 점수는 규칙으로 계산합니다.
+
+export interface DiagnosisRun {
+  response: StatementResponse;
+  /** 한 문장 3안을 만든 모델(사용 기록용) */
+  model: string;
+  /** 세 호출 중 가장 오래 걸린 시간 */
+  ms: number;
+}
+
+const EXAMPLE_STATEMENTS = {
+  statements: statementMock.statements as Statement[],
+  recommended: statementMock.recommended as StatementType,
+  rubric: statementMock.rubric,
+};
+
+export async function runDiagnosis(
+  brand: StatementBrand,
+): Promise<DiagnosisRun> {
+  // 글감 호출에 넘길 이번 주 초점: 숫자로만 먼저 매긴 단계별 점수(붙여 넣은 글 판정 전)
+  const pre = scoreBottleneck(brand, null, null);
+  const focus = `${(["inflow", "trust", "conversion"] as const)
+    .map((a) => `${AREA_LABELS[a]} ${pre.areas[a].score}/5`)
+    .join(
+      " · ",
+    )} — 가장 약한 단계: ${AREA_LABELS[pre.top]}. 이번 달 목표: ${brand.q6 || "입력 없음"}`;
+
+  const [st, rp, wk] = await Promise.all([
+    suggestStatements(brand),
+    generateReport(brand),
+    generateWeekly(brand, focus),
+  ]);
+
+  const statementsFailed =
+    st.response.fallback || st.response.statements.length === 0;
+  const base: StatementResponse = statementsFailed
+    ? { ...st.response, ...EXAMPLE_STATEMENTS, fallback: true }
+    : st.response;
+
+  const bottleneck = scoreBottleneck(
+    brand,
+    rp.value?.checks ?? null,
+    rp.value?.prescriptions ?? null,
+  );
+  const profile: ProfileCopy = rp.value?.profile ?? reportMock.profile;
+  const aeo: AeoCheckItem[] =
+    rp.value?.aeo ?? (reportMock.aeo as AeoCheckItem[]);
+  const weekly: WeeklyTopic[] =
+    wk.value ?? (reportMock.weekly as WeeklyTopic[]);
+  const toneRules = rp.value?.toneRules ?? reportMock.toneRules;
+
+  const recommended =
+    base.statements.find((s) => s.type === base.recommended)?.text ??
+    base.statements[0]?.text ??
+    "";
+  const brief = buildBrief({
+    brand,
+    statement: statementsFailed ? "" : recommended,
+    bottleneck,
+    toneRules,
+  });
+
+  // 금지어 검수: 화면에 나가는 AI 결과 전체
+  const banned = findBannedWords(
+    [
+      ...base.statements.map((s) => s.text),
+      profile.instagram,
+      profile.naverPlace,
+      ...weekly.flatMap((t) => [
+        t.title,
+        t.why,
+        ...Object.values(t.posts).flatMap((p) => [p.title ?? "", p.text]),
+      ]),
+      ...aeo.map((a) => a.tip ?? ""),
+      bottleneck.prescription,
+    ].join("\n"),
+  );
+
+  const report: DiagnosisReport = {
+    bottleneck,
+    banned: { count: banned.length, found: banned },
+    profile,
+    weekly,
+    aeo,
+    brief,
+    examples: {
+      statements: statementsFailed,
+      profile: !rp.value,
+      weekly: !wk.value,
+      aeo: !rp.value,
+    },
+  };
+
+  const usage = {
+    input: st.response.usage.input + rp.usage.input + wk.usage.input,
+    output: st.response.usage.output + rp.usage.output + wk.usage.output,
+  };
+  return {
+    response: { ...base, usage, report },
+    model: st.model,
+    ms: Math.max(st.ms, rp.ms, wk.ms),
+  };
+}

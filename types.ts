@@ -20,6 +20,14 @@ export interface Brand {
   q5: string;
   /** Q6 이번 달 목표 */
   q6: string;
+  /** 최근 1주 업로드 횟수(숫자 문자열, 비우면 모름) — DB 열 없이 요청·진단 기록에만 담깁니다 */
+  uploads_week: string;
+  /** 최근 30일 방문/조회수 */
+  views_30d: string;
+  /** 최근 30일 DM·전화·예약 문의 수 */
+  inquiries_30d: string;
+  /** 지금 쓰는 인스타/지도 프로필 문구 또는 최근 글 1개 */
+  profile_text: string;
 }
 
 /** 인터뷰 문항의 키 = Brand의 필드 */
@@ -98,6 +106,8 @@ export interface StatementResponse {
   remaining?: number;
   /** 한도·로그인 안내 문구 */
   message?: string;
+  /** 한 번 진단의 나머지 결과(병목·프로필·글감·AEO·지시서). 예전 응답에는 없을 수 있음 */
+  report?: DiagnosisReport;
 }
 
 /** 진단 결과 한 건 */
@@ -136,4 +146,84 @@ export interface ChatResponse {
   limitReached?: boolean;
   /** 오늘 남은 AI 호출 횟수 */
   remaining?: number;
+}
+
+// ── 진단 리포트 (/api/statement 의 report) ─────────────────────────────
+
+export type FunnelArea = "inflow" | "trust" | "conversion";
+
+export interface AreaScore {
+  label: string;
+  score: number;
+  max: 5;
+  /** 점수의 객관적 근거 1줄 */
+  evidence: string;
+}
+
+export interface ChecklistItem {
+  key: "target" | "problem" | "cta" | "banned" | "voice";
+  label: string;
+  pass: boolean;
+  reason: string;
+}
+
+export interface BottleneckReport {
+  areas: Record<FunnelArea, AreaScore>;
+  total: number;
+  max: 15;
+  /** 지금 1순위 병목 */
+  top: FunnelArea;
+  /** 지금 1순위 병목 처방 1문장 */
+  prescription: string;
+  checklist: ChecklistItem[];
+  metrics: {
+    uploadsWeek: number | null;
+    views30: number | null;
+    inquiries30: number | null;
+    /** 문의 ÷ 조회 (0~1), 조회가 없으면 null */
+    conversionRate: number | null;
+  };
+  /** AI 판정이 빠져 규칙만으로 채점했는지 */
+  partial: boolean;
+}
+
+export interface ProfileCopy {
+  /** 인스타그램 소개글(150자 이내) */
+  instagram: string;
+  /** 네이버 플레이스 소개글 */
+  naverPlace: string;
+}
+
+export type PostChannel = "instagram" | "blog" | "threads";
+
+export interface ChannelPost {
+  keywords: string[];
+  /** 블로그만 제목이 있음 */
+  title?: string;
+  text: string;
+}
+
+export interface WeeklyTopic {
+  title: string;
+  /** 이번 주에 이 글감인 이유 1줄 */
+  why: string;
+  posts: Record<PostChannel, ChannelPost>;
+}
+
+export interface DiagnosisReport {
+  bottleneck: BottleneckReport;
+  /** 결과 전체(문장·소개글·글감·AEO 팁)에서 찾은 금지어 */
+  banned: { count: number; found: string[] };
+  profile: ProfileCopy;
+  weekly: WeeklyTopic[];
+  aeo: AeoCheckItem[];
+  /** 내 AI 비서에 붙여 넣는 우리 가게 맞춤 지시서 */
+  brief: string;
+  /** AI가 실패해 예시로 채운 칸 */
+  examples: {
+    statements: boolean;
+    profile: boolean;
+    weekly: boolean;
+    aeo: boolean;
+  };
 }

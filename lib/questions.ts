@@ -45,13 +45,14 @@ export const QUESTIONS: Question[] = [
     key: "q3",
     title: "가게를 시작한 계기와 꼭 지키는 기준은요?",
     hint: "대표님만의 원칙이 있다면 그대로 적어 주세요.",
-    placeholder: "예) 회사 다닐 때 아침 커피가 늘 급했어요. 원두는 매일 직접 맛보고 내려요",
+    placeholder:
+      "예) 회사 다닐 때 아침 커피가 늘 급했어요. 원두는 매일 직접 맛보고 내려요",
   },
   {
     key: "q4",
     title: "손님이 다시 오는 이유는 무엇일까요?",
     hint: "손님이 실제로 한 말이 있다면 그대로 적어 주세요.",
-    placeholder: "예) \"주문하면 바로 나와서 좋아요\"라는 말을 자주 들어요",
+    placeholder: '예) "주문하면 바로 나와서 좋아요"라는 말을 자주 들어요',
   },
   {
     key: "q5",
@@ -67,6 +68,35 @@ export const QUESTIONS: Question[] = [
   },
 ];
 
+/** 마지막 단계: 실제 마케팅 숫자 3칸(0 이상 정수) */
+export const METRIC_FIELDS: {
+  key: BrandField;
+  label: string;
+  unit: string;
+  placeholder: string;
+}[] = [
+  {
+    key: "uploads_week",
+    label: "최근 1주 업로드 횟수",
+    unit: "회",
+    placeholder: "예) 2",
+  },
+  {
+    key: "views_30d",
+    label: "최근 30일 방문·조회수",
+    unit: "회",
+    placeholder: "예) 350",
+  },
+  {
+    key: "inquiries_30d",
+    label: "최근 30일 DM·전화·예약 문의 수",
+    unit: "건",
+    placeholder: "예) 8",
+  },
+];
+
+export const PROFILE_TEXT_MAX = 1500;
+
 export const EMPTY_BRAND: Brand = {
   name: "",
   industry: "",
@@ -78,11 +108,18 @@ export const EMPTY_BRAND: Brand = {
   q4: "",
   q5: "",
   q6: "",
+  uploads_week: "",
+  views_30d: "",
+  inquiries_30d: "",
+  profile_text: "",
 };
 
 /** 저장된 값에서 아는 필드만 문자열로 꺼냅니다(예전 형식의 값은 버림). */
 export function normalizeBrand(raw: unknown): Brand {
-  const src = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const src = (raw && typeof raw === "object" ? raw : {}) as Record<
+    string,
+    unknown
+  >;
   const out = { ...EMPTY_BRAND };
   for (const key of Object.keys(EMPTY_BRAND) as BrandField[]) {
     const v = src[key];
