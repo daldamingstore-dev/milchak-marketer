@@ -173,7 +173,7 @@ export default function ResultView() {
       <div className={`${card} flex items-center gap-3`} role="status">
         <span className="h-3 w-3 animate-pulse rounded-full bg-mint" />
         <p className="text-[16px] text-ink/75">
-          병목 진단 · 한 문장 · 소개글 · 이번 주 글감 · AEO 점검표를 만드는
+          병목 진단 · 한 문장 · 소개글 · 이번 주 글감 · GEO (AI 검색 노출 점검)를 만드는
           중이에요. 최대 1분 걸려요.
         </p>
       </div>

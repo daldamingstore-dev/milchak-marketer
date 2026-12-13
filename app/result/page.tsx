@@ -4,7 +4,7 @@ import StatementSection from "./StatementSection";
 // 로그인 확인 뒤에 그려지는 화면이라 instant navigation 검사에서 뺍니다.
 export const instant = false;
 
-// 진단 6가지: 병목 · 한 문장 3안 · 소개글 · 이번 주 글감 · AEO·지시서 · 브랜드 카드. PC는 2열, 휴대폰은 1열.
+// 진단 6가지: 병목 · 한 문장 3안 · 소개글 · 이번 주 글감 · GEO(AI 검색 노출 점검)·지시서 · 브랜드 카드. PC는 2열, 휴대폰은 1열.
 export default function ResultPage() {
   return (
     <div className="flex flex-col gap-6 pt-8 pb-16">

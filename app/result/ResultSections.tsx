@@ -344,7 +344,7 @@ export function StatementsSection({
         </span>
         <span
           className={`rounded-full px-3 py-1 text-[12px] font-semibold ${banned.count === 0 ? "bg-mint-soft text-mint-strong" : "bg-red-50 text-red-800"}`}
-          title="한 문장·소개글·글감·AEO 팁 전체를 검사했어요"
+          title="한 문장·소개글·글감·GEO 팁 전체를 검사했어요"
         >
           {banned.count === 0
             ? "✓ 금지어 0건 검수 통과"
@@ -555,7 +555,7 @@ export function WeeklySection({
   );
 }
 
-// 5) AEO 점검표 + 내 AI 비서용 지시서
+// 5) GEO (AI 검색 노출 점검) + 내 AI 비서용 지시서
 export function AeoSection({
   aeo,
   brief,
@@ -575,16 +575,23 @@ export function AeoSection({
     )
     .join("\n");
   return (
-    <section aria-label="AEO 점검표와 AI 비서 지시서" className={className}>
-      <Title no={5} title="AEO 점검표 · 내 AI 비서 지시서" example={example} />
+    <section
+      aria-label="GEO (AI 검색 노출 점검)와 AI 비서 지시서"
+      className={className}
+    >
+      <Title
+        no={5}
+        title="GEO (AI 검색 노출 점검) · 내 AI 비서 지시서"
+        example={example}
+      />
       <div className="mt-4 grid gap-5 lg:grid-cols-2">
         <div>
           <div className="mb-2 flex items-center justify-between">
             <span className="text-[14px] font-bold">
-              AI 검색 노출 점검 <span className="text-mint-strong">{done}</span>
+              GEO 점검 <span className="text-mint-strong">{done}</span>
               <span className="text-ink/45"> / {aeo.length}</span>
             </span>
-            <CopyButton text={listText} label="AEO 점검표" />
+            <CopyButton text={listText} label="GEO (AI 검색 노출 점검)" />
           </div>
           <ul className="flex flex-col gap-2">
             {aeo.map((a) => (

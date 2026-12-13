@@ -13,6 +13,7 @@ import type {
 } from "@/types";
 import { readRubric, type Rubric } from "@/lib/diagnosis";
 import GrowthPanel from "./GrowthPanel";
+import ProfileCard, { type BrandBasics } from "./ProfileCard";
 import RubricBars from "./RubricBars";
 import ScoreDonut from "./ScoreDonut";
 import WeekCalendar from "./WeekCalendar";
@@ -253,6 +254,18 @@ export default function Dashboard() {
     );
   }
 
+  function applyBrand(b: BrandBasics) {
+    setState((prev) =>
+      prev.status === "ready"
+        ? { status: "ready", data: { ...prev.data, brandName: b.name } }
+        : prev,
+    );
+    setOverview((prev) => ({
+      ...prev,
+      brand: { industry: b.industry, area: b.area },
+    }));
+  }
+
   const { data } = state;
   const diagnosed = data.totalDiagnoses > 0;
   // 점수 출처: 최근 진단(DB) → 이 기기의 최근 결과 → 없음(0점)
@@ -307,6 +320,9 @@ export default function Dashboard() {
       </header>
 
       {/* 성장 점수 · 최근 7일 기록 · 오늘의 실행 미션 3가지 */}
+      {/* 내 정보 · 채널 계정 (바로 수정) */}
+      <ProfileCard onSaved={applyBrand} />
+
       <GrowthPanel />
 
       {/* 비즈니스 모델 한눈에 보기 */}

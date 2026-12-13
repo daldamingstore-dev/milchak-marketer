@@ -19,7 +19,7 @@ const DELIVERABLES = [
   "브랜드 한 문장 3안",
   "SNS·지도 프로필 소개글",
   "이번 주 글감",
-  "AEO 점검표 (AI 검색에 잘 보이는지)",
+  "GEO (AI 검색 노출 점검)",
 ];
 
 export default function Home() {
@@ -33,8 +33,7 @@ export default function Home() {
           6가지 질문에 답하면
           <br />
           우리 가게를 알릴
-          <br />
-          한 문장이 생깁니다.
+          <br />한 문장이 생깁니다.
         </h1>
         <p className="mt-4 text-[17px] text-ink/70">
           무엇을 올려야 할지 모르겠다면, 사장님이 아는 우리 가게 이야기만

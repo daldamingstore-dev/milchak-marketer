@@ -11,7 +11,7 @@ import { brandFactLines, FACT_RULES } from "./brandFacts";
 import { callLlm, LlmError, type LlmUsage } from "./llm";
 import { extractJson } from "./schema";
 
-// 진단 리포트(AI 부분): 붙여 넣은 글 판정 3칸 · 영역별 처방 · 프로필 소개글 2안 · AEO 점검 4칸.
+// 진단 리포트(AI 부분): 붙여 넣은 글 판정 3칸 · 영역별 처방 · 프로필 소개글 2안 · GEO(AI 검색 노출) 점검 4칸.
 // 점수 계산은 lib/bottleneck.ts 가 규칙으로 합니다. 실패하면 null 을 돌려주고 호출한 쪽이 채웁니다.
 
 const TIMEOUT_MS = 30_000;
@@ -19,7 +19,7 @@ const MAX_ATTEMPTS = 2;
 export const INSTAGRAM_MAX = 150;
 export const NAVER_PLACE_MAX = 500;
 
-/** AEO 점검 5항목. 앞의 4개는 AI가 판정, 마지막은 업로드 숫자로 판정합니다. */
+/** GEO(AI 검색 노출) 점검 5항목. 앞의 4개는 AI가 판정, 마지막은 업로드 숫자로 판정합니다. */
 export const AEO_LABELS = [
   "가게 이름·업종·지역이 한 문장 안에 함께 나온다",
   "대표 상품·서비스와 주 고객이 분명하게 적혀 있다",
@@ -216,7 +216,7 @@ function check(raw: string, brand: StatementBrand): Checked {
 
   const a = Array.isArray(d.aeo) ? (d.aeo as Record<string, unknown>[]) : [];
   if (a.length < 5 || a.slice(0, 5).some((it) => !str(it?.tip))) {
-    return { ok: false, reason: "AEO 5항목의 tip 중 빈 칸이 있음" };
+    return { ok: false, reason: "GEO 5항목의 tip 중 빈 칸이 있음" };
   }
   const uploads = toCount(brand.uploads_week);
   const aeo: AeoCheckItem[] = AEO_LABELS.map((label, i) => ({

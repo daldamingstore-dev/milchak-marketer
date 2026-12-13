@@ -10,7 +10,7 @@ export const LIMIT_MESSAGE = "오늘 쓸 수 있는 횟수를 모두 썼어요. 
 
 export function dailyLimit(): number {
   const n = Number(process.env.DAILY_LIMIT);
-  return Number.isInteger(n) && n > 0 ? n : 20;
+  return Number.isInteger(n) && n > 0 ? n : 100;
 }
 
 export interface Remaining {
