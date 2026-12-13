@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-// 6) 브랜드 카드 이미지 제작기: 가게 이름 + 추천 글감(또는 한 문장)으로 1080×1080 PNG 를 그립니다.
+// 브랜드 카드 이미지 제작기: 가게 이름 + 추천 글감(또는 한 문장)으로 1080×1080 PNG 를 그립니다.
 // 브라우저 Canvas 만 씁니다(서버·AI 호출 없음).
 
 const SIZE = 1080;
@@ -222,7 +222,7 @@ export default function BrandCardMaker({
     <section aria-label="브랜드 카드 이미지 제작기" className={className}>
       <div className="flex flex-wrap items-center gap-3">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mint-soft text-[15px] font-bold text-mint-strong">
-          6
+          2
         </span>
         <h2 className="text-[19px] font-bold">브랜드 카드 이미지 제작기</h2>
         <span className="text-[13px] text-ink/50">

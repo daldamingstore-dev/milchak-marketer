@@ -3,8 +3,10 @@
 import { useState } from "react";
 import CopyButton from "@/components/CopyButton";
 import { AREA_LABELS } from "@/lib/bottleneck";
+import { GRID, quadrantOf, SCOPE_LABELS, STYLE_LABELS } from "@/lib/matrix";
 import { RUBRIC_LABELS, RUBRIC_MAX } from "@/lib/diagnosis";
 import type {
+  ChannelMatrix,
   AeoCheckItem,
   DiagnosisReport,
   FunnelArea,
@@ -83,7 +85,137 @@ function TextBox({
   );
 }
 
-// 1) 유입·신뢰·전환 병목
+// 1) 밀착 채널 매트릭스 2×2
+export function MatrixSection({
+  matrix,
+  example,
+  className,
+}: {
+  matrix: ChannelMatrix | undefined;
+  example: boolean;
+  className: string;
+}) {
+  if (!matrix) {
+    return (
+      <section aria-label="밀착 채널 매트릭스" className={className}>
+        <Title no={1} title="밀착 채널 매트릭스" />
+        <p className="mt-3 text-[15px] text-ink/60">
+          이 결과는 채널 매트릭스가 생기기 전에 만든 진단이에요. 새로 진단하면
+          우리 가게 칸과 1·2·3순위 채널이 나와요.
+        </p>
+      </section>
+    );
+  }
+  const planText = [
+    `[${matrix.label}] ${matrix.reason}`,
+    ...matrix.channels.map((c) => `${c.rank}순위 ${c.channel}: ${c.tip}`),
+  ].join("\n");
+  return (
+    <section aria-label="밀착 채널 매트릭스" className={className}>
+      <Title
+        no={1}
+        title="밀착 채널 매트릭스"
+        example={example}
+        right={<CopyButton text={planText} label="채널 처방 전체" />}
+      />
+      <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        {/* 2×2 지도 */}
+        <div>
+          <div className="grid grid-cols-[auto_1fr_1fr] gap-2">
+            <span />
+            {(["local", "national"] as const).map((sc) => (
+              <span
+                key={sc}
+                className="text-center text-[12px] font-semibold text-ink/50"
+              >
+                {SCOPE_LABELS[sc]} 상권
+              </span>
+            ))}
+            {(["proof", "mood"] as const).map((st) => (
+              <div key={st} className="contents">
+                <span className="flex items-center text-[12px] font-semibold text-ink/50 [writing-mode:vertical-rl] rotate-180">
+                  {STYLE_LABELS[st]}
+                </span>
+                {GRID.filter((g) => g.style === st).map((g) => {
+                  const q = quadrantOf(g.scope, g.style);
+                  const mine =
+                    g.scope === matrix.scope && g.style === matrix.style;
+                  return (
+                    <div
+                      key={g.scope + g.style}
+                      aria-current={mine ? "true" : undefined}
+                      className={`flex min-h-[132px] flex-col rounded-xl border p-3 ${
+                        mine
+                          ? "border-navy bg-navy text-white shadow-md ring-2 ring-mint"
+                          : "border-line bg-bg text-ink/55"
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5 text-[13px] font-bold">
+                        {mine && (
+                          <span className="rounded-full bg-mint px-1.5 py-0.5 text-[10px] text-white">
+                            우리 가게
+                          </span>
+                        )}
+                        {q.label}
+                      </span>
+                      <span
+                        className={`mt-1 text-[11px] leading-snug ${mine ? "text-white/70" : "text-ink/45"}`}
+                      >
+                        {q.summary}
+                      </span>
+                      <ol className="mt-auto pt-2 text-[12px] leading-relaxed">
+                        {q.channels.map((c, i) => (
+                          <li key={c}>
+                            <b className={mine ? "text-mint" : ""}>{i + 1}</b>{" "}
+                            {c}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* 근거와 처방 */}
+        <div className="flex flex-col gap-3">
+          <div className="rounded-xl bg-mint-soft p-4">
+            <p className="text-[12px] font-semibold text-mint-strong">
+              판단 근거 · {matrix.label}
+            </p>
+            <p className="mt-1 text-[15px] leading-relaxed font-semibold">
+              {matrix.reason}
+            </p>
+          </div>
+          <ol className="flex flex-col gap-2">
+            {matrix.channels.map((c) => (
+              <li
+                key={c.rank}
+                className="flex items-start gap-3 rounded-xl border border-line bg-white p-3 shadow-sm"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy text-[13px] font-bold text-white">
+                  {c.rank}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14px] font-bold">
+                    {c.channel}
+                  </span>
+                  <span className="block text-[14px] leading-relaxed text-ink/70">
+                    {c.tip}
+                  </span>
+                </span>
+                <CopyButton text={c.tip} label={`${c.channel} 처방`} />
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// 2) 유입·신뢰·전환 병목
 export function BottleneckSection({
   report,
   className,
@@ -96,7 +228,7 @@ export function BottleneckSection({
   return (
     <section aria-label="유입·신뢰·전환 병목 진단" className={className}>
       <Title
-        no={1}
+        no={2}
         title="유입·신뢰·전환 병목 진단"
         right={
           <span className="text-[15px] font-semibold">
@@ -205,7 +337,7 @@ export function StatementsSection({
   const banned = data.report.banned;
   return (
     <section aria-label="브랜드 한 문장 3안" className={className}>
-      <Title no={2} title="브랜드 한 문장 3안" example={example} />
+      <Title no={3} title="브랜드 한 문장 3안" example={example} />
       <div className="mt-3 flex flex-wrap gap-2">
         <span className="rounded-full bg-navy px-3 py-1 text-[12px] font-semibold text-white">
           루브릭 {rubricTotal} / 20점
@@ -300,7 +432,7 @@ export function ProfileSection({
   ];
   return (
     <section aria-label="프로필 소개글" className={className}>
-      <Title no={3} title="프로필 소개글" example={example} />
+      <Title no={4} title="프로필 소개글" example={example} />
       <div className="mt-4 flex flex-col gap-4">
         {items.map((it) => (
           <div key={it.key}>
@@ -340,7 +472,7 @@ export function WeeklySection({
 
   return (
     <section aria-label="이번 주 글감" className={className}>
-      <Title no={4} title="이번 주 글감 · 채널별 완성 원고" example={example} />
+      <Title no={1} title="이번 주 글감 · 채널별 완성 원고" example={example} />
 
       <ol className="mt-4 grid gap-3 md:grid-cols-3">
         {topics.map((t, i) => (

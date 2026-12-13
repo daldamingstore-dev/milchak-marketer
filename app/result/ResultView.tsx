@@ -7,13 +7,12 @@ import { authHeader } from "@/lib/supabase/client";
 import { announceRemaining } from "@/lib/usageEvents";
 import { hasAnyAnswer, normalizeBrand } from "@/lib/questions";
 import type { Brand, StatementResponse } from "@/types";
-import BrandCardMaker from "./BrandCardMaker";
 import {
   AeoSection,
   BottleneckSection,
   ProfileSection,
   StatementsSection,
-  WeeklySection,
+  MatrixSection,
 } from "./ResultSections";
 
 // /result: 인터뷰 답(+실제 숫자·붙여 넣은 글)으로 /api/statement 를 한 번 불러 6가지 결과를 보여 줍니다.
@@ -110,6 +109,14 @@ function requestDiagnosis(body: string): Promise<State> {
           JSON.stringify({ key: body, data: json }),
         );
       }
+      try {
+        localStorage.setItem(
+          STORAGE_KEYS.lastResult,
+          JSON.stringify({ key: body, data: json }),
+        );
+      } catch {
+        // 저장 공간이 없어도 화면은 그대로
+      }
       return { status: "ready", data: json };
     } catch {
       return { status: "error" };
@@ -201,10 +208,6 @@ export default function ResultView() {
   const noMetrics =
     report.bottleneck.metrics.uploadsWeek === null &&
     report.bottleneck.metrics.views30 === null;
-  const recommended =
-    data.statements.find((s) => s.type === data.recommended)?.text ??
-    data.statements[0]?.text ??
-    "";
 
   return (
     <div className="flex flex-col gap-5">
@@ -235,6 +238,11 @@ export default function ResultView() {
       )}
 
       <div className="grid items-start gap-5 md:grid-cols-2">
+        <MatrixSection
+          matrix={report.matrix}
+          example={!!report.examples.matrix}
+          className={`${card} md:col-span-2`}
+        />
         <BottleneckSection
           report={report}
           className={`${card} md:col-span-2`}
@@ -249,24 +257,32 @@ export default function ResultView() {
           example={report.examples.profile}
           className={card}
         />
-        <WeeklySection
-          topics={report.weekly}
-          example={report.examples.weekly}
-          className={`${card} md:col-span-2`}
-        />
         <AeoSection
           aeo={report.aeo}
           brief={report.brief}
           example={report.examples.aeo}
           className={`${card} md:col-span-2`}
         />
-        <BrandCardMaker
-          brandName={draft?.name || "우리 가게"}
-          place={[draft?.area, draft?.industry].filter(Boolean).join(" · ")}
-          statement={recommended}
-          topics={report.weekly.map((t) => t.title)}
-          className={`${card} md:col-span-2`}
-        />
+        <Link
+          href="/studio"
+          className={`${card} group flex flex-wrap items-center gap-4 md:col-span-2 hover:border-navy`}
+        >
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-mint-soft text-[20px]">
+            ✍️
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-bold">
+              이번 주 글감 {report.weekly.length}개와 브랜드 카드는 콘텐츠
+              스튜디오에
+            </span>
+            <span className="block text-[14px] text-ink/60">
+              인스타·블로그·스레드 완성 원고, 키워드, 1080×1080 카드 PNG 저장
+            </span>
+          </span>
+          <span className="rounded-xl bg-navy px-4 py-2.5 text-[14px] font-semibold text-white group-hover:bg-slate-800">
+            스튜디오 열기 →
+          </span>
+        </Link>
       </div>
 
       <p className="text-[13px] text-ink/50">

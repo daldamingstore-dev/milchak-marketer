@@ -1,6 +1,7 @@
 import { BANNED_WORDS } from "@/lib/ai/schema";
 import { AREA_LABELS } from "@/lib/bottleneck";
-import type { BottleneckReport, StatementBrand } from "@/types";
+import { matrixText } from "@/lib/matrix";
+import type { BottleneckReport, ChannelMatrix, StatementBrand } from "@/types";
 
 // 내 AI 비서(피클·챗GPT·클로드·뮤즈 등)에 그대로 붙여 넣는 '우리 가게 맞춤 지시서'.
 // 진단 결과(병목 처방·말투 규칙·한 문장)와 인터뷰 답으로 조립합니다. 빈 칸 없이 항상 한 통이 나옵니다.
@@ -10,8 +11,10 @@ export function buildBrief(input: {
   statement: string;
   bottleneck: BottleneckReport;
   toneRules: string[];
+  /** AI가 판정한 채널 매트릭스(예시면 넣지 않음) */
+  matrix?: ChannelMatrix | null;
 }): string {
-  const { brand, statement, bottleneck, toneRules } = input;
+  const { brand, statement, bottleneck, toneRules, matrix } = input;
   const top = bottleneck.areas[bottleneck.top];
   const facts: [string, string][] = [
     ["손님·상품", brand.q1],
@@ -37,6 +40,15 @@ export function buildBrief(input: {
     `- 처방: ${bottleneck.prescription}`,
     "- 모든 글이 이 처방을 돕도록 써 줘.",
     "",
+    ...(matrix
+      ? [
+          "## 채널 우선순위 (이 순서로 힘을 나눠)",
+          ...matrixText(matrix)
+            .split("\n")
+            .map((l) => "- " + l),
+          "",
+        ]
+      : []),
     "## 말투",
     `- ${brand.tone?.trim() || "담백하고 따뜻하게"}`,
     ...toneRules.map((r) => `- ${r}`),

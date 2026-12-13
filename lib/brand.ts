@@ -25,4 +25,8 @@ export const STORAGE_KEYS = {
   interviewStep: "milchak:interview-step-v2",
   /** 마지막 3안 결과(같은 답변이면 다시 호출하지 않기 위해) */
   statementResult: "milchak:statement-result",
+  /** 마지막으로 화면에 보여 준 진단(예시 칸 포함). /studio·/history 가 읽음 */
+  lastResult: "milchak:last-result",
+  /** 매일 성장 기록(날짜별) */
+  tracker: "milchak:tracker-v1",
 } as const;

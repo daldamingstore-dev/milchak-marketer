@@ -47,6 +47,7 @@ export async function saveDiagnosis(input: {
         recommended,
         inputs: input.inputs ?? null,
         bottleneck: report?.bottleneck ?? null,
+        matrix: report?.matrix ?? null,
         banned: report?.banned ?? null,
         profile: report?.profile ?? null,
         weekly: report?.weekly ?? null,

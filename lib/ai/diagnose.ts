@@ -6,6 +6,7 @@ import {
   findBannedWords,
   scoreBottleneck,
 } from "@/lib/bottleneck";
+import { buildMatrix } from "@/lib/matrix";
 import type {
   AeoCheckItem,
   DiagnosisReport,
@@ -71,6 +72,15 @@ export async function runDiagnosis(
   const weekly: WeeklyTopic[] =
     wk.value ?? (reportMock.weekly as WeeklyTopic[]);
   const toneRules = rp.value?.toneRules ?? reportMock.toneRules;
+  const mm = reportMock.matrix;
+  const matrix =
+    rp.value?.matrix ??
+    buildMatrix(
+      mm.scope === "national" ? "national" : "local",
+      mm.style === "mood" ? "mood" : "proof",
+      mm.reason,
+      mm.tips,
+    );
 
   const recommended =
     base.statements.find((s) => s.type === base.recommended)?.text ??
@@ -81,6 +91,7 @@ export async function runDiagnosis(
     statement: statementsFailed ? "" : recommended,
     bottleneck,
     toneRules,
+    matrix: rp.value ? matrix : null,
   });
 
   // 금지어 검수: 화면에 나가는 AI 결과 전체
@@ -95,12 +106,15 @@ export async function runDiagnosis(
         ...Object.values(t.posts).flatMap((p) => [p.title ?? "", p.text]),
       ]),
       ...aeo.map((a) => a.tip ?? ""),
+      matrix.reason,
+      ...matrix.channels.map((c) => c.tip),
       bottleneck.prescription,
     ].join("\n"),
   );
 
   const report: DiagnosisReport = {
     bottleneck,
+    matrix,
     banned: { count: banned.length, found: banned },
     profile,
     weekly,
@@ -111,6 +125,7 @@ export async function runDiagnosis(
       profile: !rp.value,
       weekly: !wk.value,
       aeo: !rp.value,
+      matrix: !rp.value,
     },
   };
 

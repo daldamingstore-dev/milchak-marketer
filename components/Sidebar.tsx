@@ -14,21 +14,72 @@ import { useIsAdmin } from "@/lib/useIsAdmin";
 type NavItem = { href: string; label: string; icon: React.ReactNode };
 
 const icon = (d: string) => (
-  <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor"
-    strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+  <svg
+    viewBox="0 0 24 24"
+    className="h-[18px] w-[18px] shrink-0"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+  >
     <path d={d} />
   </svg>
 );
 
 const NAV: NavItem[] = [
-  { href: "/history", label: "대시보드", icon: icon("M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z") },
-  { href: "/interview", label: "새 진단", icon: icon("M12 5v14M5 12h14") },
-  { href: "/result", label: "진단 결과", icon: icon("M9 12l2 2 4-4M5 4h14v16H5z") },
-  { href: "/chat", label: "브랜드 코치", icon: icon("M4 5h16v11H8l-4 4z") },
+  {
+    href: "/history",
+    label: "내 사업 전체 현황",
+    icon: icon("M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"),
+  },
+  {
+    href: "/result",
+    label: "진단 리포트",
+    icon: icon("M9 12l2 2 4-4M5 4h14v16H5z"),
+  },
+  {
+    href: "/studio",
+    label: "콘텐츠 스튜디오",
+    icon: icon("M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"),
+  },
+  {
+    href: "/tracker",
+    label: "매일 성장 기록",
+    icon: icon("M4 19h16M7 16v-4M12 16V8M17 16v-7"),
+  },
+  { href: "/chat", label: "밀착 코치 챗봇", icon: icon("M4 5h16v11H8l-4 4z") },
 ];
 
+/** 구분선 아래 [+ 새 진단하기] */
+function NewDiagnosisButton({
+  onNavigate,
+  active,
+}: {
+  onNavigate?: () => void;
+  active: boolean;
+}) {
+  return (
+    <Link
+      href="/interview"
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-mint px-3 text-[14px] font-semibold text-white shadow-sm hover:bg-mint-strong"
+    >
+      {icon("M12 5v14M5 12h14")}새 진단하기
+    </Link>
+  );
+}
+
 /** ADMIN_EMAILS 계정에만 보이는 [운영자 모드] 버튼 */
-export function AdminModeButton({ onNavigate, className = "" }: { onNavigate?: () => void; className?: string }) {
+export function AdminModeButton({
+  onNavigate,
+  className = "",
+}: {
+  onNavigate?: () => void;
+  className?: string;
+}) {
   return (
     <Link
       href="/admin"
@@ -50,17 +101,28 @@ function Logo() {
       </span>
       <span className="flex flex-col leading-tight">
         <span className="text-[16px] font-bold">{BRAND.name}</span>
-        <span className="text-[12px] text-ink/50">데이터 기반 1인 마케팅 파트너</span>
+        <span className="text-[12px] text-ink/50">
+          매출로 이어지는 마케팅 지도
+        </span>
       </span>
     </Link>
   );
 }
 
-function NavList({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string; onNavigate?: () => void }) {
+function NavList({
+  items,
+  pathname,
+  onNavigate,
+}: {
+  items: NavItem[];
+  pathname: string;
+  onNavigate?: () => void;
+}) {
   return (
     <ul className="flex flex-col gap-1">
       {items.map((it) => {
-        const active = pathname === it.href || pathname.startsWith(`${it.href}/`);
+        const active =
+          pathname === it.href || pathname.startsWith(`${it.href}/`);
         return (
           <li key={it.href}>
             <Link
@@ -68,7 +130,9 @@ function NavList({ items, pathname, onNavigate }: { items: NavItem[]; pathname: 
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={`flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] ${
-                active ? "bg-navy font-semibold text-white" : "text-ink/70 hover:bg-bg hover:text-ink"
+                active
+                  ? "bg-navy font-semibold text-white"
+                  : "text-ink/70 hover:bg-bg hover:text-ink"
               }`}
             >
               {it.icon}
@@ -98,7 +162,10 @@ export default function Sidebar() {
         </div>
         <nav aria-label="주 메뉴" className="mt-8 flex-1 overflow-y-auto">
           <NavList items={items} pathname={pathname} />
-          {admin && <AdminModeButton className="mt-4 w-full" />}
+          <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
+            <NewDiagnosisButton active={pathname === "/interview"} />
+            {admin && <AdminModeButton className="w-full" />}
+          </div>
         </nav>
         <div className="border-t border-line pt-4">
           <AuthStatus auth={auth} />
@@ -116,15 +183,28 @@ export default function Sidebar() {
             aria-controls="mobile-menu"
             className="flex h-11 items-center gap-2 rounded-xl border border-line px-3 text-[15px] font-semibold"
           >
-            {open ? icon("M6 6l12 12M18 6L6 18") : icon("M4 7h16M4 12h16M4 17h16")}
+            {open
+              ? icon("M6 6l12 12M18 6L6 18")
+              : icon("M4 7h16M4 12h16M4 17h16")}
             메뉴
           </button>
         </div>
         {open && (
-          <div id="mobile-menu" className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-line px-4 pt-3 pb-5">
+          <div
+            id="mobile-menu"
+            className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-line px-4 pt-3 pb-5"
+          >
             <nav aria-label="주 메뉴">
               <NavList items={items} pathname={pathname} onNavigate={close} />
-              {admin && <AdminModeButton onNavigate={close} className="mt-3 w-full" />}
+              <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
+                <NewDiagnosisButton
+                  onNavigate={close}
+                  active={pathname === "/interview"}
+                />
+                {admin && (
+                  <AdminModeButton onNavigate={close} className="w-full" />
+                )}
+              </div>
             </nav>
             <div className="mt-4 border-t border-line pt-4">
               <AuthStatus auth={auth} />

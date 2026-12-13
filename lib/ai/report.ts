@@ -1,4 +1,10 @@
-import type { AeoCheckItem, ProfileCopy, StatementBrand } from "@/types";
+import type {
+  AeoCheckItem,
+  ChannelMatrix,
+  ProfileCopy,
+  StatementBrand,
+} from "@/types";
+import { buildMatrix, quadrantTable } from "@/lib/matrix";
 import type { AiChecks, Prescriptions } from "@/lib/bottleneck";
 import { findBannedWords, toCount } from "@/lib/bottleneck";
 import { brandFactLines, FACT_RULES } from "./brandFacts";
@@ -41,13 +47,20 @@ ${AEO_LABELS.slice(0, 4)
   .join("\n")}
    그리고 5번째 '${AEO_LABELS[4]}'의 tip 1줄도 써 주세요(판정은 하지 않아도 됩니다).
 5) tone_rules: 이 가게 글의 말투 규칙 3개(각 30자 이내).
+6) matrix: 밀착 채널 매트릭스 판정.
+   - scope: 손님이 주로 가게 근처(걸어서·차로 가까운 동네)에서 오면 "local", 지역과 상관없이 전국(온라인·택배·원거리 방문)에서 오면 "national".
+   - style: 손님이 후기·전문성·결과를 확인하고 고르면 "proof", 사진·분위기·취향을 보고 고르면 "mood".
+   - reason: 업종·상권·인터뷰 답에서 판단한 근거 1줄(60자 이내).
+   - tips: 판정한 사분면의 1·2·3순위 채널(아래 표) 각각을 이번 달에 어떻게 관리할지 처방 1줄씩(각 60자 이내, 가게 사실 기반).
+${quadrantTable()}
 
 [출력] 설명 없이 JSON만. 코드블록 표시 금지.
 {"checks":{"target":{"pass":false,"reason":""},"problem":{"pass":false,"reason":""},"voice":{"pass":false,"reason":""}},
  "prescriptions":{"inflow":"","trust":"","conversion":""},
  "profile":{"instagram":"","naver_place":""},
  "aeo":[{"done":false,"tip":""},{"done":false,"tip":""},{"done":false,"tip":""},{"done":false,"tip":""},{"tip":""}],
- "tone_rules":["","",""]}`;
+ "tone_rules":["","",""],
+ "matrix":{"scope":"local","style":"proof","reason":"","tips":["","",""]}}`;
 
 // 응답 구조를 고정해 깨진 JSON 을 막습니다.
 const STR = { type: "string" };
@@ -85,8 +98,25 @@ const REPORT_SCHEMA = {
       },
     },
     tone_rules: { type: "array", items: STR, minItems: 3, maxItems: 3 },
+    matrix: {
+      type: "object",
+      properties: {
+        scope: { type: "string", enum: ["local", "national"] },
+        style: { type: "string", enum: ["proof", "mood"] },
+        reason: STR,
+        tips: { type: "array", items: STR, minItems: 3, maxItems: 3 },
+      },
+      required: ["scope", "style", "reason", "tips"],
+    },
   },
-  required: ["checks", "prescriptions", "profile", "aeo", "tone_rules"],
+  required: [
+    "checks",
+    "prescriptions",
+    "profile",
+    "aeo",
+    "tone_rules",
+    "matrix",
+  ],
 };
 
 export interface ReportAi {
@@ -95,6 +125,7 @@ export interface ReportAi {
   profile: ProfileCopy;
   aeo: AeoCheckItem[];
   toneRules: string[];
+  matrix: ChannelMatrix;
 }
 
 export interface ReportRun {
@@ -201,6 +232,23 @@ function check(raw: string, brand: StatementBrand): Checked {
     .slice(0, 3);
   if (toneRules.length === 0) return { ok: false, reason: "말투 규칙이 없음" };
 
+  const mx = (d.matrix ?? {}) as Record<string, unknown>;
+  if (
+    (mx.scope !== "local" && mx.scope !== "national") ||
+    (mx.style !== "proof" && mx.style !== "mood")
+  ) {
+    return { ok: false, reason: "채널 매트릭스 판정이 없음" };
+  }
+  const tips = (Array.isArray(mx.tips) ? mx.tips : []).map(str).filter(Boolean);
+  if (!str(mx.reason) || tips.length < 3)
+    return { ok: false, reason: "채널 매트릭스 근거·처방이 비었음" };
+  const matrix = buildMatrix(
+    mx.scope,
+    mx.style,
+    str(mx.reason),
+    tips.slice(0, 3),
+  );
+
   const banned = findBannedWords(
     [
       ...Object.values(prescriptions),
@@ -208,6 +256,8 @@ function check(raw: string, brand: StatementBrand): Checked {
       profile.naverPlace,
       ...aeo.map((x) => x.tip ?? ""),
       ...toneRules,
+      matrix.reason,
+      ...tips,
     ].join("\n"),
   );
   if (banned.length)
@@ -215,7 +265,7 @@ function check(raw: string, brand: StatementBrand): Checked {
 
   return {
     ok: true,
-    value: { checks, prescriptions, profile, aeo, toneRules },
+    value: { checks, prescriptions, profile, aeo, toneRules, matrix },
   };
 }
 

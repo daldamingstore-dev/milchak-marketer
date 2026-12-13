@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import FeedbackBox from "@/components/FeedbackBox";
 import { AdminModeButton } from "@/components/Sidebar";
 import { STORAGE_KEYS } from "@/lib/brand";
@@ -13,6 +12,7 @@ import type {
   StatementResponse,
 } from "@/types";
 import { readRubric, type Rubric } from "@/lib/diagnosis";
+import GrowthPanel from "./GrowthPanel";
 import RubricBars from "./RubricBars";
 import ScoreDonut from "./ScoreDonut";
 import WeekCalendar from "./WeekCalendar";
@@ -175,22 +175,6 @@ const MODEL_BOXES: {
   { label: "전환 목표", from: "Q6 이번 달 목표", pick: (a) => a.q6 },
 ];
 
-/** /result 에서 이 기기에 저장해 둔 마지막 추천 문장(서버가 준 text 그대로) */
-function readSavedStatement(): string {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.statementResult);
-    if (!raw) return "";
-    const data = (JSON.parse(raw) as { data?: StatementResponse }).data;
-    if (!data || !Array.isArray(data.statements)) return "";
-    const pick =
-      data.statements.find((s) => s.type === data.recommended) ??
-      data.statements[0];
-    return typeof pick?.text === "string" ? pick.text : "";
-  } catch {
-    return "";
-  }
-}
-
 function formatDate(at: string): string {
   const d = new Date(at);
   if (!at || Number.isNaN(d.getTime())) return "";
@@ -210,42 +194,6 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 const card = "rounded-2xl border border-line bg-white shadow-sm";
-const navyButton =
-  "inline-flex h-11 items-center justify-center rounded-xl bg-navy px-4 text-[15px] font-semibold text-white hover:bg-slate-800 active:opacity-80";
-
-function PrescriptionCard({
-  step,
-  title,
-  body,
-  quote,
-  href,
-  cta,
-}: {
-  step: string;
-  title: string;
-  body: string;
-  quote?: string;
-  href: string;
-  cta: string;
-}) {
-  return (
-    <li className={`${card} flex flex-col gap-3 p-5`}>
-      <span className="w-fit rounded-full bg-mint-soft px-2.5 py-0.5 text-[12px] font-semibold text-mint-strong">
-        처방 {step}
-      </span>
-      <h3 className="text-[18px] leading-snug font-bold">{title}</h3>
-      {quote ? (
-        <p className="rounded-xl bg-bg px-3 py-2 text-[15px] leading-relaxed font-semibold">
-          “{quote}”
-        </p>
-      ) : null}
-      <p className="text-[14px] leading-relaxed text-ink/60">{body}</p>
-      <Link href={href} className={`${navyButton} mt-auto`}>
-        {cta}
-      </Link>
-    </li>
-  );
-}
 
 export default function Dashboard() {
   const [state, setState] = useState<State>({ status: "loading" });
@@ -253,7 +201,6 @@ export default function Dashboard() {
     brand: null,
     recent: null,
   });
-  const [statement, setStatement] = useState("");
   const [insights, setInsights] = useState<Insights>({
     rubric: null,
     answers: null,
@@ -286,7 +233,6 @@ export default function Dashboard() {
     });
     Promise.resolve().then(() => {
       if (!alive) return;
-      setStatement(readSavedStatement());
       setSavedRubric(readSavedRubric());
     });
     return () => {
@@ -360,40 +306,8 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {/* 오늘의 핵심 처방 3가지 */}
-      <section aria-labelledby="today">
-        <h2 id="today" className="text-[18px] font-bold">
-          오늘의 핵심 처방 3가지
-        </h2>
-        <ul className="mt-4 grid gap-4 md:grid-cols-3">
-          <PrescriptionCard
-            step="1"
-            title="브랜드 한 문장 처방"
-            quote={statement || undefined}
-            body={
-              statement
-                ? "손님에게 우리 가게를 소개할 때 이 한 문장부터 써 보세요."
-                : "인터뷰 답으로 우리 가게를 알릴 한 문장 3안을 받아 보세요."
-            }
-            href="/result"
-            cta="결과 자세히 보기"
-          />
-          <PrescriptionCard
-            step="2"
-            title="AI 브랜드 코치 상담"
-            body="내 가게 기록 안에서만 답하는 코치에게 이번 주 글감이나 말투를 물어보세요."
-            href="/chat"
-            cta="코치에게 묻기"
-          />
-          <PrescriptionCard
-            step="3"
-            title="새 브랜드 진단"
-            body="가게 사정이 바뀌었다면 6가지 질문에 다시 답하고 새 처방을 받아 보세요."
-            href="/interview"
-            cta="새 진단 시작"
-          />
-        </ul>
-      </section>
+      {/* 성장 점수 · 최근 7일 기록 · 오늘의 실행 미션 3가지 */}
+      <GrowthPanel />
 
       {/* 비즈니스 모델 한눈에 보기 */}
       <section aria-labelledby="model" className={`${card} p-5`}>
@@ -438,7 +352,7 @@ export default function Dashboard() {
       <section className="grid gap-4 md:grid-cols-2">
         <div className={`${card} flex flex-col p-5`}>
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-[17px] font-bold">브랜드 진단 점수</h2>
+            <h2 className="text-[17px] font-bold">브랜드 한 문장 점수</h2>
             <span className="text-[12px] text-ink/45">{rubricFrom}</span>
           </div>
           <div className="mt-4 grid items-center gap-6 sm:grid-cols-[auto_1fr]">

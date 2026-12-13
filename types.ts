@@ -210,8 +210,29 @@ export interface WeeklyTopic {
   posts: Record<PostChannel, ChannelPost>;
 }
 
+/** 밀착 채널 매트릭스: 상권 × 고객이 고르는 기준 */
+export type MatrixScope = "local" | "national";
+export type MatrixStyle = "proof" | "mood";
+export interface ChannelPlanItem {
+  rank: number;
+  channel: string;
+  /** 이 채널 관리 처방 1줄 */
+  tip: string;
+}
+export interface ChannelMatrix {
+  scope: MatrixScope;
+  style: MatrixStyle;
+  /** 예: "동네 + 실력검증형" */
+  label: string;
+  /** 판단 근거 1줄 */
+  reason: string;
+  channels: ChannelPlanItem[];
+}
+
 export interface DiagnosisReport {
   bottleneck: BottleneckReport;
+  /** 예전 결과에는 없을 수 있습니다 */
+  matrix?: ChannelMatrix;
   /** 결과 전체(문장·소개글·글감·AEO 팁)에서 찾은 금지어 */
   banned: { count: number; found: string[] };
   profile: ProfileCopy;
@@ -225,5 +246,20 @@ export interface DiagnosisReport {
     profile: boolean;
     weekly: boolean;
     aeo: boolean;
+    matrix?: boolean;
   };
+}
+
+/** GET /api/diagnosis/latest → { ok, diagnosis: LatestDiagnosis | null } (DB에 저장된 가장 최근 진단) */
+export interface LatestDiagnosis {
+  at: string;
+  statements: Statement[];
+  recommended: StatementType;
+  rubric: StatementResponse["rubric"] | null;
+  bottleneck: BottleneckReport | null;
+  matrix: ChannelMatrix | null;
+  profile: ProfileCopy | null;
+  weekly: WeeklyTopic[];
+  aeo: AeoCheckItem[];
+  brief: string;
 }
