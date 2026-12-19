@@ -80,7 +80,17 @@ const PHOTO_SCHEMA = {
   ],
 };
 
-function userPrompt(input: PhotoCopyInput, hasImage: boolean, retryShort: boolean): string {
+function userPrompt(
+  input: PhotoCopyInput,
+  hasImage: boolean,
+  retry: "" | "length" | "shape",
+): string {
+  const retryNote =
+    retry === "length"
+      ? `이전 초안의 블로그 본문이 너무 짧았습니다. 이번에는 blog 본문을 반드시 ${BLOG_TARGET}로, 소제목 4~5개와 [사진 1]~[사진 3] 표시를 넣어 충분히 길게 다시 써 주세요.`
+      : retry === "shape"
+        ? `이전 응답이 규격에 맞지 않았습니다. 금지어(최고·1위·완벽·무조건·100%·압도적)를 절대 쓰지 말고, instagram·blog_title·blog·place·daangn·card_*·image_prompt 모든 칸을 빠짐없이 채워 JSON만 다시 답해 주세요. blog는 ${BLOG_TARGET} 분량으로 씁니다.`
+        : "위 재료로 4채널 원고와 카드뉴스 문구를 만들어 주세요.";
   return [
     hasImage
       ? "[사진] 함께 보낸 사진 1장을 보고 사진 속 내용을 원고에 반영해 주세요."
@@ -90,9 +100,7 @@ function userPrompt(input: PhotoCopyInput, hasImage: boolean, retryShort: boolea
     `[예약·문의 방법] ${input.contact || "입력 없음(없으면 'DM·프로필 링크' 같은 일반 안내만)"}`,
     `[사장님 메모] ${input.memo || "입력 없음(사진에서 읽은 내용으로)"}`,
     "",
-    retryShort
-      ? `이전 초안의 블로그 본문이 너무 짧았습니다. 이번에는 blog 본문을 반드시 ${BLOG_TARGET}로, 소제목 4~5개와 [사진 1]~[사진 3] 표시를 넣어 충분히 길게 다시 써 주세요.`
-      : "위 재료로 4채널 원고와 카드뉴스 문구를 만들어 주세요.",
+    retryNote,
   ].join("\n");
 }
 
@@ -136,10 +144,11 @@ export async function generatePhotoCopy(
   };
 
   try {
+    let retry: "" | "length" | "shape" = "";
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const res = await callLlm({
         system: SYSTEM,
-        user: userPrompt(input, !!image, attempt > 0),
+        user: userPrompt(input, !!image, retry),
         signal: AbortSignal.timeout(TIMEOUT_MS),
         jsonSchema: PHOTO_SCHEMA,
         images: image ? [image] : undefined,
@@ -147,14 +156,35 @@ export async function generatePhotoCopy(
       provider = res.provider;
       run.model = res.model;
       addUsage(res.usage);
-      const checked = readPhotoCopy(extractJson(res.text), fallbackCards);
+      let raw: unknown = null;
+      try {
+        raw = extractJson(res.text);
+      } catch {
+        raw = null;
+      }
+      const checked = raw ? readPhotoCopy(raw, fallbackCards) : null;
       if (!checked) {
-        run.reason = "모양 검사 실패 → 기본 틀";
+        if (attempt === 0) {
+          // 모양·금지어 문제면 한 번 더 요청합니다.
+          retry = "shape";
+          continue;
+        }
+        // 마지막 시도: 금지어만 문제라면 안전한 말로 바꿔서 살립니다.
+        const salvaged = raw
+          ? readPhotoCopy(raw, fallbackCards, { sanitize: true })
+          : null;
+        if (salvaged) {
+          parsed = salvaged;
+          run.reason = "금지어 다듬어 사용";
+        } else {
+          run.reason = "모양 검사 실패 → 기본 틀";
+        }
         break;
       }
       parsed = checked;
       if (charLen(checked.copy.blog) >= BLOG_MIN_CHARS) break;
       // 블로그가 1,200자에 못 미치면 한 번만 다시 요청합니다.
+      retry = "length";
       if (attempt === 1) run.reason = "블로그 분량 부족";
     }
     if (parsed) {

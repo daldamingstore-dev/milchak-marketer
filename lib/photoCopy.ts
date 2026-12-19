@@ -1,4 +1,5 @@
 import { findBannedWords } from "@/lib/bottleneck";
+import { BANNED_WORDS } from "@/lib/ai/schema";
 import { josa } from "@/lib/channelKit";
 import type {
   PhotoCardCopy,
@@ -175,9 +176,33 @@ export interface ParsedPhotoCopy {
 }
 
 /** AI 응답 검사. 비어 있거나 과장 금지어가 있으면 null */
+/** 금지어를 고객에게 안 보이는 안전한 말로 바꿉니다(마지막 재시도 뒤에만 사용). */
+const BANNED_REPLACE: Record<string, string> = {
+  최고: "으뜸",
+  "1위": "앞서는",
+  완벽: "꼼꼼한",
+  무조건: "꼭",
+  "100%": "",
+  압도적: "뛰어난",
+};
+
+export function stripBannedWords(text: string): string {
+  let out = text;
+  for (const w of BANNED_WORDS) {
+    if (!out.includes(w)) continue;
+    out = out.split(w).join(BANNED_REPLACE[w] ?? "");
+  }
+  return out
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/ ([,.!?])/g, "$1")
+    .replace(/^[ \t]+/gm, "")
+    .trim();
+}
+
 export function readPhotoCopy(
   raw: unknown,
   fallbackCards: PhotoCardCopy,
+  opts?: { sanitize?: boolean },
 ): ParsedPhotoCopy | null {
   const o = (raw ?? {}) as Record<string, unknown>;
   const instagram = str(o.instagram);
@@ -214,7 +239,47 @@ export function readPhotoCopy(
 
   const imagePrompt = str(o.image_prompt ?? o.imagePrompt).slice(0, 160);
   const all = [instagram, blogTitle, blog, place, daangn, ...hashtags, ...points].join("\n");
-  if (findBannedWords(all).length > 0) return null;
+  if (findBannedWords(all).length > 0) {
+    // 금지어가 남아 있으면: 재시도용이면 null, 마지막 다듬기(sanitize)면 안전한 말로 바꿉니다.
+    if (!opts?.sanitize) return null;
+    const clean = stripBannedWords;
+    const cleanCopy: PhotoChannelCopy = {
+      instagram: clean(instagram),
+      hashtags: hashtags.map(clean).filter(Boolean),
+      blogTitle: clean(blogTitle),
+      blog: clean(blog),
+      place: clean(place),
+      daangn: clean(daangn),
+    };
+    const cleanCards: PhotoCardCopy = {
+      label: clean(cards.label),
+      title: clean(cards.title),
+      summary: clean(cards.summary),
+      points: cards.points.map(clean),
+      cta: clean(cards.cta),
+      account: cards.account,
+    };
+    const cleanPrompt = clean(imagePrompt);
+    const still =
+      findBannedWords(
+        [
+          ...Object.values(cleanCopy).flat(),
+          ...cleanCards.points,
+          cleanCards.label,
+          cleanCards.title,
+          cleanCards.summary,
+          cleanCards.cta,
+          cleanPrompt,
+        ].join("\n"),
+      ).length > 0;
+    if (still) return null;
+    return {
+      copy: cleanCopy,
+      cards: cleanCards,
+      imagePrompt: cleanPrompt,
+      blogShort: charLen(cleanCopy.blog) < BLOG_MIN_CHARS,
+    };
+  }
 
   return {
     copy: { instagram, hashtags, blogTitle, blog, place, daangn },
