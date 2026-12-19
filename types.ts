@@ -331,6 +331,46 @@ export interface CheckupRecord {
   areas: Record<CheckupArea, number>;
   type: BottleneckType;
   lowest: CheckupQuestionId;
+  /** 4방향 고객 나침반 위치를 찾는 기본 응답(업종·유입 방식·강점) — 예전 기록에는 없을 수 있음 */
+  profile?: CheckupProfileAnswers | null;
+}
+
+export interface CheckupProfileAnswers {
+  /** 업종 (예: 외식업·카페) */
+  industry: string;
+  /** 유입 방식 key (visit · reserve · online · expand) */
+  inflowType: string;
+  /** 강점 표시 방식 key (proof · mood · unsure) */
+  strengthType: string;
+}
+
+// ── 4방향 고객 나침반 (밀착 채널 매트릭스) ─────────────────────────
+export type CompassScope = "local" | "national";
+export type CompassStyle = "proof" | "mood";
+
+export interface CompassPoint {
+  scope: CompassScope;
+  style: CompassStyle;
+  /** 방위 각도: 315 동네×실력 · 45 온라인×실력 · 225 동네×감성 · 135 온라인×감성 */
+  angle: number;
+  /** 예: 315° 동네×실력 */
+  bearing: string;
+  /** 예: 동네 + 실력검증형 */
+  label: string;
+  /** 예: 동네×실력 */
+  shortLabel: string;
+  summary: string;
+  /** 추천 주력 채널 1·2순위 (쉬운 이름) */
+  channels: [string, string];
+  /** 채널 최적화 도구(4대 채널)에서 먼저 추천할 채널 */
+  kitChannels: [KitChannelKey, KitChannelKey];
+  /** 콘텐츠 스튜디오에서 먼저 보여 줄 채널 */
+  studioChannels: [PostChannel, PostChannel];
+}
+
+export interface SavedCompass extends CompassPoint {
+  source: "checkup" | "matrix";
+  savedAt: string;
 }
 
 export interface CheckupComparison {

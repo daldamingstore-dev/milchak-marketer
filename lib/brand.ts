@@ -47,4 +47,6 @@ export const STORAGE_KEYS = {
   photoLast: "milchak:photo-last-v1",
   /** V2 · 실행 보드(발행 체크·주간 숫자·후기) */
   board: "milchak:board-v1",
+  /** V2 · 4방향 고객 나침반 최근 위치(추천 주력 채널 연결용) */
+  compass: "milchak:compass-v1",
 } as const;

@@ -19,8 +19,13 @@ create table if not exists public.checkups (
   areas            jsonb not null,
   bottleneck_type  text not null check (bottleneck_type in ('inflow', 'leak', 'conversion', 'restart')),
   lowest           text,
+  profile          jsonb,
   created_at       timestamptz not null default now()
 );
+
+-- 이미 표를 만든 경우에도 안전하게: 업종·유입 방식·강점(4방향 고객 나침반 위치) 칸
+-- 모양: {"industry":"외식업·카페","inflowType":"visit","strengthType":"proof"}
+alter table public.checkups add column if not exists profile jsonb;
 
 create index if not exists checkups_user_created_idx
   on public.checkups (user_id, created_at desc);

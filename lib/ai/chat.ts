@@ -183,7 +183,7 @@ function buildUserPrompt(
     .join("\n\n");
   return [
     plan
-      ? `[우리 가게 채널 처방] (최근 진단의 밀착 채널 매트릭스)\n${plan}\n`
+      ? `[우리 가게 채널 처방] (최근 진단의 4방향 고객 나침반 · 밀착 채널 매트릭스)\n${plan}\n`
       : "",
     hits.length
       ? `[근거 글] (질문과 비슷한 글 ${hits.length}건만 뽑은 것입니다)`

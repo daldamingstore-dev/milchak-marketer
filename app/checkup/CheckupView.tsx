@@ -2,8 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import CustomerCompass from "@/components/CustomerCompass";
 import ScoreDonut from "@/app/history/ScoreDonut";
 import { STORAGE_KEYS } from "@/lib/brand";
+import {
+  CHECKUP_INDUSTRIES,
+  CHECKUP_INFLOWS,
+  CHECKUP_STRENGTHS,
+  profileAnswersText,
+  resolveCompassFromAnswers,
+  saveCompass,
+} from "@/lib/compass";
 import {
   BOTTLENECK_TYPES,
   CHECKUP_QUESTIONS,
@@ -207,6 +216,7 @@ function CompareChart({ c }: { c: CheckupComparison }) {
 function RecordDetail({ record }: { record: CheckupRecord }) {
   const info = BOTTLENECK_TYPES[record.type];
   const lowQ = CHECKUP_QUESTION_MAP[record.lowest];
+  const compass = resolveCompassFromAnswers(record.profile, record.scores);
   return (
     <div className="flex flex-col gap-5">
       <section
@@ -241,6 +251,57 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
         <p className="mt-3 rounded-xl bg-white/85 px-4 py-3 text-[15px] leading-relaxed text-ink">
           <b>이번 주 처방</b> · {info.prescription}
         </p>
+      </section>
+
+      {/* 4방향 고객 나침반 (밀착 채널 매트릭스) */}
+      <section className={card}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[18px] font-bold">
+            🧭 4방향 고객 나침반{" "}
+            <span className="text-[13px] font-semibold text-ink/45">
+              (밀착 채널 매트릭스)
+            </span>
+          </h2>
+          <span className="rounded-full bg-navy px-3 py-1 text-[13px] font-bold text-white tabular-nums">
+            {compass.bearing}
+          </span>
+        </div>
+        <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
+          업종·유입 방식·강점 응답으로 찾은 대표님의 현재 위치예요.{" "}
+          <span className="text-ink/45">
+            ({profileAnswersText(record.profile)})
+          </span>
+        </p>
+        <div className="mt-4">
+          <CustomerCompass point={compass} highlightLabel="대표님의 현재 위치" />
+        </div>
+        <div className="mt-4 rounded-xl bg-mint-soft px-4 py-3">
+          <p className="text-[13px] font-semibold text-mint-strong">
+            추천 주력 채널 1순위 · 2순위
+          </p>
+          <p className="mt-1 text-[17px] font-bold">
+            {compass.channels[0]}{" "}
+            <span className="text-ink/40">·</span> {compass.channels[1]}
+          </p>
+          <p className="mt-1 text-[13px] leading-relaxed text-ink/65">
+            {compass.summary}. 이 채널을 먼저 키우면 효과가 빨라요. 지금
+            위치가 저장되어 채널 최적화·콘텐츠 스튜디오에서 먼저 추천돼요.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              href="/channel-kit"
+              className="inline-flex min-h-10 items-center rounded-xl bg-navy px-3.5 py-2 text-[14px] font-semibold text-white shadow-sm hover:bg-slate-800"
+            >
+              채널 최적화에서 1순위 채널로 만들기 →
+            </Link>
+            <Link
+              href="/studio"
+              className="inline-flex min-h-10 items-center rounded-xl border border-line bg-white px-3.5 py-2 text-[14px] font-semibold shadow-sm hover:bg-bg"
+            >
+              콘텐츠 스튜디오에서 원고 보기 →
+            </Link>
+          </div>
+        </div>
       </section>
 
       <section className={`${card} grid items-center gap-5 sm:grid-cols-[auto_1fr]`}>
@@ -347,6 +408,9 @@ export default function CheckupView() {
   });
   const [weeklyInquiries, setWeeklyInquiries] = useState("");
   const [memo, setMemo] = useState("");
+  const [industry, setIndustry] = useState("");
+  const [inflowType, setInflowType] = useState("");
+  const [strengthType, setStrengthType] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
@@ -406,6 +470,11 @@ export default function CheckupView() {
     setScores({ ...DEFAULT_CHECKUP_SCORES });
     setWeeklyInquiries("");
     setMemo("");
+    // 같은 가게이므로 지난 응답의 업종·유입·강점은 그대로 이어받습니다.
+    const prev = records[0]?.profile;
+    setIndustry(prev?.industry ?? industry);
+    setInflowType(prev?.inflowType ?? inflowType);
+    setStrengthType(prev?.strengthType ?? strengthType);
     setTab("form");
     setSaving(false);
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -424,7 +493,10 @@ export default function CheckupView() {
       weeklyInquiries: Number.isFinite(inquiries) ? inquiries : null,
       memo,
       createdAt,
+      profile: { industry, inflowType, strengthType },
     });
+    // 4방향 고객 나침반 위치를 저장 → 채널 최적화·콘텐츠 스튜디오 추천 주력 채널로 연결
+    saveCompass(resolveCompassFromAnswers(rec.profile, rec.scores), "checkup");
     const next = mergeRecords([rec, ...records], []);
     writeLocalCheckups(next);
     setRecords(next);
@@ -461,6 +533,21 @@ export default function CheckupView() {
   const comparison = before && after ? compareCheckups(before, after) : null;
   const selected =
     records.find((r) => r.id === selectedId) ?? records[0] ?? null;
+
+  // 보고 있는 진단 기록의 나침반 위치를 최신 추천으로 저장합니다.
+  const selectedProfileKey = selected
+    ? `${selected.id}|${selected.profile?.inflowType ?? ""}|${selected.profile?.strengthType ?? ""}|${selected.profile?.industry ?? ""}`
+    : "";
+  useEffect(() => {
+    if (!selected) return;
+    saveCompass(resolveCompassFromAnswers(selected.profile, selected.scores), "checkup");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedProfileKey]);
+
+  const previewCompass = resolveCompassFromAnswers(
+    { industry, inflowType, strengthType },
+    scores,
+  );
 
   return (
     <div ref={topRef} className="flex flex-col gap-5">
@@ -579,6 +666,115 @@ export default function CheckupView() {
           </section>
 
           {/* 실시간 합계 */}
+          <section className={card}>
+            <h2 className="text-[17px] font-bold">
+              🧭 4방향 고객 나침반 위치 찾기{" "}
+              <span className="text-[13px] font-semibold text-ink/45">
+                (3칸 · 선택)
+              </span>
+            </h2>
+            <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
+              응답하면 결과 화면의 2×2 나침반에서 대표님의 현재 위치를
+              표시하고, 추천 주력 채널을 채널 최적화·콘텐츠 스튜디오에 먼저
+              띄워 드려요. 고르지 않으면 점수로 자동 추정해요.
+            </p>
+
+            <fieldset className="mt-4">
+              <legend className="text-[14px] font-bold">
+                업종{" "}
+                <span className="font-normal text-ink/50">(선택)</span>
+              </legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {CHECKUP_INDUSTRIES.map((it) => {
+                  const on = industry === it;
+                  return (
+                    <button
+                      key={it}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setIndustry(on ? "" : it)}
+                      className={`min-h-10 rounded-full border px-3 py-1.5 text-[13px] font-semibold ${on ? "border-mint bg-mint-soft text-ink ring-2 ring-mint/30" : "border-line bg-white text-ink/65"}`}
+                    >
+                      {it}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <fieldset className="mt-4">
+              <legend className="text-[14px] font-bold">
+                손님이 주로 어떻게 찾아오나요?{" "}
+                <span className="font-normal text-ink/50">(유입 방식)</span>
+              </legend>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {CHECKUP_INFLOWS.map((it) => {
+                  const on = inflowType === it.key;
+                  return (
+                    <button
+                      key={it.key}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setInflowType(on ? "" : it.key)}
+                      className={`rounded-xl border px-3 py-2 text-left ${on ? "border-mint bg-mint-soft ring-2 ring-mint/30" : "border-line bg-white hover:bg-bg"}`}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-[14px] font-bold">{it.label}</span>
+                        <span className="shrink-0 text-[11px] font-semibold text-ink/45">
+                          {it.scope === "local" ? "동네" : "온라인"}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 block text-[12px] leading-snug text-ink/55">
+                        {it.hint}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <fieldset className="mt-4">
+              <legend className="text-[14px] font-bold">
+                우리 가게 강점은 무엇으로 보여 주나요?{" "}
+                <span className="font-normal text-ink/50">(강점 응답)</span>
+              </legend>
+              <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                {CHECKUP_STRENGTHS.map((it) => {
+                  const on = strengthType === it.key;
+                  return (
+                    <button
+                      key={it.key}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setStrengthType(on ? "" : it.key)}
+                      className={`rounded-xl border px-3 py-2 text-left ${on ? "border-mint bg-mint-soft ring-2 ring-mint/30" : "border-line bg-white hover:bg-bg"}`}
+                    >
+                      <span className="block text-[14px] leading-snug font-bold">
+                        {it.label}
+                      </span>
+                      <span className="mt-0.5 block text-[12px] leading-snug text-ink/55">
+                        {it.hint}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <p className="mt-4 rounded-xl bg-navy px-4 py-3 text-[13px] leading-relaxed text-white">
+              <span className="font-bold text-mint">
+                🧭 지금 응답 기준 예상 위치
+              </span>{" "}
+              <b className="tabular-nums">{previewCompass.bearing}</b>{" "}
+              <span className="text-white/70">
+                ({previewCompass.label}) · 추천 주력 채널{" "}
+              </span>
+              <b>
+                {previewCompass.channels[0]} · {previewCompass.channels[1]}
+              </b>
+            </p>
+          </section>
+
           <div className="sticky top-14 z-10 rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-sm backdrop-blur lg:top-2">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">

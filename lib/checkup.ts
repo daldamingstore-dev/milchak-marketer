@@ -2,6 +2,7 @@ import type {
   BottleneckType,
   CheckupArea,
   CheckupComparison,
+  CheckupProfileAnswers,
   CheckupQuestionId,
   CheckupRecord,
   CheckupScores,
@@ -285,6 +286,21 @@ export function lowestQuestion(scores: CheckupScores): CheckupQuestionId {
   );
 }
 
+/** 업종·유입 방식·강점 3칸을 안전하게 정리합니다(비었으면 null). */
+export function normalizeCheckupProfile(raw: unknown): CheckupProfileAnswers | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 40) : "");
+  const profile = {
+    industry: str(o.industry),
+    inflowType: str(o.inflowType),
+    strengthType: str(o.strengthType),
+  };
+  return profile.industry || profile.inflowType || profile.strengthType
+    ? profile
+    : null;
+}
+
 /** 점수 → 기록 한 건 (id·시각은 호출한 쪽에서 채웁니다) */
 export function buildCheckup(input: {
   timing: CheckupTiming;
@@ -293,6 +309,7 @@ export function buildCheckup(input: {
   memo: string;
   createdAt?: string;
   id?: string;
+  profile?: CheckupProfileAnswers | null;
 }): CheckupRecord {
   const scores = normalizeScores(input.scores);
   const areas = areaScores(scores);
@@ -311,6 +328,7 @@ export function buildCheckup(input: {
     areas,
     type: judgeBottleneck(areas),
     lowest: lowestQuestion(scores),
+    profile: normalizeCheckupProfile(input.profile),
   };
 }
 
@@ -332,6 +350,7 @@ export function readCheckupRecord(v: unknown): CheckupRecord | null {
       typeof o.weeklyInquiries === "number" ? o.weeklyInquiries : null,
     memo: typeof o.memo === "string" ? o.memo : "",
     createdAt: o.createdAt,
+    profile: normalizeCheckupProfile(o.profile),
   });
 }
 

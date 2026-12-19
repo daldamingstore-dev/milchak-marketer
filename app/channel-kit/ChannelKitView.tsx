@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import CopyButton from "@/components/CopyButton";
 import { STORAGE_KEYS } from "@/lib/brand";
 import {
@@ -9,6 +10,7 @@ import {
   buildFallbackKit,
   textLength,
 } from "@/lib/channelKit";
+import { readSavedCompass } from "@/lib/compass";
 import { normalizeBrand } from "@/lib/questions";
 import { authHeader } from "@/lib/supabase/client";
 import { announceRemaining } from "@/lib/usageEvents";
@@ -16,6 +18,7 @@ import type {
   ChannelKitInput,
   ChannelKitResult,
   KitChannelKey,
+  SavedCompass,
 } from "@/types";
 
 // 채널을 고르고 재료 3칸(누구·불편·해결 숫자)을 넣으면,
@@ -86,20 +89,39 @@ export default function ChannelKitView() {
   const [fallback, setFallback] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [compass, setCompass] = useState<SavedCompass | null>(null);
 
   const spec = KIT_CHANNEL_MAP[channel];
   const canRun = who.trim().length > 0 && pain.trim().length > 0 && proof.trim().length > 0;
 
-  // 인터뷰 초안의 가게 이름·지역을 미리 채우고, 지난 결과가 있으면 보여 줍니다.
+  // 4방향 고객 나침반 추천 주력 채널을 먼저 보여 줍니다.
+  const compassRank = (key: KitChannelKey): number => {
+    if (!compass) return -1;
+    const i = compass.kitChannels.indexOf(key);
+    return i >= 0 ? i : -1;
+  };
+  const orderedChannels = compass
+    ? [...KIT_CHANNELS].sort((a, b) => {
+        const ra = compassRank(a.key);
+        const rb = compassRank(b.key);
+        return (ra < 0 ? 99 : ra) - (rb < 0 ? 99 : rb);
+      })
+    : KIT_CHANNELS;
+
+  // 인터뷰 초안의 가게 이름·지역을 미리 채우고, 지난 결과·나침반 추천 채널이 있으면 보여 줍니다.
   useEffect(() => {
     const p = prefill();
     const saved = readSaved();
+    const cm = readSavedCompass();
     let alive = true;
     Promise.resolve().then(() => {
       if (!alive) return;
+      setCompass(cm);
+      const startChannel: KitChannelKey = cm?.kitChannels[0] ?? channel;
+      setChannel(startChannel);
       setBrandName(p.brandName);
       setArea(p.area);
-      const s = saved[channel];
+      const s = saved[startChannel];
       if (s && s.result) {
         setWho(s.input.who);
         setPain(s.input.pain);
@@ -225,12 +247,39 @@ export default function ChannelKitView() {
 
   return (
     <div className="flex flex-col gap-5">
+      {compass && (
+        <section className="rounded-2xl border border-navy bg-navy p-4 text-white shadow-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-mint px-2.5 py-1 text-[11px] font-bold text-navy">
+              🧭 4방향 고객 나침반 추천
+            </span>
+            <span className="text-[12px] font-bold text-white/80 tabular-nums">
+              {compass.bearing}
+            </span>
+          </div>
+          <p className="mt-2 text-[17px] leading-snug font-bold">
+            추천 주력 채널: {compass.channels[0]}{" "}
+            <span className="text-white/40">·</span> {compass.channels[1]}
+          </p>
+          <p className="mt-1 text-[13px] leading-relaxed text-white/70">
+            {compass.summary}. 아래 채널 목록에서 추천 채널을 먼저 보여 드려요.
+          </p>
+          <Link
+            href="/checkup"
+            className="mt-3 inline-flex min-h-9 items-center rounded-xl border border-white/30 px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-white/10"
+          >
+            나침반 위치 다시 보기 →
+          </Link>
+        </section>
+      )}
+
       {/* 1. 채널 고르기 */}
       <section className={card}>
         <h2 className="text-[17px] font-bold">1. 어느 채널을 고칠까요?</h2>
         <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-          {KIT_CHANNELS.map((c) => {
+          {orderedChannels.map((c) => {
             const on = c.key === channel;
+            const rank = compassRank(c.key);
             return (
               <button
                 key={c.key}
@@ -243,8 +292,15 @@ export default function ChannelKitView() {
                     : "border-line bg-white hover:bg-bg"
                 }`}
               >
-                <span className="text-[22px] leading-none" aria-hidden>
-                  {c.emoji}
+                <span className="flex w-full items-center justify-between gap-1">
+                  <span className="text-[22px] leading-none" aria-hidden>
+                    {c.emoji}
+                  </span>
+                  {rank >= 0 && (
+                    <span className="rounded-full bg-navy px-2 py-0.5 text-[10px] leading-tight font-bold text-white">
+                      추천 {rank + 1}순위
+                    </span>
+                  )}
                 </span>
                 <span className="text-[15px] leading-snug font-bold">
                   {c.label}

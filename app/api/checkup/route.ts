@@ -11,6 +11,9 @@ import type { CheckupRecord } from "@/types";
 const DB_TIMEOUT_MS = 5_000;
 const MAX_ROWS = 40;
 const MISSING_TABLE = new Set(["PGRST205", "42P01"]);
+// profile 열이 생기기 전 스키마면 profile 없이 읽는다.
+const MISSING_COLUMN = new Set(["PGRST204", "42703"]);
+const BASE_COLUMNS = "id, timing, scores, weekly_inquiries, memo, created_at";
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -24,6 +27,7 @@ function fromRow(r: Record<string, unknown>): CheckupRecord | null {
       typeof r.weekly_inquiries === "number" ? r.weekly_inquiries : null,
     memo: typeof r.memo === "string" ? r.memo : "",
     createdAt: typeof r.created_at === "string" ? r.created_at : "",
+    profile: r.profile ?? null,
   });
 }
 
@@ -32,18 +36,22 @@ export async function GET(request: Request) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ ok: false, db: false, checkups: [] }, 401);
   try {
-    const { data, error } = await createUserSupabase(user.token)
-      .from("checkups")
-      .select("id, timing, scores, weekly_inquiries, memo, created_at")
-      .order("created_at", { ascending: false })
-      .limit(MAX_ROWS)
-      .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
+    const read = (columns: string) =>
+      createUserSupabase(user.token)
+        .from("checkups")
+        .select(columns)
+        .order("created_at", { ascending: false })
+        .limit(MAX_ROWS)
+        .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
+    let { data, error } = await read(`${BASE_COLUMNS}, profile`);
+    if (error && MISSING_COLUMN.has(error.code ?? ""))
+      ({ data, error } = await read(BASE_COLUMNS));
     if (error) {
       if (MISSING_TABLE.has(error.code ?? ""))
         return json({ ok: false, db: false, checkups: [] });
       throw new Error(`${error.code ?? ""} ${error.message}`.trim());
     }
-    const checkups = ((data ?? []) as Record<string, unknown>[])
+    const checkups = ((data ?? []) as unknown as Record<string, unknown>[])
       .map(fromRow)
       .filter((c): c is CheckupRecord => c !== null);
     return json({ ok: true, db: true, checkups });
@@ -71,23 +79,29 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { data, error } = await createUserSupabase(user.token)
-      .from("checkups")
-      .insert({
-        user_id: user.id,
-        timing: record.timing,
-        scores: record.scores,
-        weekly_inquiries: record.weeklyInquiries,
-        memo: record.memo,
-        total: record.total,
-        areas: record.areas,
-        bottleneck_type: record.type,
-        lowest: record.lowest,
-        created_at: record.createdAt,
-      })
-      .select("id")
-      .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS))
-      .single();
+    const row = {
+      user_id: user.id,
+      timing: record.timing,
+      scores: record.scores,
+      weekly_inquiries: record.weeklyInquiries,
+      memo: record.memo,
+      total: record.total,
+      areas: record.areas,
+      bottleneck_type: record.type,
+      lowest: record.lowest,
+      created_at: record.createdAt,
+    };
+    const write = (value: Record<string, unknown>) =>
+      createUserSupabase(user.token)
+        .from("checkups")
+        .insert(value)
+        .select("id")
+        .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS))
+        .single();
+    let { data, error } = await write({ ...row, profile: record.profile ?? null });
+    if (error && MISSING_COLUMN.has(error.code ?? "")) {
+      ({ data, error } = await write(row));
+    }
     if (error) {
       if (MISSING_TABLE.has(error.code ?? "")) return json({ ok: false, db: false });
       throw new Error(`${error.code ?? ""} ${error.message}`.trim());

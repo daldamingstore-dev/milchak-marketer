@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import CopyButton from "@/components/CopyButton";
+import CustomerCompass from "@/components/CustomerCompass";
 import { AREA_LABELS } from "@/lib/bottleneck";
-import { GRID, quadrantOf, SCOPE_LABELS, STYLE_LABELS } from "@/lib/matrix";
+import { compassPoint, readSavedCompass, saveCompass } from "@/lib/compass";
 import { RUBRIC_LABELS, RUBRIC_MAX } from "@/lib/diagnosis";
 import type {
   ChannelMatrix,
@@ -89,7 +90,7 @@ function TextBox({
   );
 }
 
-// 1) 밀착 채널 매트릭스 2×2
+// 1) 4방향 고객 나침반 (밀착 채널 매트릭스) 2×2 — 중앙 나침반 바늘이 우리 가게 방위를 가리킵니다.
 export function MatrixSection({
   matrix,
   example,
@@ -99,94 +100,62 @@ export function MatrixSection({
   example: boolean;
   className: string;
 }) {
+  // 이 진단 결과의 위치를 저장해 채널 최적화·콘텐츠 스튜디오의 추천 주력 채널로 연결합니다.
+  // (100점 정밀 진단에서 저장한 위치가 있으면 그것을 우선합니다)
+  const scope = matrix?.scope;
+  const style = matrix?.style;
+  useEffect(() => {
+    if (!scope || !style) return;
+    const saved = readSavedCompass();
+    if (!saved || saved.source === "matrix") {
+      saveCompass(compassPoint(scope, style), "matrix");
+    }
+  }, [scope, style]);
+
   if (!matrix) {
     return (
-      <section aria-label="밀착 채널 매트릭스" className={className}>
-        <Title no={1} title="밀착 채널 매트릭스" />
+      <section aria-label="4방향 고객 나침반" className={className}>
+        <Title no={1} title="4방향 고객 나침반" />
+        <p className="mt-1 text-[13px] text-ink/45">
+          밀착 채널 매트릭스 — 가로축(동네 ↔ 온라인) × 세로축(실력·검증 ↔ 분위기·감성)
+        </p>
         <p className="mt-3 text-[15px] text-ink/60">
-          이 결과는 채널 매트릭스가 생기기 전에 만든 진단이에요. 새로 진단하면
-          우리 가게 칸과 1·2·3순위 채널이 나와요.
+          이 결과는 4방향 고객 나침반이 생기기 전에 만든 진단이에요. 새로
+          진단하면 우리 가게 방향과 1·2·3순위 채널이 나와요.
         </p>
       </section>
     );
   }
+  const point = compassPoint(matrix.scope, matrix.style);
   const planText = [
-    `[${matrix.label}] ${matrix.reason}`,
+    `[${point.bearing} ${matrix.label}] ${matrix.reason}`,
     ...matrix.channels.map((c) => `${c.rank}순위 ${c.channel}: ${c.tip}`),
   ].join("\n");
   return (
-    <section aria-label="밀착 채널 매트릭스" className={className}>
+    <section
+      aria-label="4방향 고객 나침반 (밀착 채널 매트릭스)"
+      className={className}
+    >
       <Title
         no={1}
-        title="밀착 채널 매트릭스"
+        title="4방향 고객 나침반"
         example={example}
         right={<CopyButton text={planText} label="채널 처방 전체" />}
       />
+      <p className="mt-1 text-[13px] text-ink/45">
+        밀착 채널 매트릭스 — 가로축(동네 ↔ 온라인) × 세로축(실력·검증 ↔ 분위기·감성)
+      </p>
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        {/* 2×2 지도 */}
-        <div>
-          <div className="grid grid-cols-[auto_1fr_1fr] gap-2">
-            <span />
-            {(["local", "national"] as const).map((sc) => (
-              <span
-                key={sc}
-                className="text-center text-[12px] font-semibold text-ink/50"
-              >
-                {SCOPE_LABELS[sc]} 상권
-              </span>
-            ))}
-            {(["proof", "mood"] as const).map((st) => (
-              <div key={st} className="contents">
-                <span className="flex items-center text-[12px] font-semibold text-ink/50 [writing-mode:vertical-rl] rotate-180">
-                  {STYLE_LABELS[st]}
-                </span>
-                {GRID.filter((g) => g.style === st).map((g) => {
-                  const q = quadrantOf(g.scope, g.style);
-                  const mine =
-                    g.scope === matrix.scope && g.style === matrix.style;
-                  return (
-                    <div
-                      key={g.scope + g.style}
-                      aria-current={mine ? "true" : undefined}
-                      className={`flex min-h-[132px] flex-col rounded-xl border p-3 ${
-                        mine
-                          ? "border-navy bg-navy text-white shadow-md ring-2 ring-mint"
-                          : "border-line bg-bg text-ink/55"
-                      }`}
-                    >
-                      <span className="flex items-center gap-1.5 text-[13px] font-bold">
-                        {mine && (
-                          <span className="rounded-full bg-mint px-1.5 py-0.5 text-[10px] text-white">
-                            우리 가게
-                          </span>
-                        )}
-                        {q.label}
-                      </span>
-                      <span
-                        className={`mt-1 text-[11px] leading-snug ${mine ? "text-white/70" : "text-ink/45"}`}
-                      >
-                        {q.summary}
-                      </span>
-                      <ol className="mt-auto pt-2 text-[12px] leading-relaxed">
-                        {q.channels.map((c, i) => (
-                          <li key={c}>
-                            <b className={mine ? "text-mint" : ""}>{i + 1}</b>{" "}
-                            {c}
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        </div>
+        {/* 2×2 나침반 도표 */}
+        <CustomerCompass point={point} highlightLabel="우리 가게" />
         {/* 근거와 처방 */}
         <div className="flex flex-col gap-3">
           <div className="rounded-xl bg-mint-soft p-4">
-            <p className="text-[12px] font-semibold text-mint-strong">
-              판단 근거 · {matrix.label}
+            <p className="flex flex-wrap items-center gap-2 text-[12px] font-semibold text-mint-strong">
+              <span>판단 근거 · {matrix.label}</span>
+              <span className="rounded-full bg-navy px-2 py-0.5 text-[11px] font-bold text-white tabular-nums">
+                {point.bearing}
+              </span>
             </p>
             <p className="mt-1 text-[15px] leading-relaxed font-semibold">
               {matrix.reason}
@@ -544,19 +513,33 @@ export function WeeklySection({
   className,
   title = "이번 주 글감 · 채널별 완성 원고",
   right,
+  priority,
 }: {
   topics: WeeklyTopic[];
   example: boolean;
   className: string;
   title?: string;
   right?: ReactNode;
+  /** 4방향 고객 나침반 추천 주력 채널 — 이 채널 탭을 먼저 보여 줍니다 */
+  priority?: PostChannel[];
 }) {
   const [ti, setTi] = useState(0);
-  const [picked, setPicked] = useState<PostChannel>("instagram");
+  const [picked, setPicked] = useState<PostChannel>(
+    () => priority?.[0] ?? "instagram",
+  );
   const topic = topics[Math.min(ti, topics.length - 1)];
-  const channels = (Object.keys(CHANNEL_NAMES) as PostChannel[]).filter(
+  const allChannels = (Object.keys(CHANNEL_NAMES) as PostChannel[]).filter(
     (c) => topic.posts[c],
   );
+  const ranked = priority ?? [];
+  const channels = ranked.length
+    ? [
+        ...allChannels
+          .filter((c) => ranked.includes(c))
+          .sort((a, b) => ranked.indexOf(a) - ranked.indexOf(b)),
+        ...allChannels.filter((c) => !ranked.includes(c)),
+      ]
+    : allChannels;
   const ch = channels.includes(picked) ? picked : channels[0];
   const post = topic.posts[ch];
   if (!post) return null;
@@ -620,6 +603,11 @@ export function WeeklySection({
             className={`h-10 min-w-[5.5rem] flex-1 rounded-lg px-2 text-[14px] font-semibold whitespace-nowrap ${c === ch ? "bg-white text-ink shadow-sm" : "text-ink/55 hover:text-ink"}`}
           >
             {CHANNEL_NAMES[c]}
+            {ranked.includes(c) && (
+              <span className="ml-1 rounded bg-mint-soft px-1 py-0.5 text-[10px] font-bold text-mint-strong">
+                추천
+              </span>
+            )}
           </button>
         ))}
       </div>

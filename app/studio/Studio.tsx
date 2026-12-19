@@ -5,6 +5,7 @@ import Link from "next/link";
 import { WeeklySection } from "@/app/result/ResultSections";
 import PhotoButton from "@/components/PhotoButton";
 import { STORAGE_KEYS } from "@/lib/brand";
+import { readSavedCompass } from "@/lib/compass";
 import {
   loadSnapshot,
   saveWeeklyOverride,
@@ -13,7 +14,7 @@ import {
 import { fileToDataUrl } from "@/lib/photo";
 import { normalizeBrand } from "@/lib/questions";
 import { authHeader } from "@/lib/supabase/client";
-import type { WeeklyTopic } from "@/types";
+import type { SavedCompass, WeeklyTopic } from "@/types";
 import BrandCardMaker from "./BrandCardMaker";
 
 // 콘텐츠 스튜디오: 사진 올리기 → 이번 주 글감(5대 채널) → 카드뉴스 제작기.
@@ -42,9 +43,14 @@ export default function Studio() {
   // 지금까지 본 글감 제목(겹치지 않게 서버에 보냄)
   const [seen, setSeen] = useState<string[]>([]);
   const [round, setRound] = useState(0);
+  // 4방향 고객 나침반 추천 주력 채널 (진단 결과에서 저장된 위치)
+  const [compass, setCompass] = useState<SavedCompass | null>(null);
 
   useEffect(() => {
     let alive = true;
+    Promise.resolve().then(() => {
+      if (alive) setCompass(readSavedCompass());
+    });
     loadSnapshot().then((snap) => {
       if (!alive) return;
       setState(
@@ -141,6 +147,33 @@ export default function Studio() {
 
   return (
     <div className="flex flex-col gap-5">
+      {compass && (
+        <section className="rounded-2xl border border-navy bg-navy p-4 text-white shadow-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-mint px-2.5 py-1 text-[11px] font-bold text-navy">
+              🧭 4방향 고객 나침반 추천
+            </span>
+            <span className="text-[12px] font-bold text-white/80 tabular-nums">
+              {compass.bearing}
+            </span>
+          </div>
+          <p className="mt-2 text-[17px] leading-snug font-bold">
+            추천 주력 채널: {compass.channels[0]}{" "}
+            <span className="text-white/40">·</span> {compass.channels[1]}
+          </p>
+          <p className="mt-1 text-[13px] leading-relaxed text-white/70">
+            {compass.summary}. 아래 이번 주 글감의 채널 탭에서 추천 채널을
+            먼저 보여 드려요.
+          </p>
+          <Link
+            href="/channel-kit"
+            className="mt-3 inline-flex min-h-9 items-center rounded-xl bg-mint px-3 py-1.5 text-[13px] font-bold text-navy"
+          >
+            채널 최적화로 1순위 채널 문구 만들기 →
+          </Link>
+        </section>
+      )}
+
       {snap.matrix && (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white px-5 py-3 text-[14px] shadow-sm">
           <span className="font-semibold text-ink/60">우리 가게 채널 순서</span>
@@ -207,6 +240,7 @@ export default function Studio() {
         topics={snap.weekly}
         example={snap.weeklyExample}
         className={card}
+        priority={compass?.studioChannels}
         right={
           <button
             type="button"
