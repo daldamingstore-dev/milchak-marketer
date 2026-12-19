@@ -37,4 +37,14 @@ export const STORAGE_KEYS = {
   missions: "milchak:missions-v1",
   /** 인터뷰에 첨부한 채널 캡처(최대 2장) */
   captures: "milchak:captures-v1",
+  /** V2 · 100점 정밀 진단 기록 */
+  checkups: "milchak:checkups-v1",
+  /** V2 · 채널 최적화 마지막 결과(채널별) */
+  channelKit: "milchak:channel-kit-v1",
+  /** V2 · 가게 링크 30초 진단 마지막 결과 */
+  quickLast: "milchak:quick-last-v1",
+  /** V2 · 사진 1장 → 4채널 원고 마지막 결과 */
+  photoLast: "milchak:photo-last-v1",
+  /** V2 · 실행 보드(발행 체크·주간 숫자·후기) */
+  board: "milchak:board-v1",
 } as const;

@@ -3,7 +3,18 @@
 import { usePathname } from "next/navigation";
 
 // 본문 폭: 대시보드·의견함은 넓게(카드 여러 열), 나머지 화면은 지금처럼 휴대폰 폭으로 가운데에.
-const WIDE = ["/history", "/admin", "/result", "/studio", "/tracker"];
+const WIDE = [
+  "/history",
+  "/admin",
+  "/result",
+  "/studio",
+  "/tracker",
+  "/checkup",
+  "/channel-kit",
+  "/quick",
+  "/photo",
+  "/board",
+];
 
 export const isFullScreen = (pathname: string) =>
   pathname === "/" || pathname === "/login";

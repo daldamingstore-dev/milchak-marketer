@@ -4,7 +4,14 @@ import { createServerSupabase } from "@/lib/supabase/server";
 // 하루 AI 호출 한도(DAILY_LIMIT, 한국 시간 00:00 기준)와 usage_logs 기록.
 // 쓰기·세기는 서버(비밀 키)만 합니다.
 
-export type UsageKind = "statement" | "chat" | "weekly" | "vision";
+export type UsageKind =
+  | "statement"
+  | "chat"
+  | "weekly"
+  | "vision"
+  | "channel"
+  | "quick"
+  | "photo";
 
 export const LIMIT_MESSAGE =
   "오늘 쓸 수 있는 횟수를 모두 썼어요. 내일 00시(한국 시간)에 다시 채워집니다.";

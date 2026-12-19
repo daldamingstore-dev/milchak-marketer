@@ -301,3 +301,180 @@ export interface LatestDiagnosis {
   aeo: AeoCheckItem[];
   brief: string;
 }
+
+// ── V2: 100점 정밀 진단 (/checkup) ──────────────────────────────────
+export type CheckupArea = "inflow" | "trust" | "conversion";
+export type CheckupTiming = "before" | "after";
+export type CheckupQuestionId =
+  | "q1"
+  | "q2"
+  | "q3"
+  | "q4"
+  | "q5"
+  | "q6"
+  | "q7"
+  | "q8"
+  | "q9"
+  | "q10";
+export type BottleneckType = "inflow" | "leak" | "conversion" | "restart";
+export type CheckupScores = Record<CheckupQuestionId, number>;
+
+export interface CheckupRecord {
+  id: string;
+  timing: CheckupTiming;
+  scores: CheckupScores;
+  weeklyInquiries: number | null;
+  memo: string;
+  createdAt: string;
+  /** 0~100 */
+  total: number;
+  areas: Record<CheckupArea, number>;
+  type: BottleneckType;
+  lowest: CheckupQuestionId;
+}
+
+export interface CheckupComparison {
+  before: CheckupRecord;
+  after: CheckupRecord;
+  totalDiff: number;
+  areas: {
+    area: CheckupArea;
+    label: string;
+    max: number;
+    before: number;
+    after: number;
+    diff: number;
+  }[];
+  inquiries: { before: number | null; after: number | null; diff: number | null };
+}
+
+// ── V2: 4대 채널 3초 최적화 (/channel-kit) ─────────────────────────
+export type KitChannelKey = "place" | "daangn" | "google" | "instagram";
+export interface ChannelKitInput {
+  channel: KitChannelKey;
+  who: string;
+  pain: string;
+  proof: string;
+  brandName: string;
+  area: string;
+}
+export interface ChannelKitResult {
+  /** 3초 소개글 */
+  intro: string;
+  /** 대표 키워드 */
+  keywords: string[];
+  /** 소식글 */
+  news: string;
+  /** 예약 안내 문구 */
+  booking: string;
+}
+export interface ChannelKitResponse {
+  ok: boolean;
+  result?: ChannelKitResult;
+  fallback?: boolean;
+  remaining?: number;
+  limitReached?: boolean;
+  message?: string;
+}
+
+// ── V2: 가게 링크 30초 진단 (/quick) ────────────────────────────────
+export type QuickChannelKey = "place" | "instagram" | "google" | "other";
+export interface QuickAreaReview {
+  /** 0~10 */
+  score: number;
+  max: 10;
+  good: string;
+  fix: string;
+}
+export interface QuickDiagnosisResult {
+  summary: string;
+  inflow: QuickAreaReview;
+  trust: QuickAreaReview;
+  conversion: QuickAreaReview;
+  /** 이번 주 바로 고칠 3가지 */
+  priority: string[];
+  notices: string[];
+}
+export interface QuickResponse {
+  ok: boolean;
+  result?: QuickDiagnosisResult;
+  fallback?: boolean;
+  needText?: boolean;
+  channel?: QuickChannelKey;
+  channelLabel?: string;
+  notice?: string;
+  remaining?: number;
+  limitReached?: boolean;
+  message?: string;
+}
+
+// ── V2: 사진 1장 → 4채널 원고 + 카드 이미지 (/photo) ────────────────
+export interface PhotoChannelCopy {
+  /** 인스타그램 캡션(해시태그 제외) */
+  instagram: string;
+  hashtags: string[];
+  blogTitle: string;
+  /** 블로그 본문 1,200자 이상 */
+  blog: string;
+  /** 네이버 플레이스 소식 */
+  place: string;
+  /** 당근 비즈 소식글 */
+  daangn: string;
+}
+export interface PhotoCardCopy {
+  /** 왼쪽 위 작은 라벨 */
+  label: string;
+  /** 표지 메인 제목 */
+  title: string;
+  /** 본문 요약 */
+  summary: string;
+  /** 핵심 포인트 3줄 */
+  points: string[];
+  /** 하단 CTA */
+  cta: string;
+  /** 계정명·가게명 */
+  account: string;
+}
+export interface PhotoCopyResponse {
+  ok: boolean;
+  copy?: PhotoChannelCopy;
+  cards?: PhotoCardCopy;
+  /** ChatGPT 등에서 다른 컷을 만들 때 쓰는 보조 이미지 프롬프트 1줄 */
+  imagePrompt?: string;
+  fallback?: boolean;
+  notices?: string[];
+  remaining?: number;
+  limitReached?: boolean;
+  message?: string;
+}
+
+// ── V2: 실행 보드 (/board) ───────────────────────────────────────────
+export type BoardChannelKey =
+  | "instagram"
+  | "reels"
+  | "threads"
+  | "blog"
+  | "place"
+  | "daangn";
+export interface BoardWeekNumbers {
+  inquiries: number | null;
+  sales: number | null;
+  memo: string;
+}
+export interface BoardReview {
+  id: string;
+  customer: string;
+  service: string;
+  /** 1~5, 없으면 null */
+  rating: number | null;
+  text: string;
+  createdAt: string;
+}
+export interface BoardState {
+  /** 날짜(YYYY-MM-DD) → 올린 채널 목록 */
+  checks: Record<string, BoardChannelKey[]>;
+  /** 그 주 월요일(YYYY-MM-DD) → 주간 문의·매출 */
+  weeks: Record<string, BoardWeekNumbers>;
+  reviews: BoardReview[];
+  updatedAt: string;
+}

@@ -1,0 +1,962 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import ScoreDonut from "@/app/history/ScoreDonut";
+import { STORAGE_KEYS } from "@/lib/brand";
+import {
+  BOTTLENECK_TYPES,
+  CHECKUP_QUESTIONS,
+  CHECKUP_QUESTION_MAP,
+  CHECKUP_SECTIONS,
+  DEFAULT_CHECKUP_SCORES,
+  TIMING_LABEL,
+  areaAdvice,
+  areaScores,
+  buildCheckup,
+  compareCheckups,
+  formatCheckupDate,
+  latestOf,
+  readCheckupRecord,
+  sortCheckups,
+} from "@/lib/checkup";
+import { authHeader } from "@/lib/supabase/client";
+import type {
+  CheckupComparison,
+  CheckupQuestionId,
+  CheckupRecord,
+  CheckupScores,
+  CheckupTiming,
+} from "@/types";
+
+// 100점 정밀 진단: 10문항(각 0~10점) → 4대 병목 유형 판독 → Before/After 비교.
+// 기록은 이 기기에 먼저 저장하고, /api/checkup(DB)이 연결되면 함께 저장합니다.
+
+const card = "rounded-2xl border border-line bg-white p-5 shadow-sm lg:p-6";
+
+function readLocalCheckups(): CheckupRecord[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.checkups);
+    const list = raw ? (JSON.parse(raw) as unknown) : [];
+    if (!Array.isArray(list)) return [];
+    return sortCheckups(
+      list
+        .map(readCheckupRecord)
+        .filter((r): r is CheckupRecord => r !== null),
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalCheckups(list: CheckupRecord[]) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.checkups, JSON.stringify(list));
+  } catch {
+    // 저장 공간이 없어도 화면은 그대로
+  }
+}
+
+const recordKey = (r: CheckupRecord) => `${r.timing}|${r.createdAt}|${r.total}`;
+
+/** 이 기기 기록과 DB 기록을 합칩니다(같은 기록은 DB id 를 우선). */
+function mergeRecords(local: CheckupRecord[], db: CheckupRecord[]): CheckupRecord[] {
+  const map = new Map<string, CheckupRecord>();
+  for (const r of [...local, ...db]) {
+    const key = recordKey(r);
+    const prev = map.get(key);
+    if (!prev || r.id.startsWith("db-")) map.set(key, r);
+  }
+  return sortCheckups([...map.values()]);
+}
+
+function diffText(n: number, unit = "점"): string {
+  if (n > 0) return `+${n}${unit}`;
+  if (n < 0) return `${n}${unit}`;
+  return `±0${unit}`;
+}
+
+function diffClass(n: number): string {
+  if (n > 0) return "bg-mint-soft text-mint-strong";
+  if (n < 0) return "bg-red-50 text-red-700";
+  return "bg-slate-100 text-slate-600";
+}
+
+function CompareChart({ c }: { c: CheckupComparison }) {
+  const W = 360;
+  const H = 210;
+  const TOP = 26;
+  const BOTTOM = 30;
+  const LEFT = 8;
+  const data = [
+    ...c.areas.map((a) => ({
+      label: a.label,
+      before: a.before / a.max,
+      after: a.after / a.max,
+      bText: `${a.before}`,
+      aText: `${a.after}`,
+    })),
+    {
+      label: "총점",
+      before: c.before.total / 100,
+      after: c.after.total / 100,
+      bText: `${c.before.total}`,
+      aText: `${c.after.total}`,
+    },
+  ];
+  const plotW = W - LEFT * 2;
+  const plotH = H - TOP - BOTTOM;
+  const slot = plotW / data.length;
+  const barW = Math.min(26, slot / 3);
+  const base = H - BOTTOM;
+  const aria = data
+    .map((d) => `${d.label} ${d.bText}점에서 ${d.aText}점`)
+    .join(", ");
+
+  return (
+    <figure>
+      <figcaption className="flex flex-wrap items-center gap-3 text-[12px] text-ink/60">
+        <span className="flex items-center gap-1">
+          <i className="h-2.5 w-2.5 rounded-sm bg-slate-300" />
+          Before (1주차)
+        </span>
+        <span className="flex items-center gap-1">
+          <i className="h-2.5 w-2.5 rounded-sm bg-navy" />
+          After (4주차)
+        </span>
+      </figcaption>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="mt-2 w-full"
+        role="img"
+        aria-label={`Before After 비교 막대그래프: ${aria}`}
+      >
+        {[0, 0.5, 1].map((r) => (
+          <line
+            key={r}
+            x1={LEFT}
+            x2={W - LEFT}
+            y1={TOP + plotH * (1 - r)}
+            y2={TOP + plotH * (1 - r)}
+            stroke="#e5e7eb"
+            strokeWidth="1"
+          />
+        ))}
+        {data.map((d, i) => {
+          const cx = LEFT + slot * i + slot / 2;
+          const bh = plotH * d.before;
+          const ah = plotH * d.after;
+          return (
+            <g key={d.label}>
+              <rect
+                x={cx - barW - 2}
+                y={base - bh}
+                width={barW}
+                height={Math.max(0, bh)}
+                rx={3}
+                fill="#cbd5e1"
+              />
+              <rect
+                x={cx + 2}
+                y={base - ah}
+                width={barW}
+                height={Math.max(0, ah)}
+                rx={3}
+                fill="#0f172a"
+              />
+              <text
+                x={cx - barW / 2 - 2}
+                y={Math.max(12, base - bh - 4)}
+                textAnchor="middle"
+                fontSize="10"
+                fill="#64748b"
+              >
+                {d.bText}
+              </text>
+              <text
+                x={cx + barW / 2 + 2}
+                y={Math.max(12, base - ah - 4)}
+                textAnchor="middle"
+                fontSize="11"
+                fontWeight="700"
+                fill="#0f172a"
+              >
+                {d.aText}
+              </text>
+              <text
+                x={cx}
+                y={H - 10}
+                textAnchor="middle"
+                fontSize="12"
+                fontWeight="600"
+                fill="#0f172a"
+              >
+                {d.label}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <p className="text-[12px] text-ink/50">
+        막대 높이는 각 영역 만점(유입 30 · 신뢰 40 · 전환 30 · 총점 100) 기준이에요.
+      </p>
+    </figure>
+  );
+}
+
+function RecordDetail({ record }: { record: CheckupRecord }) {
+  const info = BOTTLENECK_TYPES[record.type];
+  const lowQ = CHECKUP_QUESTION_MAP[record.lowest];
+  return (
+    <div className="flex flex-col gap-5">
+      <section
+        className="rounded-2xl border p-5 shadow-sm lg:p-6"
+        style={{ background: info.soft, borderColor: info.border }}
+      >
+        <p className="text-[13px] font-semibold" style={{ color: info.color }}>
+          {TIMING_LABEL[record.timing]} · {formatCheckupDate(record.createdAt)}
+        </p>
+        <div className="mt-2 flex items-start gap-3">
+          <span className="text-[34px] leading-none" aria-hidden>
+            {info.emoji}
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-ink/55">
+              내 가게 병목 유형 판독
+            </p>
+            <h2
+              className="text-[22px] leading-snug font-bold"
+              style={{ color: info.color }}
+            >
+              {info.label}
+            </h2>
+            <p className="mt-1 text-[15px] font-semibold text-ink/80">
+              {info.tagline}
+            </p>
+          </div>
+        </div>
+        <p className="mt-3 text-[15px] leading-relaxed text-ink/75">
+          {info.summary}
+        </p>
+        <p className="mt-3 rounded-xl bg-white/85 px-4 py-3 text-[15px] leading-relaxed text-ink">
+          <b>이번 주 처방</b> · {info.prescription}
+        </p>
+      </section>
+
+      <section className={`${card} grid items-center gap-5 sm:grid-cols-[auto_1fr]`}>
+        <div className="flex flex-col items-center">
+          <ScoreDonut score={record.total} max={100} />
+          <p className="mt-1 text-[13px] text-ink/55">100점 만점</p>
+        </div>
+        <ul className="flex flex-col gap-4">
+          {CHECKUP_SECTIONS.map((s) => {
+            const v = record.areas[s.area];
+            const pct = Math.round((v / s.max) * 100);
+            return (
+              <li key={s.area}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[14px]">
+                  <span className="font-semibold">
+                    {s.emoji} {s.label}{" "}
+                    <span className="font-normal text-ink/50">{s.desc}</span>
+                  </span>
+                  <span className="tabular-nums">
+                    <b className="text-[16px]">{v}</b>
+                    <span className="text-ink/45"> /{s.max}점</span>
+                  </span>
+                </div>
+                <div
+                  className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-line"
+                  role="meter"
+                  aria-label={`${s.label} 점수`}
+                  aria-valuemin={0}
+                  aria-valuemax={s.max}
+                  aria-valuenow={v}
+                >
+                  <div
+                    className="h-full rounded-full bg-mint"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
+                  {areaAdvice(s.area, v)}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm lg:p-6">
+        <p className="text-[13px] font-semibold text-amber-800">
+          가장 급한 보완 1가지
+        </p>
+        <p className="mt-1 text-[17px] font-bold">
+          {lowQ.title}{" "}
+          <span className="text-[15px] font-semibold text-ink/60">
+            — {record.scores[lowQ.id]}점
+          </span>
+        </p>
+        <p className="mt-1 text-[15px] leading-relaxed text-ink/80">
+          {lowQ.improve}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link
+            href="/channel-kit"
+            className="inline-flex min-h-10 items-center rounded-xl bg-navy px-3.5 py-2 text-[14px] font-semibold text-white shadow-sm hover:bg-slate-800"
+          >
+            4대 채널 최적화로 소개글 고치기 →
+          </Link>
+          <Link
+            href="/photo"
+            className="inline-flex min-h-10 items-center rounded-xl border border-line bg-white px-3.5 py-2 text-[14px] font-semibold shadow-sm hover:bg-bg"
+          >
+            사진 1장으로 글·카드 만들기 →
+          </Link>
+        </div>
+      </section>
+
+      {(record.weeklyInquiries !== null || record.memo) && (
+        <section className={`${card} flex flex-col gap-2`}>
+          {record.weeklyInquiries !== null && (
+            <p className="text-[15px]">
+              <span className="text-ink/55">최근 1주일 온라인 문의·예약</span>{" "}
+              <b className="text-[17px]">{record.weeklyInquiries}건</b>
+            </p>
+          )}
+          {record.memo && (
+            <p className="text-[15px] leading-relaxed text-ink/75">
+              <span className="block text-[13px] font-semibold text-ink/50">
+                고민 메모
+              </span>
+              {record.memo}
+            </p>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+export default function CheckupView() {
+  const [records, setRecords] = useState<CheckupRecord[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [tab, setTab] = useState<"form" | "result">("form");
+  const [timing, setTiming] = useState<CheckupTiming>("before");
+  const [scores, setScores] = useState<CheckupScores>({
+    ...DEFAULT_CHECKUP_SCORES,
+  });
+  const [weeklyInquiries, setWeeklyInquiries] = useState("");
+  const [memo, setMemo] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const topRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const local = readLocalCheckups();
+    const initialTab: "form" | "result" = local.length > 0 ? "result" : "form";
+    Promise.resolve().then(() => {
+      if (!alive) return;
+      setRecords(local);
+      setLoaded(true);
+      setTab(initialTab);
+      setSelectedId(local[0]?.id ?? null);
+      setTiming(latestOf(local, "before") ? "after" : "before");
+    });
+    (async () => {
+      try {
+        const res = await fetch("/api/checkup", {
+          headers: await authHeader(),
+          cache: "no-store",
+        });
+        const d = (await res.json()) as { ok?: boolean; checkups?: unknown };
+        if (!d.ok || !Array.isArray(d.checkups)) return;
+        const dbList = d.checkups
+          .map(readCheckupRecord)
+          .filter((r): r is CheckupRecord => r !== null);
+        const merged = mergeRecords(readLocalCheckups(), dbList);
+        writeLocalCheckups(merged);
+        if (!alive) return;
+        setRecords(merged);
+        if (local.length === 0 && merged.length > 0) {
+          setTab("result");
+          setSelectedId(merged[0].id);
+        }
+        setTiming(latestOf(merged, "before") ? "after" : "before");
+        setLoaded(true);
+      } catch {
+        // DB를 못 읽어도 이 기기 기록으로 화면은 그대로
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const liveAreas = areaScores(scores);
+  const liveTotal = liveAreas.inflow + liveAreas.trust + liveAreas.conversion;
+
+  function setScore(id: CheckupQuestionId, value: number) {
+    const v = Math.min(10, Math.max(0, Math.round(value)));
+    setScores((s) => ({ ...s, [id]: v }));
+  }
+
+  function openForm() {
+    setTiming(latestOf(records, "before") ? "after" : "before");
+    setScores({ ...DEFAULT_CHECKUP_SCORES });
+    setWeeklyInquiries("");
+    setMemo("");
+    setTab("form");
+    setSaving(false);
+    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function submit() {
+    if (saving) return;
+    setSaving(true);
+    const createdAt = new Date().toISOString();
+    const inquiries =
+      weeklyInquiries.trim() === "" ? null : Number(weeklyInquiries);
+    const rec = buildCheckup({
+      id: `local-${createdAt}-${Math.random().toString(36).slice(2, 8)}`,
+      timing,
+      scores,
+      weeklyInquiries: Number.isFinite(inquiries) ? inquiries : null,
+      memo,
+      createdAt,
+    });
+    const next = mergeRecords([rec, ...records], []);
+    writeLocalCheckups(next);
+    setRecords(next);
+    setSelectedId(rec.id);
+    setTab("result");
+    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    try {
+      const res = await fetch("/api/checkup", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(await authHeader()) },
+        body: JSON.stringify({ checkup: rec }),
+        signal: AbortSignal.timeout(8_000),
+      });
+      const d = (await res.json()) as { ok?: boolean; checkup?: unknown };
+      const saved = d.ok ? readCheckupRecord(d.checkup) : null;
+      if (saved) {
+        const merged = mergeRecords(
+          next.map((r) => (r.id === rec.id ? saved : r)),
+          [],
+        );
+        writeLocalCheckups(merged);
+        setRecords(merged);
+        setSelectedId((id) => (id === rec.id ? saved.id : id));
+      }
+    } catch {
+      // 이 기기에는 이미 저장됨
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const before = latestOf(records, "before");
+  const after = latestOf(records, "after");
+  const comparison = before && after ? compareCheckups(before, after) : null;
+  const selected =
+    records.find((r) => r.id === selectedId) ?? records[0] ?? null;
+
+  return (
+    <div ref={topRef} className="flex flex-col gap-5">
+      {/* 탭 */}
+      <div
+        className="grid grid-cols-2 gap-2 rounded-2xl border border-line bg-white p-1.5 shadow-sm"
+        role="tablist"
+        aria-label="정밀 진단 화면"
+      >
+        <button
+          type="button"
+          role="tab"
+          id="checkup-tab-form"
+          aria-selected={tab === "form"}
+          aria-controls="checkup-panel-form"
+          onClick={() => setTab("form")}
+          className={`h-11 rounded-xl text-[15px] font-bold ${
+            tab === "form" ? "bg-navy text-white" : "text-ink/60 hover:bg-bg"
+          }`}
+        >
+          ✏️ 진단하기
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="checkup-tab-result"
+          aria-selected={tab === "result"}
+          aria-controls="checkup-panel-result"
+          onClick={() => setTab("result")}
+          className={`h-11 rounded-xl text-[15px] font-bold ${
+            tab === "result" ? "bg-navy text-white" : "text-ink/60 hover:bg-bg"
+          }`}
+        >
+          📈 결과 · 전후 비교
+          {records.length > 0 && (
+            <span className="ml-1 text-[13px] font-semibold opacity-80">
+              {records.length}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {tab === "form" && (
+        <div
+          role="tabpanel"
+          id="checkup-panel-form"
+          aria-labelledby="checkup-tab-form"
+          className="flex flex-col gap-5"
+        >
+          {/* 시점 · 주간 문의 */}
+          <section className={card}>
+            <h2 className="text-[17px] font-bold">언제 하는 진단인가요?</h2>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {(["before", "after"] as CheckupTiming[]).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={timing === t}
+                  onClick={() => setTiming(t)}
+                  className={`min-h-14 rounded-xl border px-3 py-2 text-left text-[14px] font-semibold leading-snug ${
+                    timing === t
+                      ? "border-mint bg-mint-soft text-ink ring-2 ring-mint/30"
+                      : "border-line bg-white text-ink/65"
+                  }`}
+                >
+                  <span className="block text-[12px] font-semibold text-mint-strong">
+                    {t === "before" ? "1주차" : "4주차"}
+                  </span>
+                  {t === "before" ? "사전 진단 (Before)" : "사후 진단 (After)"}
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label htmlFor="checkup-inquiries" className="block">
+                <span className="mb-1.5 block text-[15px] font-semibold">
+                  최근 1주일 온라인 문의·예약 건수{" "}
+                  <span className="font-normal text-ink/50">(선택)</span>
+                </span>
+                <span className="flex items-center gap-2">
+                  <input
+                    id="checkup-inquiries"
+                    type="text"
+                    inputMode="numeric"
+                    value={weeklyInquiries}
+                    placeholder="예) 3"
+                    onChange={(e) =>
+                      setWeeklyInquiries(
+                        e.target.value.replace(/\D/g, "").slice(0, 6),
+                      )
+                    }
+                    className="h-12 w-full rounded-xl border border-line bg-white px-3 text-[16px] focus:border-navy focus:outline-none"
+                  />
+                  <span className="shrink-0 text-[15px] text-ink/60">건</span>
+                </span>
+              </label>
+              <label htmlFor="checkup-memo" className="block">
+                <span className="mb-1.5 block text-[15px] font-semibold">
+                  가장 답답한 점·목표 한 줄{" "}
+                  <span className="font-normal text-ink/50">(선택)</span>
+                </span>
+                <input
+                  id="checkup-memo"
+                  type="text"
+                  value={memo}
+                  maxLength={120}
+                  placeholder="예) 릴스 올려도 문의가 0건 / 4주 뒤 주간 문의 3건"
+                  onChange={(e) => setMemo(e.target.value)}
+                  className="h-12 w-full rounded-xl border border-line bg-white px-3 text-[16px] focus:border-navy focus:outline-none"
+                />
+              </label>
+            </div>
+            <p className="mt-3 text-[13px] text-ink/50">
+              1주차와 4주차에 같은 기준으로 응답하면 점수와 주간 문의 변화를 자동으로
+              비교해 드려요. 처음 값은 5점(보통)이에요.
+            </p>
+          </section>
+
+          {/* 실시간 합계 */}
+          <div className="sticky top-14 z-10 rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-sm backdrop-blur lg:top-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
+                <span>
+                  유입 <b className="tabular-nums">{liveAreas.inflow}</b>
+                  <span className="text-ink/45">/30</span>
+                </span>
+                <span>
+                  신뢰 <b className="tabular-nums">{liveAreas.trust}</b>
+                  <span className="text-ink/45">/40</span>
+                </span>
+                <span>
+                  전환 <b className="tabular-nums">{liveAreas.conversion}</b>
+                  <span className="text-ink/45">/30</span>
+                </span>
+              </div>
+              <span className="text-[22px] leading-none font-bold tabular-nums">
+                {liveTotal}
+                <span className="text-[13px] font-medium text-ink/50">
+                  {" "}
+                  /100점
+                </span>
+              </span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
+              <div
+                className="h-full rounded-full bg-mint transition-[width] duration-200"
+                style={{ width: `${liveTotal}%` }}
+              />
+            </div>
+          </div>
+
+          {/* 10문항 */}
+          {CHECKUP_SECTIONS.map((sec) => {
+            const qs = CHECKUP_QUESTIONS.filter((q) => q.area === sec.area);
+            return (
+              <section key={sec.area} className={card}>
+                <header className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[22px]" aria-hidden>
+                      {sec.emoji}
+                    </span>
+                    <div>
+                      <h2 className="text-[18px] font-bold">
+                        {sec.label} 진단{" "}
+                        <span className="text-[14px] font-semibold text-ink/50">
+                          ({sec.max}점)
+                        </span>
+                      </h2>
+                      <p className="text-[13px] text-ink/55">{sec.desc}</p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-mint-soft px-3 py-1 text-[14px] font-bold text-mint-strong tabular-nums">
+                    {liveAreas[sec.area]} / {sec.max}
+                  </span>
+                </header>
+
+                <div className="mt-4 flex flex-col gap-4">
+                  {qs.map((q) => {
+                    const v = scores[q.id];
+                    const nearest = v <= 3 ? 0 : v <= 7 ? 5 : 10;
+                    return (
+                      <fieldset
+                        key={q.id}
+                        className="rounded-xl border border-line p-4"
+                      >
+                        <legend className="sr-only">{q.title}</legend>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[16px] leading-snug font-bold">
+                              {q.title}
+                            </p>
+                            <p className="mt-0.5 text-[13px] leading-relaxed text-ink/60">
+                              {q.hint}
+                            </p>
+                          </div>
+                          <span className="rounded-lg bg-navy px-2.5 py-1 text-[15px] font-bold text-white tabular-nums">
+                            {v}점
+                          </span>
+                        </div>
+
+                        <div className="mt-3 grid grid-cols-3 gap-1.5">
+                          {(
+                            [
+                              { n: 0, t: q.guide0 },
+                              { n: 5, t: q.guide5 },
+                              { n: 10, t: q.guide10 },
+                            ] as const
+                          ).map((g) => (
+                            <button
+                              key={g.n}
+                              type="button"
+                              onClick={() => setScore(q.id, g.n)}
+                              aria-pressed={nearest === g.n && v === g.n}
+                              className={`rounded-lg border px-2 py-2 text-left text-[12px] leading-snug ${
+                                nearest === g.n
+                                  ? "border-mint bg-mint-soft text-ink"
+                                  : "border-line bg-bg text-ink/60"
+                              }`}
+                            >
+                              <b className="block text-[12px] font-bold text-mint-strong">
+                                {g.n}점
+                              </b>
+                              {g.t}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="mt-3 flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setScore(q.id, v - 1)}
+                            disabled={v <= 0}
+                            aria-label={`${q.title} 1점 내리기`}
+                            className="h-10 w-10 shrink-0 rounded-lg border border-line bg-white text-[20px] leading-none font-bold disabled:opacity-35"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="range"
+                            min={0}
+                            max={10}
+                            step={1}
+                            value={v}
+                            onChange={(e) =>
+                              setScore(q.id, Number(e.target.value))
+                            }
+                            aria-label={`${q.title} 점수 (0~10점)`}
+                            className="h-9 min-w-0 flex-1 accent-[#10b981]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setScore(q.id, v + 1)}
+                            disabled={v >= 10}
+                            aria-label={`${q.title} 1점 올리기`}
+                            className="h-10 w-10 shrink-0 rounded-lg border border-line bg-white text-[20px] leading-none font-bold disabled:opacity-35"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </fieldset>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={submit}
+            disabled={saving}
+            className="h-14 w-full rounded-2xl bg-navy text-[17px] font-bold text-white shadow-sm hover:bg-slate-800 disabled:opacity-60"
+          >
+            {saving
+              ? "결과를 정리하는 중…"
+              : `${timing === "before" ? "1주차 Before" : "4주차 After"} 진단 결과 보기 (${liveTotal}점)`}
+          </button>
+          <p className="text-center text-[13px] text-ink/50">
+            누르면 이 기기에 저장하고, 계정에도 함께 저장합니다. AI 호출은 없어요.
+          </p>
+        </div>
+      )}
+
+      {tab === "result" && (
+        <div
+          role="tabpanel"
+          id="checkup-panel-result"
+          aria-labelledby="checkup-tab-result"
+          className="flex flex-col gap-5"
+        >
+          {!loaded ? (
+            <p className={`${card} text-base text-ink/60`}>불러오는 중…</p>
+          ) : records.length === 0 ? (
+            <section className={`${card} text-center`}>
+              <p className="text-[18px] font-bold">아직 진단 기록이 없어요.</p>
+              <p className="mt-1 text-[15px] text-ink/60">
+                10문항에 답하면 100점 점수와 4대 병목 유형을 바로 보여 드려요.
+              </p>
+              <button
+                type="button"
+                onClick={() => setTab("form")}
+                className="mt-4 h-12 rounded-xl bg-navy px-5 text-[16px] font-bold text-white"
+              >
+                정밀 진단 시작하기
+              </button>
+            </section>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[14px] text-ink/60">
+                  기록 {records.length}건 · 최신순
+                </p>
+                <button
+                  type="button"
+                  onClick={openForm}
+                  className="h-11 rounded-xl bg-mint px-4 text-[15px] font-bold text-navy shadow-sm hover:brightness-95"
+                >
+                  {before ? "4주차 After 진단하기" : "1주차 Before 진단하기"}
+                </button>
+              </div>
+
+              {/* Before / After 비교 */}
+              {comparison ? (
+                <section className={card}>
+                  <header className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 className="text-[19px] font-bold">
+                      Before → After 변화
+                    </h2>
+                    <span className="text-[12px] text-ink/45">
+                      1주차 {formatCheckupDate(comparison.before.createdAt)} →
+                      4주차 {formatCheckupDate(comparison.after.createdAt)}
+                    </span>
+                  </header>
+                  <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <span className="text-[14px] font-semibold text-ink/55">
+                      총점
+                    </span>
+                    <span className="text-[20px] font-bold text-ink/60 tabular-nums">
+                      {comparison.before.total}점
+                    </span>
+                    <span aria-hidden className="text-ink/40">
+                      →
+                    </span>
+                    <span className="text-[30px] leading-none font-bold tabular-nums">
+                      {comparison.after.total}
+                      <span className="text-[15px] font-semibold">점</span>
+                    </span>
+                    <span
+                      className={`rounded-full px-3 py-1 text-[14px] font-bold tabular-nums ${diffClass(comparison.totalDiff)}`}
+                    >
+                      {diffText(comparison.totalDiff)}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 grid items-start gap-5 md:grid-cols-2">
+                    <CompareChart c={comparison} />
+                    <div className="flex flex-col gap-3">
+                      <ul className="flex flex-col gap-3">
+                        {comparison.areas.map((a) => (
+                          <li key={a.area}>
+                            <div className="flex flex-wrap items-baseline justify-between gap-2 text-[14px]">
+                              <span className="font-semibold">
+                                {a.label}{" "}
+                                <span className="font-normal text-ink/45">
+                                  /{a.max}점
+                                </span>
+                              </span>
+                              <span className="tabular-nums">
+                                <span className="text-ink/50">
+                                  {a.before}
+                                </span>
+                                <span className="mx-1 text-ink/35">→</span>
+                                <b className="text-[16px]">{a.after}</b>
+                                <span
+                                  className={`ml-2 rounded-full px-2 py-0.5 text-[12px] font-bold ${diffClass(a.diff)}`}
+                                >
+                                  {diffText(a.diff)}
+                                </span>
+                              </span>
+                            </div>
+                            <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-line">
+                              <div
+                                className="h-full bg-slate-300"
+                                style={{ width: `${(a.before / a.max) * 100}%` }}
+                              />
+                            </div>
+                            <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-line">
+                              <div
+                                className="h-full bg-mint"
+                                style={{ width: `${(a.after / a.max) * 100}%` }}
+                              />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="rounded-xl border border-line bg-bg p-4">
+                        <p className="text-[13px] font-semibold text-ink/55">
+                          주간 온라인 문의·예약
+                        </p>
+                        <p className="mt-1 flex flex-wrap items-baseline gap-2 text-[18px] font-bold tabular-nums">
+                          <span className="text-ink/55">
+                            {comparison.inquiries.before === null
+                              ? "–"
+                              : `${comparison.inquiries.before}건`}
+                          </span>
+                          <span aria-hidden className="text-[14px] text-ink/40">
+                            →
+                          </span>
+                          <span>
+                            {comparison.inquiries.after === null
+                              ? "–"
+                              : `${comparison.inquiries.after}건`}
+                          </span>
+                          {comparison.inquiries.diff !== null && (
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[13px] font-bold ${diffClass(comparison.inquiries.diff)}`}
+                            >
+                              {diffText(comparison.inquiries.diff, "건")}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                      <p className="text-[14px] text-ink/65">
+                        병목 유형:{" "}
+                        <b>{BOTTLENECK_TYPES[comparison.before.type].label}</b>
+                        <span className="mx-1 text-ink/40">→</span>
+                        <b>{BOTTLENECK_TYPES[comparison.after.type].label}</b>
+                      </p>
+                    </div>
+                  </div>
+                </section>
+              ) : (
+                <section className="rounded-2xl border border-mint bg-mint-soft p-5 shadow-sm">
+                  <p className="text-[16px] font-bold">
+                    {before
+                      ? "4주차 진단을 하면 Before/After 비교 카드가 열려요"
+                      : "1주차(Before) 진단을 먼저 해 보세요"}
+                  </p>
+                  <p className="mt-1 text-[14px] leading-relaxed text-ink/70">
+                    {before
+                      ? "같은 10문항으로 4주차 사후 진단(After)을 하면 점수·영역별 변화·주간 문의 변화를 그래프로 비교해 드려요."
+                      : "지금 점수를 남겨 두면 4주 뒤 같은 기준으로 다시 재어 변화 폭을 숫자로 보여 드려요."}
+                  </p>
+                </section>
+              )}
+
+              {selected && <RecordDetail record={selected} />}
+
+              {/* 기록 목록 */}
+              <section className={card}>
+                <h2 className="text-[17px] font-bold">
+                  진단 기록{" "}
+                  <span className="text-[14px] font-semibold text-ink/45">
+                    {records.length}건
+                  </span>
+                </h2>
+                <ul className="mt-2 divide-y divide-line">
+                  {records.slice(0, 12).map((r) => {
+                    const active = selected?.id === r.id;
+                    return (
+                      <li key={r.id}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedId(r.id)}
+                          aria-pressed={active}
+                          className={`flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-2 py-3 text-left ${
+                            active ? "bg-mint-soft" : "hover:bg-bg"
+                          }`}
+                        >
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[12px] font-bold ${
+                              r.timing === "before"
+                                ? "bg-slate-100 text-slate-700"
+                                : "bg-mint text-white"
+                            }`}
+                          >
+                            {r.timing === "before" ? "Before" : "After"}
+                          </span>
+                          <span className="text-[15px] font-semibold tabular-nums">
+                            {r.total}점
+                          </span>
+                          <span className="text-[13px] text-ink/60">
+                            {BOTTLENECK_TYPES[r.type].label}
+                          </span>
+                          <span className="ml-auto text-[12px] text-ink/45">
+                            {formatCheckupDate(r.createdAt)}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

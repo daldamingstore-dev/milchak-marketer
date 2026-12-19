@@ -30,7 +30,7 @@ const icon = (d: string) => (
   </svg>
 );
 
-const NAV: NavItem[] = [
+const NAV_MAIN: NavItem[] = [
   {
     href: "/history",
     label: "내 사업 전체 현황",
@@ -52,6 +52,35 @@ const NAV: NavItem[] = [
     icon: icon("M4 19h16M7 16v-4M12 16V8M17 16v-7"),
   },
   { href: "/chat", label: "밀착 코치 챗봇", icon: icon("M4 5h16v11H8l-4 4z") },
+];
+
+/** V2 실행 도구: 100점 정밀 진단 · 채널 최적화 · 링크 30초 진단 · 사진→4채널 · 실행 보드 */
+const NAV_V2: NavItem[] = [
+  {
+    href: "/checkup",
+    label: "100점 정밀 진단",
+    icon: icon("M8 4h8M8 4v3H5v13h14V7h-3V4M9 13l2 2 4-4"),
+  },
+  {
+    href: "/channel-kit",
+    label: "4대 채널 최적화",
+    icon: icon("M4 9l1.2-4h13.6L20 9M5 9v10h14V9M9 19v-5h6v5"),
+  },
+  {
+    href: "/quick",
+    label: "링크 30초 진단",
+    icon: icon("M13 3L5 13h5l-1 8 9-11h-5z"),
+  },
+  {
+    href: "/photo",
+    label: "사진 → 4채널 원고",
+    icon: icon("M4 6h16v13H4zM8 12l3 3 3-3 4 4M9 10a1.2 1.2 0 100-2.4A1.2 1.2 0 000 10z"),
+  },
+  {
+    href: "/board",
+    label: "실행 보드",
+    icon: icon("M4 5h6v14H4zM14 5h6v8h-6zM14 17h6v2h-6z"),
+  },
 ];
 
 /** 구분선 아래 [+ 새 진단하기] */
@@ -186,7 +215,7 @@ export default function Sidebar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const admin = useIsAdmin(auth.status === "in");
-  const items = NAV;
+  const items = NAV_MAIN;
   const close = () => setOpen(false);
   if (isFullScreen(pathname)) return null;
 
@@ -199,6 +228,10 @@ export default function Sidebar() {
         </div>
         <nav aria-label="주 메뉴" className="mt-8 flex-1 overflow-y-auto">
           <NavList items={items} pathname={pathname} />
+          <p className="mt-5 mb-1 px-3 text-[11px] font-bold tracking-wide text-ink/40">
+            실행 도구
+          </p>
+          <NavList items={NAV_V2} pathname={pathname} />
           <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
             <NewDiagnosisButton active={pathname === "/interview"} />
             {admin && <AdminModeButton className="w-full" />}
@@ -234,6 +267,10 @@ export default function Sidebar() {
           >
             <nav aria-label="주 메뉴">
               <NavList items={items} pathname={pathname} onNavigate={close} />
+              <p className="mt-4 mb-1 px-3 text-[11px] font-bold tracking-wide text-ink/40">
+                실행 도구
+              </p>
+              <NavList items={NAV_V2} pathname={pathname} onNavigate={close} />
               <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
                 <NewDiagnosisButton
                   onNavigate={close}

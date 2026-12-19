@@ -1,0 +1,81 @@
+import { generateChannelKit } from "@/lib/ai/channelKit";
+import {
+  buildFallbackKit,
+  cleanText,
+  isKitChannel,
+} from "@/lib/channelKit";
+import { getUserFromRequest } from "@/lib/supabase/auth";
+import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
+import type { ChannelKitInput, ChannelKitResponse } from "@/types";
+
+// 4대 채널 3초 최적화: 재료 3칸(누구·불편·해결 숫자) → 소개글·키워드·소식글·예약 안내.
+// POST { channel, who, pain, proof, brandName?, area? }
+// → { ok, result, fallback, remaining, limitReached?, message? }
+// AI가 실패해도 기본 문구 틀로 ok:true 를 돌려줍니다.
+
+const json = (body: ChannelKitResponse, status = 200) =>
+  Response.json(body, { status, headers: { "cache-control": "no-store" } });
+
+export async function POST(request: Request) {
+  const user = await getUserFromRequest(request);
+  if (!user) return json({ ok: false, message: "로그인이 필요해요." }, 401);
+
+  let body: Record<string, unknown> = {};
+  try {
+    body = ((await request.json()) ?? {}) as Record<string, unknown>;
+  } catch {
+    // 아래에서 400
+  }
+  if (!isKitChannel(body.channel)) {
+    return json({ ok: false, message: "채널을 먼저 골라 주세요." }, 400);
+  }
+  const input: ChannelKitInput = {
+    channel: body.channel,
+    who: cleanText(body.who, 120),
+    pain: cleanText(body.pain, 120),
+    proof: cleanText(body.proof, 120),
+    brandName: cleanText(body.brandName, 40),
+    area: cleanText(body.area, 30),
+  };
+  if (!input.who || !input.pain || !input.proof) {
+    return json(
+      { ok: false, message: "누구·불편·해결 숫자 3칸을 모두 적어 주세요." },
+      400,
+    );
+  }
+
+  const { remaining } = await getRemaining(user.id);
+  if (remaining <= 0) {
+    console.log(`[channel] tokens_in=0 tokens_out=0 ms=0 result=limit_reached`);
+    return json({
+      ok: true,
+      result: buildFallbackKit(input),
+      fallback: true,
+      limitReached: true,
+      remaining: 0,
+      message: `${LIMIT_MESSAGE} 지금은 기본 문구 틀로 대신 만들었어요.`,
+    });
+  }
+
+  const run = await generateChannelKit(input);
+  await logUsage({
+    userId: user.id,
+    kind: "channel",
+    model: run.model,
+    inputTokens: run.usage.input,
+    outputTokens: run.usage.output,
+    ms: run.ms,
+    ok: !run.fallback,
+    fallback: run.fallback,
+  });
+  return json({
+    ok: true,
+    result: run.result,
+    fallback: run.fallback,
+    remaining: Math.max(0, remaining - 1),
+    limitReached: false,
+    message: run.fallback
+      ? "AI가 지금 문구를 다듬지 못해 기본 틀로 만들었어요. 문장을 다듬어 보세요."
+      : undefined,
+  });
+}
