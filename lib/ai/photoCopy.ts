@@ -5,6 +5,7 @@ import {
   buildFallbackPhotoCopy,
   charLen,
   readPhotoCopy,
+  stripBannedWords,
   type ParsedPhotoCopy,
   type PhotoCopyInput,
 } from "@/lib/photoCopy";
@@ -13,6 +14,7 @@ import type {
   PhotoChannelCopy,
 } from "@/types";
 import { callLlm, LlmError, type LlmImage, type LlmUsage } from "./llm";
+import { findBannedWords } from "@/lib/bottleneck";
 import { extractJson } from "./schema";
 
 // 사진 1장(또는 한 줄 메모) → 인스타·블로그(1,200자+)·플레이스 소식·당근 소식 + 카드뉴스 문구.
@@ -33,7 +35,12 @@ const SYSTEM = `당신은 동네 소상공인의 매장·메뉴·제품 사진�
 [채널별 규격]
 1) instagram: 450~600자 캡션. 첫 줄은 저장·댓글을 부르는 후킹 문장, 줄바꿈으로 3~5문장 구획, 마지막 줄에 예약·문의 안내. 해시태그는 따로 hashtags 배열에 8~10개(# 포함).
 2) blog_title: 클릭하고 싶은 제목 1줄(공백 포함 40자 이내).
-   blog: 블로그 본문. 반드시 ${BLOG_TARGET} 분량으로 길게. 소제목 4~5개로 나누고, 각 소제목 앞뒤에 [사진 1], [사진 2], [사진 3]처럼 사진이 들어갈 자리를 표시. 정보·후기·이런 분께 추천·방문/예약 안내·마무리 인사 순서.
+   blog: 블로그 본문. 반드시 1,300자 이상(공백 포함, ${BLOG_TARGET} 목표). 반드시 아래 구조를 지킵니다.
+     - 소제목은 "■ "로 시작하는 5~6개, 각 소제목 아래 문단 2개씩 → 총 문단 10~12개.
+     - 각 문단은 2~4문장, 130자 이상으로 충분히 풀어 씁니다(짧은 한 줄 문단 금지).
+     - 다룰 내용: 첫 인사·소개 / 사진에서 보이는 색·재료·분위기·그릇·공간 묘사 / 만드는 과정·정성 / 이런 분께 추천 / 방문·예약·주문 방법 / 자주 묻는 질문(Q&A 2~3개) / 마무리 인사.
+     - [사진 1], [사진 2], [사진 3]처럼 사진이 들어갈 자리를 소제목 앞뒤에 표시합니다.
+     - 쓸 내용이 부족하면 지어내지 말고, 사진에서 본 디테일·상황 예시(출근길, 선물, 주말 나들이 등)를 더 구체적으로 풀어서 분량을 채웁니다.
 3) place: 네이버 플레이스 소식글 400~500자. 정보형 문단 2~3개, 마지막에 [예약]·[톡톡 문의] 안내.
 4) daangn: 당근 비즈 소식글 250~350자. 동네 이웃에게 말 걸듯 편한 말투, 마지막에 채팅 예약 안내.
 5) 카드뉴스 문구(인스타 4:5 카드 4장에 들어갑니다):
@@ -87,7 +94,7 @@ function userPrompt(
 ): string {
   const retryNote =
     retry === "length"
-      ? `이전 초안의 블로그 본문이 너무 짧았습니다. 이번에는 blog 본문을 반드시 ${BLOG_TARGET}로, 소제목 4~5개와 [사진 1]~[사진 3] 표시를 넣어 충분히 길게 다시 써 주세요.`
+      ? `이전 초안의 블로그 본문이 너무 짧았습니다. 이번에는 blog 본문을 반드시 1,300자 이상(${BLOG_TARGET})으로, "■ " 소제목 5~6개 · 문단 10~12개(각 문단 130자 이상)를 채우고 [사진 1]~[사진 3] 표시도 넣어 다시 써 주세요.`
       : retry === "shape"
         ? `이전 응답이 규격에 맞지 않았습니다. 금지어(최고·1위·완벽·무조건·100%·압도적)를 절대 쓰지 말고, instagram·blog_title·blog·place·daangn·card_*·image_prompt 모든 칸을 빠짐없이 채워 JSON만 다시 답해 주세요. blog는 ${BLOG_TARGET} 분량으로 씁니다.`
         : "위 재료로 4채널 원고와 카드뉴스 문구를 만들어 주세요.";
@@ -101,6 +108,32 @@ function userPrompt(
     `[사장님 메모] ${input.memo || "입력 없음(사진에서 읽은 내용으로)"}`,
     "",
     retryNote,
+  ].join("\n");
+}
+
+const BLOG_SCHEMA = {
+  type: "object",
+  properties: { blog: STR },
+  required: ["blog"],
+};
+
+function blogExpandPrompt(input: PhotoCopyInput, currentBlog: string): string {
+  return [
+    "[가게 이름] " + (input.brandName || "입력 없음"),
+    "[지역·업종] " + (input.place || "입력 없음"),
+    "[예약·문의 방법] " + (input.contact || "입력 없음"),
+    "[사장님 메모] " + (input.memo || "입력 없음"),
+    "",
+    "[지금까지 쓴 블로그 본문]",
+    currentBlog,
+    "",
+    "위 본문의 사실(가게 이름·지역·메뉴·사실)은 그대로 두고, 정보를 빠뜨리지 말고 훨씬 더 길고 풍부하게 다시 써 주세요.",
+    "- 전체 1,400자 이상(공백 포함). 소제목(■) 5~6개, 각 소제목 아래 문단 2개씩 → 문단 12개 이상.",
+    "- 각 문단은 3~4문장, 140자 이상으로 구체적으로 씁니다.",
+    "- 사진에서 보이는 색·재질·분위기·그릇·공간 묘사, 만드는 과정·정성, 이런 분께 추천, 방문·예약·주문 방법, 자주 묻는 질문(Q&A 2~3개), 마무리 인사를 넣습니다.",
+    "- [사진 1]~[사진 3] 표시를 유지합니다.",
+    "- 없는 가격·영업시간·할인·후기·수상·수치는 절대 만들지 않습니다. 금지어(최고·1위·완벽·무조건·100%·압도적) 금지.",
+    '설명 없이 JSON만: {"blog":"..."}',
   ].join("\n");
 }
 
@@ -186,6 +219,35 @@ export async function generatePhotoCopy(
       // 블로그가 1,200자에 못 미치면 한 번만 다시 요청합니다.
       retry = "length";
       if (attempt === 1) run.reason = "블로그 분량 부족";
+    }
+    if (parsed && charLen(parsed.copy.blog) < BLOG_MIN_CHARS) {
+      // 두 번 써도 블로그가 짧으면, 기존 본문을 더 길게 한 번 더 펼쳐 봅니다.
+      try {
+        const res = await callLlm({
+          system: SYSTEM,
+          user: blogExpandPrompt(input, parsed.copy.blog),
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+          jsonSchema: BLOG_SCHEMA,
+          images: image ? [image] : undefined,
+        });
+        provider = res.provider;
+        run.model = res.model;
+        addUsage(res.usage);
+        const ex = extractJson(res.text) as { blog?: unknown };
+        const expanded = stripBannedWords(
+          typeof ex?.blog === "string" ? ex.blog.trim() : "",
+        );
+        if (
+          expanded &&
+          findBannedWords(expanded).length === 0 &&
+          charLen(expanded) > charLen(parsed.copy.blog)
+        ) {
+          parsed.copy.blog = expanded;
+        }
+      } catch {
+        // 확장에 실패하면 원래 본문을 그대로 씁니다.
+      }
+      parsed.blogShort = charLen(parsed.copy.blog) < BLOG_MIN_CHARS;
     }
     if (parsed) {
       run.copy = parsed.copy;
