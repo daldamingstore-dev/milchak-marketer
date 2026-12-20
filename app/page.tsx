@@ -108,9 +108,9 @@ export default function LandingPage() {
               </h1>
               <p className="mt-5 max-w-xl text-[15px] leading-relaxed break-keep text-white/70 sm:text-[17px]">
                 <b className="font-bold text-white">
-                  7년·1,500명 현장 데이터로 찾은 내 가게만의 나침반.
+                  7년·1,500명 현장 데이터로 찾은 내 가게 밀착 나침반.
                 </b>{" "}
-                1순위 세팅부터 매일의 콘텐츠까지,{" "}
+                1순위 채널 최적화부터 매일의 콘텐츠까지,{" "}
                 <b className="font-bold text-mint">전담 밀착 비서</b>가 매출로 연결해 드립니다.
               </p>
 
