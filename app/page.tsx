@@ -99,20 +99,15 @@ export default function LandingPage() {
                 <span className="h-1.5 w-1.5 rounded-full bg-mint" aria-hidden />
                 소상공인 AI 마케팅 비서 · BETA
               </p>
-              <h1 className="mt-5 text-[30px] leading-[1.24] font-extrabold tracking-[-0.03em] text-white sm:text-[42px] lg:text-[48px]">
-                혼자 막막한 가게 홍보,
+              <h1 className="mt-5 text-[29px] leading-[1.24] font-extrabold tracking-[-0.03em] text-white sm:text-[42px] lg:text-[48px]">
+                오늘 우리 가게 홍보,
                 <br />
-                <span className="text-mint">5분 만에 세팅부터</span>
-                <br />
-                오늘 올릴 글까지
-                <br />
-                끝내 드려요.
+                <span className="text-mint">뭘 고쳐야 손님이 올까요?</span>
               </h1>
               <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-white/70 sm:text-[17px]">
-                나침반 진단 → 4대 채널 세팅 → 200종 카드뉴스·원고까지 한 번에 끝내 드려요.
-                5분이면 오늘 바로 올릴 글까지 준비됩니다. 글은 다른 AI가 쓰더라도
-                <b className="text-white"> 무엇을 왜 해야 하는지</b>는 밀착마케터가 잡아
-                드려요.
+                <b className="font-bold text-white">방향을 알아야 매출이 오릅니다.</b> 7년·1,500명
+                데이터로 맞춘 내 가게만의 나침반으로, 매출 오르는 세팅과 글을 5분 만에 잡고
+                매일 챙겨 드리는 <b className="font-bold text-mint">전담 밀착 비서</b>.
               </p>
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
