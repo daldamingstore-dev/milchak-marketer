@@ -67,7 +67,7 @@ const sampleInput = (channel: KitChannelKey): ChannelKitInput => ({
   area: SAMPLE_BRAND.area,
 });
 
-/** 샘플 가게 기준 4대 채널 세팅 폼 결과(맛보기용) */
+/** 샘플 가게 기준 4대 채널 최적화 세팅 결과(맛보기용) */
 export function sampleKit(channel: KitChannelKey): ChannelKitResult {
   return buildFallbackKit(sampleInput(channel));
 }

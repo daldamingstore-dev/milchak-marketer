@@ -9,7 +9,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: `${BRAND.name} | 나 대신 고민하는 마케팅 비서`,
   description:
-    "혼자 홍보가 막막한 소상공인 사장님을 위한 AI 마케팅 비서 밀착마케터. 동그란 밀착 나침반·4대 채널 세팅 폼·카드뉴스 200종·SEO·GEO·AEO 최적화·밀착코치까지 5분 처방.",
+    "혼자 홍보가 막막한 소상공인 사장님을 위한 AI 마케팅 비서 밀착마케터. 밀착 나침반 & 비즈니스 DNA·4대 채널 최적화 세팅·카드뉴스 200종·SEO·GEO·AEO 최적화·밀착코치까지 5분 처방.",
 };
 
 export const viewport: Viewport = {

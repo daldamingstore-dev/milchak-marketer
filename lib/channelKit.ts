@@ -295,7 +295,7 @@ export function textLength(s: string): number {
   return Array.from(s).length;
 }
 
-// 4대 채널 세팅 폼: 각 플랫폼의 실제 입력 칸 위치를 한 줄로 안내합니다.
+// 4대 채널 최적화 세팅: 각 플랫폼의 실제 입력 칸 위치를 한 줄로 안내합니다.
 export interface KitFieldGuides {
   intro: string;
   keywords: string;

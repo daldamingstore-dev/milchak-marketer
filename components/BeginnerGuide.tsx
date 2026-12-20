@@ -1,7 +1,7 @@
 import type { KitChannelKey, PostChannel } from "@/types";
 
 // 초보용 1-2-3 복붙 안내
-// /channel-kit(4대 채널 세팅 폼)과 /studio(주간 글감) 각 채널 결과 아래에 붙는 단계별 안내 UI.
+// /channel-kit(4대 채널 최적화 세팅)과 /studio(주간 글감) 각 채널 결과 아래에 붙는 단계별 안내 UI.
 // "앱 열기 → 칸 찾아가기 → 위 복사 버튼 눌러 붙여넣기" 3단계로 누구나 따라 할 수 있게 합니다.
 
 export interface BeginnerGuideStep {

@@ -36,23 +36,95 @@ const CARD_SWATCHES: {
   { name: "가을·다크", bg: "#1C1917", fg: "#FAFAF9", accent: "#F59E0B", tag: "AUTUMN", title: "가을 신상\n공개", layout: "split" },
 ];
 
+/** 01 카드 전용 미니 밀착 나침반 — 로즈·골드 톤의 미니멀한 작은 나침반 SVG */
+function CompassMark({ className = "" }: { className?: string }) {
+  const ticks = Array.from({ length: 12 }, (_, i) => {
+    const a = (i * 30 * Math.PI) / 180;
+    const major = i % 3 === 0;
+    const r1 = major ? 25.2 : 27.2;
+    const r2 = 30.2;
+    return {
+      x1: 40 + Math.sin(a) * r1,
+      y1: 40 - Math.cos(a) * r1,
+      x2: 40 + Math.sin(a) * r2,
+      y2: 40 - Math.cos(a) * r2,
+      major,
+    };
+  });
+  return (
+    <svg
+      viewBox="0 0 80 80"
+      className={className}
+      role="img"
+      aria-label="로즈·골드 미니 밀착 나침반"
+    >
+      <defs>
+        <linearGradient id="cm-ring" x1="10" y1="8" x2="70" y2="72" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#F7B9CE" />
+          <stop offset="0.5" stopColor="#F2A6BE" />
+          <stop offset="1" stopColor="#E8B89A" />
+        </linearGradient>
+        <linearGradient id="cm-needle" x1="40" y1="11" x2="40" y2="41" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#F7B9CE" />
+          <stop offset="1" stopColor="#B84572" />
+        </linearGradient>
+        <linearGradient id="cm-tail" x1="40" y1="39" x2="40" y2="69" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#E8B89A" />
+          <stop offset="1" stopColor="#A9744F" />
+        </linearGradient>
+        <radialGradient id="cm-face" cx="0.36" cy="0.28" r="0.9">
+          <stop offset="0" stopColor="#FFFFFF" />
+          <stop offset="0.55" stopColor="#FDF3F6" />
+          <stop offset="1" stopColor="#F8E9DE" />
+        </radialGradient>
+      </defs>
+      <circle cx="40" cy="40" r="33" fill="url(#cm-face)" />
+      {ticks.map((t, i) => (
+        <line
+          key={i}
+          x1={t.x1}
+          y1={t.y1}
+          x2={t.x2}
+          y2={t.y2}
+          stroke={t.major ? "#A9744F" : "#E3B9A6"}
+          strokeWidth={t.major ? 1.3 : 0.9}
+          strokeLinecap="round"
+        />
+      ))}
+      <g transform="rotate(34 40 40)">
+        <path d="M40 11 L45.2 40 L40 41.2 L34.8 40 Z" fill="url(#cm-needle)" />
+        <path d="M40 69 L45.2 40 L40 38.8 L34.8 40 Z" fill="url(#cm-tail)" />
+        <circle cx="40" cy="40" r="3.1" fill="#FFF8F2" stroke="#A9744F" strokeWidth="1.2" />
+      </g>
+      <circle cx="40" cy="40" r="33" fill="none" stroke="url(#cm-ring)" strokeWidth="2.4" />
+      <circle cx="40" cy="40" r="35.6" fill="none" stroke="#E8B89A" strokeOpacity="0.55" strokeWidth="0.9" />
+    </svg>
+  );
+}
+
 function SectionHead({
   no,
   kicker,
   title,
   desc,
+  icon,
 }: {
   no: string;
   kicker: string;
   title: React.ReactNode;
   desc: React.ReactNode;
+  /** 제목 줄 우측 상단에 놓을 작은 비주얼(예: 01 미니 나침반) */
+  icon?: React.ReactNode;
 }) {
   return (
     <div className="mb-6">
-      <span className="inline-flex items-center gap-2 rounded-full border border-rose/30 bg-rose-soft px-3 py-1 text-[12px] font-bold text-rose-strong">
-        <span className="font-mono text-gold-strong tabular-nums">{no}</span>
-        {kicker}
-      </span>
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-2 rounded-full border border-rose/30 bg-rose-soft px-3 py-1 text-[12px] font-bold text-rose-strong">
+          <span className="font-mono text-gold-strong tabular-nums">{no}</span>
+          {kicker}
+        </span>
+        {icon ? <div className="shrink-0 -my-2">{icon}</div> : null}
+      </div>
       <h2 className="mt-3 text-[24px] leading-snug font-extrabold tracking-tight sm:text-[30px]">
         {title}
       </h2>
@@ -110,13 +182,12 @@ export default function LandingPage() {
               </h1>
               <p className="mt-3.5 max-w-xl text-[14px] leading-[1.72] break-keep text-white/70 sm:mt-5 sm:text-[15.5px]">
                 <b className="font-bold text-white">7년·1,500명 현장 데이터</b>로 찾은{" "}
-                <span className="font-bold text-[#F5B2C8]">내 가게 밀착 나침반</span>
-                <span className="mx-1 text-[#E8B89A]/70" aria-hidden>
-                  ·
-                </span>
+                <span className="font-bold text-[#F5B2C8]">내 가게 밀착 나침반</span>.{" "}
                 <br className="hidden sm:block" />
-                채널 최적화부터 매일의 콘텐츠까지{" "}
-                <span className="font-semibold text-[#E8B89A]">전담 밀착 비서</span>
+                <span className="font-semibold text-[#E8B89A]">채널 최적화 세팅</span>부터{" "}
+                <span className="font-semibold text-[#E8B89A]">매일의 콘텐츠</span>까지,{" "}
+                <span className="font-bold text-[#F5B2C8]">전담 밀착 비서가 매출로 연결</span>해
+                드립니다.
               </p>
 
               <div className="mt-5 flex items-stretch gap-2 sm:mt-7">
@@ -218,7 +289,10 @@ export default function LandingPage() {
         <section id="compass" className="mx-auto max-w-6xl px-5 py-14 lg:px-10 lg:py-20">
           <SectionHead
             no="01"
-            kicker="동그란 원형 밀착 나침반"
+            kicker="밀착 나침반 & 비즈니스 DNA"
+            icon={
+              <CompassMark className="h-[52px] w-[52px] drop-shadow-[0_10px_20px_rgba(242,166,190,0.38)] sm:h-[60px] sm:w-[60px] lg:h-[68px] lg:w-[68px]" />
+            }
             title={
               <>
                 사장님 가게의 방향을{" "}
@@ -226,7 +300,7 @@ export default function LandingPage() {
                 <br className="hidden sm:block" /> 그 각도에 맞는 처방을 드려요.
               </>
             }
-            desc="네모 칸 사분면 대신 동그란 나침반이에요. 위 실력·검증 / 아래 분위기·감성 / 왼쪽 동네 상권 / 오른쪽 온라인 확장. 고객 진단 답변과 점수로 세부 각도가 계산되고 바늘이 회전하면, 1순위 주력 채널과 맞춤 처방이 즉시 바뀝니다."
+            desc="100점 정밀 진단 + 16가지 비즈니스 DNA 유형·비즈니스 캔버스로 0°~360° 내 가게 각도를 찾고, 딱 맞는 1순위 주력 채널과 맞춤 처방을 드려요."
           />
           <div className="mb-8 flex justify-center">
             <CompassDemo />
@@ -234,12 +308,12 @@ export default function LandingPage() {
           <LandingSectorCards />
         </section>
 
-        {/* ② 4대 채널 세팅 폼 */}
+        {/* ② 4대 채널 최적화 세팅 */}
         <section id="channels" className="border-y border-line bg-white">
           <div className="mx-auto max-w-6xl px-5 py-14 lg:px-10 lg:py-20">
             <SectionHead
               no="02"
-              kicker="4대 채널 맞춤 세팅 폼"
+              kicker="4대 채널 최적화 세팅"
               title={
                 <>
                   플랫폼마다 다른 입력 칸에 맞춰,

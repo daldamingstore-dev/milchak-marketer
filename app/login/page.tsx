@@ -11,11 +11,11 @@ const LoginForm = dynamic(() => import("./LoginForm"), {
 
 const FEATURES = [
   {
-    title: "동그란 밀착 나침반",
-    body: "100점 정밀 진단으로 0°~360° 각도를 찾고, 그 각도에 맞는 1순위 주력 채널과 맞춤 처방을 드려요.",
+    title: "밀착 나침반 & 비즈니스 DNA",
+    body: "100점 정밀 진단 + 16가지 비즈니스 DNA 유형·비즈니스 캔버스로 0°~360° 내 가게 각도를 찾고, 딱 맞는 1순위 주력 채널과 맞춤 처방을 드려요.",
   },
   {
-    title: "4대 채널 세팅 폼",
+    title: "4대 채널 최적화 세팅",
     body: "네이버 플레이스·당근 비즈프로필·인스타그램·구글 비즈니스 프로필 입력 칸에 그대로 붙여넣는 복붙 박스",
   },
   {
@@ -37,18 +37,33 @@ export default function LoginPage() {
       >
         <div className="mx-auto w-full max-w-xl">
           <BrandLogo href="/" tone="light" />
-          <p className="mt-7 inline-block rounded-full border border-mint/40 bg-mint/10 px-3 py-1 text-[12.5px] font-semibold text-mint">
+          <p className="mt-7 inline-flex items-center gap-2 rounded-full border border-[#F2A6BE]/30 bg-[#F2A6BE]/[0.08] px-3 py-1 text-[11.5px] font-semibold tracking-[0.02em] text-[#F5B6CA]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#E8B89A]" aria-hidden />
             소상공인 AI 마케팅 비서 · 초대 쿠폰 7일 체험
           </p>
           <h1
             id="hero"
-            className="mt-4 text-[28px] leading-snug font-extrabold tracking-tight lg:text-[38px]"
+            className="mt-4 text-[27px] leading-[1.25] font-extrabold tracking-[-0.03em] break-keep text-white sm:text-[34px] lg:text-[40px]"
           >
-            혼자 홍보가 막막한 사장님을 위한,
+            열심히 올리는데 매출이
             <br />
-            <span className="text-mint">1:1 밀착 마케팅 비서</span>
+            안 오르는 이유,
+            <br />
+            <span className="mil-text-rosegold">방향이 달라서입니다.</span>
           </h1>
-          <p className="mt-3 text-[14px] leading-relaxed text-white/65">
+          <p className="mt-3.5 max-w-xl text-[14px] leading-[1.72] break-keep text-white/70 sm:mt-5 sm:text-[15.5px]">
+            <b className="font-bold text-white">7년·1,500명 현장 데이터</b>로 찾은{" "}
+            <span className="font-bold text-[#F5B2C8]">내 가게 밀착 나침반</span>.{" "}
+            <br className="hidden sm:block" />
+            <span className="font-semibold text-[#E8B89A]">비즈니스 DNA</span>{" "}
+            <span className="text-[#E8B89A]/70" aria-hidden>
+              ·
+            </span>{" "}
+            <span className="font-semibold text-[#E8B89A]">채널 최적화</span>부터 매일의 콘텐츠까지,{" "}
+            <span className="font-bold text-[#F5B2C8]">전담 밀착 비서가 매출로 연결</span>해
+            드립니다.
+          </p>
+          <p className="mt-2.5 max-w-xl text-[12.5px] leading-relaxed text-white/45">
             로그인하면 내 마케팅 나침반 홈으로 이동해요. 초대 쿠폰이 있으면 로그인 직후
             쿠폰 입력 창이 열립니다. 초대 쿠폰은 계정당 1회, 카드 등록·자동 결제 0원.
           </p>

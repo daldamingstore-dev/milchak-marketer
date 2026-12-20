@@ -438,7 +438,7 @@ export default function CustomerCompass({
     <figure
       className={className}
       role="group"
-      aria-label={`동그란 밀착 나침반 — ${point.bearing} (${point.label}) ${highlightLabel}`}
+      aria-label={`밀착 나침반 — ${point.bearing} (${point.label}) ${highlightLabel}`}
     >
       <div className="flex flex-col items-center">
         {/* 상단 세로축 라벨 (원 바깥) */}

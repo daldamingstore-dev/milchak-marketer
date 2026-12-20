@@ -57,7 +57,7 @@ const GROUPS: {
   {
     key: "create",
     label: "만들기",
-    home: { href: "/channel-kit", label: "4대 채널 세팅 폼", icon: icon("M4 9l1.2-4h13.6L20 9M5 9v10h14V9M9 19v-5h6v5") },
+    home: { href: "/channel-kit", label: "4대 채널 최적화 세팅", icon: icon("M4 9l1.2-4h13.6L20 9M5 9v10h14V9M9 19v-5h6v5") },
     items: [
       { href: "/photo", label: "사진→4채널 원고·카드", icon: icon("M4 6h16v13H4zM8 12l3 3 3-3 4 4") },
       { href: "/studio", label: "주간 글감", icon: icon("M4 20h4l11-11-4-4L4 16z") },
