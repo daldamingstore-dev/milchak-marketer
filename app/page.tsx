@@ -106,13 +106,34 @@ export default function LandingPage() {
                 <br />
                 <span className="text-mint">방향이 달라서입니다.</span>
               </h1>
-              <p className="mt-5 max-w-xl text-[15px] leading-relaxed break-keep text-white/70 sm:text-[17px]">
-                <b className="font-bold text-white">
-                  7년·1,500명 현장 데이터로 찾은 내 가게 밀착 나침반.
-                </b>{" "}
-                채널 최적화 세팅부터 매일의 콘텐츠까지,{" "}
-                <b className="font-bold text-mint">전담 밀착 비서</b>가 매출로 연결해 드립니다.
-              </p>
+              <div className="mt-5 flex max-w-xl flex-col gap-2.5 text-[14px] leading-[1.9] break-keep text-white/60 sm:text-[16px]">
+                <p>
+                  <span className="inline-block rounded-lg bg-amber-300/15 px-1.5 py-0.5 text-[16px] leading-[1.35] font-bold text-amber-200 ring-1 ring-amber-300/35 sm:px-2 sm:text-[19px]">
+                    7년·1,500명 현장 데이터
+                  </span>
+                  <span className="mr-1 font-normal">로 찾은</span>
+                  <br />
+                  <span className="inline-block rounded-lg bg-mint px-1.5 py-0.5 text-[16px] leading-[1.35] font-extrabold text-night shadow-[0_6px_18px_-8px_rgba(16,185,129,0.9)] sm:px-2 sm:text-[19px]">
+                    내 가게 밀착 나침반
+                  </span>
+                  <span className="font-normal">.</span>
+                </p>
+                <p>
+                  <span className="inline-block rounded-lg bg-violet-300/15 px-1.5 py-0.5 text-[16px] leading-[1.35] font-bold text-violet-200 ring-1 ring-violet-300/35 sm:px-2 sm:text-[19px]">
+                    채널 최적화 세팅
+                  </span>
+                  <span className="mr-1 font-normal">부터</span>
+                  <span className="inline-block rounded-lg bg-rose-300/15 px-1.5 py-0.5 text-[16px] leading-[1.35] font-bold text-rose-200 ring-1 ring-rose-300/35 sm:px-2 sm:text-[19px]">
+                    매일의 콘텐츠
+                  </span>
+                  <span className="font-normal">까지,</span>
+                  <br />
+                  <span className="inline-block rounded-lg bg-amber-200 px-1.5 py-0.5 text-[16px] leading-[1.35] font-extrabold text-night shadow-[0_6px_18px_-8px_rgba(251,191,36,0.9)] sm:px-2 sm:text-[19px]">
+                    전담 밀착 비서가 매출로 연결
+                  </span>
+                  <span className="ml-1 font-normal">해 드립니다.</span>
+                </p>
+              </div>
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <StartCta className="inline-flex h-14 items-center justify-center rounded-2xl bg-mint px-6 text-[16px] font-extrabold text-night shadow-[0_16px_40px_-14px_rgba(16,185,129,0.8)] transition hover:brightness-105 active:scale-[0.99]">
