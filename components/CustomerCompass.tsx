@@ -74,7 +74,7 @@ function Dial({ angle, activeSector }: { angle: number; activeSector: string }) 
         />
       </g>
 
-      {/* 에메랄드 민트 바늘 (0° = 위, 시계 방향) */}
+      {/* 에메랄드 민트 바늘 (0° = 위, 시계 방향) — 날렵한 직선 화살촉(arrowhead) 끝으로 방향을 1초 만에 읽습니다 */}
       <g
         style={{
           transform: `rotate(${angle}deg)`,
@@ -87,21 +87,13 @@ function Dial({ angle, activeSector }: { angle: number; activeSector: string }) 
           x1="110"
           y1="110"
           x2="110"
-          y2="30"
+          y2="36"
           stroke="#34D399"
           strokeWidth="9"
           strokeLinecap="round"
           opacity="0.18"
         />
-        <line
-          x1="110"
-          y1="110"
-          x2="110"
-          y2="30"
-          stroke="#10B981"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-        />
+        {/* 꼬리 (반대 방향 · 차분한 회색) */}
         <line
           x1="110"
           y1="110"
@@ -111,8 +103,29 @@ function Dial({ angle, activeSector }: { angle: number; activeSector: string }) 
           strokeWidth="2"
           strokeLinecap="round"
         />
-        <circle cx="110" cy="30" r="8" fill="#10B981" fillOpacity="0.22" />
-        <circle cx="110" cy="30" r="5" fill="#10B981" stroke="#FFFFFF" strokeWidth="2" />
+        <path d="M110 143 L115 135 L110 137 L105 135 Z" fill="#94A3B8" />
+        {/* 바늘 대 (직선) */}
+        <line
+          x1="110"
+          y1="110"
+          x2="110"
+          y2="36"
+          stroke="#10B981"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
+        {/* 미니멀 직선 화살촉: 날렵한 4점 카이트 — (위 끝) → (오른 날) → (안쪽 노치) → (왼 날) */}
+        <path
+          d="M110 16 L121.5 45 L110 38.5 L98.5 45 Z"
+          fill="#10B981"
+          stroke="#FFFFFF"
+          strokeWidth="1.6"
+          strokeLinejoin="miter"
+        />
+        {/* 화살촉 안쪽 하이라이트 (입체감 · 얇은 직선 하나) */}
+        <path d="M110 21.5 L110 37.5" stroke="#A7F3D0" strokeWidth="1.4" strokeLinecap="round" opacity="0.9" />
+        {/* 중심 고정점 */}
+        <circle cx="110" cy="110" r="3.2" fill="#10B981" stroke="#FFFFFF" strokeWidth="1.6" />
       </g>
 
       {/* 정중앙 MILCHAK 원형 배지 */}
