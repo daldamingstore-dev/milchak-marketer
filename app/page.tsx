@@ -150,7 +150,7 @@ export default function LandingPage() {
               </dl>
             </div>
 
-            <div className="mil-float flex justify-center lg:justify-end">
+            <div className="flex justify-center lg:justify-end">
               <CompassDemo />
             </div>
           </div>

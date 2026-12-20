@@ -103,21 +103,4 @@ body {
     36px 36px;
 }
 
-@keyframes mil-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-.mil-float {
-  animation: mil-float 5s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mil-float {
-    animation: none;
-  }
 }
