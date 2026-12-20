@@ -110,7 +110,7 @@ export default function LandingPage() {
                 <b className="font-bold text-white">
                   7년·1,500명 현장 데이터로 찾은 내 가게 밀착 나침반.
                 </b>{" "}
-                1순위 채널 최적화부터 매일의 콘텐츠까지,{" "}
+                채널 최적화 세팅부터 매일의 콘텐츠까지,{" "}
                 <b className="font-bold text-mint">전담 밀착 비서</b>가 매출로 연결해 드립니다.
               </p>
 
