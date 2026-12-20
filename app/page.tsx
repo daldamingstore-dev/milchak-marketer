@@ -99,15 +99,19 @@ export default function LandingPage() {
                 <span className="h-1.5 w-1.5 rounded-full bg-mint" aria-hidden />
                 소상공인 AI 마케팅 비서 · BETA
               </p>
-              <h1 className="mt-5 text-[29px] leading-[1.24] font-extrabold tracking-[-0.03em] text-white sm:text-[42px] lg:text-[48px]">
-                오늘 우리 가게 홍보,
+              <h1 className="mt-5 text-[28px] leading-[1.26] font-extrabold tracking-[-0.03em] break-keep text-white sm:text-[40px] lg:text-[46px]">
+                열심히 올리는데 매출이
                 <br />
-                <span className="text-mint">뭘 고쳐야 손님이 올까요?</span>
+                안 오르는 이유,
+                <br />
+                <span className="text-mint">방향이 달라서입니다.</span>
               </h1>
-              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-white/70 sm:text-[17px]">
-                <b className="font-bold text-white">방향을 알아야 매출이 오릅니다.</b> 7년·1,500명
-                데이터로 맞춘 내 가게만의 나침반으로, 매출 오르는 세팅과 글을 5분 만에 잡고
-                매일 챙겨 드리는 <b className="font-bold text-mint">전담 밀착 비서</b>.
+              <p className="mt-5 max-w-xl text-[15px] leading-relaxed break-keep text-white/70 sm:text-[17px]">
+                <b className="font-bold text-white">
+                  7년·1,500명 현장 데이터로 찾은 내 가게만의 나침반.
+                </b>{" "}
+                1순위 세팅부터 매일의 콘텐츠까지,{" "}
+                <b className="font-bold text-mint">전담 밀착 비서</b>가 매출로 연결해 드립니다.
               </p>
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
