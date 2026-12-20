@@ -13,8 +13,10 @@ export function buildBrief(input: {
   toneRules: string[];
   /** AI가 판정한 채널 매트릭스(예시면 넣지 않음) */
   matrix?: ChannelMatrix | null;
+  /** /checkup 비즈니스 캔버스 · 가게 정보 · 비즈니스 DNA 한 줄들 */
+  extra?: string[];
 }): string {
-  const { brand, statement, bottleneck, toneRules, matrix } = input;
+  const { brand, statement, bottleneck, toneRules, matrix, extra } = input;
   const top = bottleneck.areas[bottleneck.top];
   const facts: [string, string][] = [
     ["손님·상품", brand.q1],
@@ -46,6 +48,13 @@ export function buildBrief(input: {
           ...matrixText(matrix)
             .split("\n")
             .map((l) => "- " + l),
+          "",
+        ]
+      : []),
+    ...(extra && extra.length
+      ? [
+          "## 비즈니스 캔버스 · 고객 가치 설계",
+          ...extra.map((l) => `- ${l}`),
           "",
         ]
       : []),

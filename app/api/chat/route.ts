@@ -6,6 +6,8 @@ import {
   QUESTION_MAX_LENGTH,
   tooLongResponse,
 } from "@/lib/ai/chat";
+import { leanCanvasPromptText } from "@/lib/checkupContext";
+import { readLatestCheckupProfile } from "@/lib/checkupServer";
 import { gateActiveUser } from "@/lib/entitlement";
 import { getUserBrandId } from "@/lib/supabase/auth";
 import { getRemaining, limitMessageFor, logUsage } from "@/lib/usage";
@@ -30,7 +32,7 @@ export async function POST(request: Request) {
     const msg =
       gate.response.status === 401
         ? "로그인이 필요해요."
-        : "7일 무료 체험 쿠폰을 입력하거나 요금제를 신청하면 밀착코치에게 바로 물어볼 수 있어요.";
+        : "초대 쿠폰을 입력하거나 요금제를 신청하면 밀착코치에게 바로 물어볼 수 있어요.";
     return reply({ ...noticeResponse(msg), locked: true, fallback: true }, gate.response.status);
   }
 
@@ -69,7 +71,15 @@ export async function POST(request: Request) {
   }
 
   // 질문 임베딩부터 AI 호출이므로, 근거 0건이어도 1회로 셉니다.
-  const { response, model, ms } = await askCoach(question, brandId);
+  // /checkup Step 4 비즈니스 캔버스(린 캔버스)도 밀착코치 프롬프트에 함께 넣습니다.
+  let leanText = "";
+  try {
+    const latest = await readLatestCheckupProfile(gate.token);
+    leanText = leanCanvasPromptText(latest?.profile);
+  } catch {
+    leanText = "";
+  }
+  const { response, model, ms } = await askCoach(question, brandId, leanText);
   await logUsage({
     userId: gate.userId,
     kind: "chat",

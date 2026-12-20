@@ -14,8 +14,13 @@ import { AI_TRIAL_LIMIT } from "@/lib/plans";
 // 무료 체험 쿠폰 등록(기본 7일). 카드 등록·자동 결제 0원.
 // POST { code } → { ok, entitlement?, message, dbReady? }
 // - 쿠폰 표(coupons)의 기간(기본 7일, /admin 에서 1~365일 설정)만큼 정확히 이용권을 열고 만료일이 지나면 자동 잠금.
-// - 같은 회원이 같은 쿠폰을 두 번 쓰지 못합니다(coupon_redemptions unique).
+// - 체험 쿠폰은 계정당 1회만: 같은 계정(user_id)이 coupon_redemptions 에서 한 번이라도 쿠폰을 쓴 적이 있으면
+//   (만료 후에도 포함) 다른 쿠폰 코드를 넣더라도 재사용·연장을 절대 허용하지 않습니다.
+//   (DB unique index coupon_redemptions_one_per_user 로 동시 요청도 막습니다 — 013 SQL)
 // - 011 SQL 전이면 dbReady:false 와 준비 중 안내로 우아하게 폴백합니다.
+
+const ONE_TRIAL_MESSAGE =
+  "무료 체험 쿠폰은 계정당 1회만 사용할 수 있어요. 계속 이용하려면 요금제를 신청해 주세요.";
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -81,37 +86,49 @@ export async function POST(request: Request) {
       return json({ ok: false, message: "사용 횟수를 모두 쓴 쿠폰이에요." }, 400);
     }
 
-    // 같은 회원이 이미 쓴 쿠폰인지 확인
-    const { data: prev, error: prevErr } = await db
+    // 체험 쿠폰 1인 1회 엄격 제한: 같은 계정이 예전에 어떤 쿠폰이든 한 번이라도 썼으면(만료 후에도) 차단합니다.
+    const { data: prevRows, error: prevErr } = await db
       .from("coupon_redemptions")
-      .select("id")
-      .eq("coupon_code", code)
+      .select("id, coupon_code, redeemed_at")
       .eq("user_id", user.id)
-      .abortSignal(AbortSignal.timeout(5_000))
-      .maybeSingle();
+      .limit(1)
+      .abortSignal(AbortSignal.timeout(5_000));
     if (prevErr && !isMissingTable(prevErr.code)) {
       throw new Error(`${prevErr.code ?? ""} ${prevErr.message}`.trim());
     }
-    if (prev) {
-      return json({ ok: false, message: "이미 사용한 쿠폰이에요." }, 409);
+    if (Array.isArray(prevRows) && prevRows.length > 0) {
+      return json({ ok: false, message: ONE_TRIAL_MESSAGE }, 409);
     }
 
-    // 기존 이용권이 아직 살아 있으면 그 만료일 뒤로 연장, 아니면 지금부터 정확히 days 일
-    const days = Math.min(365, Math.max(1, Number(coupon.days) || 7));
-    let base = new Date();
+    // 기존 이용권 확인: 체험(coupon)으로 이미 열린 기록이 있으면(만료 후에도) 다시 열거나 연장하지 않습니다.
+    type EntRow = {
+      plan?: unknown;
+      source?: unknown;
+      status?: unknown;
+      expires_at?: unknown;
+    };
+    let cur: EntRow | null = null;
     try {
-      const { data: cur } = await db
+      const { data: curRow } = await db
         .from("member_entitlements")
-        .select("expires_at, status")
+        .select("plan, source, status, expires_at")
         .eq("user_id", user.id)
         .abortSignal(AbortSignal.timeout(5_000))
         .maybeSingle();
-      if (cur?.status === "active" && cur.expires_at) {
-        const t = new Date(String(cur.expires_at)).getTime();
-        if (Number.isFinite(t) && t > base.getTime()) base = new Date(t);
-      }
+      cur = (curRow ?? null) as EntRow | null;
     } catch {
-      // 기존 이용권을 못 읽어도 지금부터 계산
+      cur = null;
+    }
+    if (cur && (cur.plan === "coupon" || cur.source === "coupon")) {
+      return json({ ok: false, message: ONE_TRIAL_MESSAGE }, 409);
+    }
+
+    // 기존 유료 이용권이 아직 살아 있으면 그 만료일 뒤로 연장, 아니면 지금부터 정확히 days 일
+    const days = Math.min(365, Math.max(1, Number(coupon.days) || 7));
+    let base = new Date();
+    if (cur?.status === "active" && cur.expires_at) {
+      const t = new Date(String(cur.expires_at)).getTime();
+      if (Number.isFinite(t) && t > base.getTime()) base = new Date(t);
     }
     const expiresAt = expiryFromDays(days, base);
     const nowIso = new Date().toISOString();
@@ -127,7 +144,7 @@ export async function POST(request: Request) {
       .abortSignal(AbortSignal.timeout(5_000));
     if (redeemErr) {
       if ((redeemErr.code ?? "") === "23505") {
-        return json({ ok: false, message: "이미 사용한 쿠폰이에요." }, 409);
+        return json({ ok: false, message: ONE_TRIAL_MESSAGE }, 409);
       }
       throw new Error(`${redeemErr.code ?? ""} ${redeemErr.message}`.trim());
     }
@@ -160,7 +177,7 @@ export async function POST(request: Request) {
     return json({
       ok: true,
       dbReady: true,
-      message: `${days}일 무료 체험 이용권이 열렸어요. AI ${AI_TRIAL_LIMIT}회가 함께 열립니다. ${
+      message: `초대 쿠폰으로 ${days}일 무료 체험 이용권이 열렸어요. AI ${AI_TRIAL_LIMIT}회가 함께 열립니다. ${
         info.expiresAt
           ? new Date(info.expiresAt).toLocaleDateString("ko-KR", {
               timeZone: "Asia/Seoul",

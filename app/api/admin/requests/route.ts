@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { checkAdmin } from "@/lib/admin";
 import { daysLeftUntil, isMissingTable, planLabel } from "@/lib/entitlement";
+import { PLAN_CARDS, isPaidPlan, type PlanKey } from "@/lib/plans";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 // 대표 전용 /admin — 요금제 결제 신청 목록과 1클릭 승인.
@@ -21,7 +22,7 @@ interface AdminRequest {
   id: number;
   userId: string;
   email: string;
-  plan: "light" | "pro";
+  plan: PlanKey;
   planLabel: string;
   price: number;
   note: string;
@@ -30,7 +31,15 @@ interface AdminRequest {
   processedAt: string | null;
 }
 
-const PRICE: Record<"light" | "pro", number> = { light: 29000, pro: 59000 };
+const PRICE: Record<PlanKey, number> = {
+  light: PLAN_CARDS.light.priceNumber,
+  pro: PLAN_CARDS.pro.priceNumber,
+  vip: PLAN_CARDS.vip.priceNumber,
+};
+
+function planOf(v: unknown): PlanKey {
+  return isPaidPlan(v) ? v : "light";
+}
 
 export async function GET(request: Request) {
   await connection();
@@ -50,7 +59,7 @@ export async function GET(request: Request) {
       throw new Error(`${error.code ?? ""} ${error.message}`.trim());
     }
     const requests: AdminRequest[] = (data ?? []).map((r) => {
-      const plan = r.plan === "pro" ? "pro" : "light";
+      const plan = planOf(r.plan);
       return {
         id: Number(r.id),
         userId: String(r.user_id ?? ""),
@@ -114,7 +123,7 @@ export async function POST(request: Request) {
       return json({ ok: true, dbReady: true, message: "신청을 거절 처리했어요." });
     }
 
-    const plan = req.plan === "pro" ? "pro" : "light";
+    const plan = planOf(req.plan);
     const expiresAt = new Date(now.getTime() + 30 * 86_400_000).toISOString();
     const { error: entErr } = await db
       .from("member_entitlements")

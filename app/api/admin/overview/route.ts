@@ -1,5 +1,9 @@
 import { connection } from "next/server";
 import { checkAdmin } from "@/lib/admin";
+import { normalizeCheckupProfile } from "@/lib/checkup";
+import { resolveCompassAngle } from "@/lib/compass";
+import { dnaTypeForAngle } from "@/lib/dna";
+import { isMissingTable } from "@/lib/entitlement";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 // 운영자 보드 숫자와 가입 브랜드 목록. 운영자(ADMIN_EMAILS)만. 읽기 전용.
@@ -17,6 +21,32 @@ interface AdminBrandRow {
   owner: string;
   diagnoses: number;
   created_at: string;
+  /** 최신 checkups · usage_logs · coupon_redemptions 조인 */
+  compassAngle: number | null;
+  dnaTypeName: string;
+  aiTotal: number;
+  aiMonth: number;
+  couponCode: string;
+  couponChannel: string;
+}
+
+const COUPON_CHANNELS = [
+  { prefix: "CARD-", label: "명함 구매" },
+  { prefix: "CLASS-", label: "강의·수강생" },
+  { prefix: "EDU-", label: "소셜에듀텍" },
+  { prefix: "CONSULT-", label: "1:1 컨설팅" },
+  { prefix: "INSTA-", label: "인스타·SNS" },
+  { prefix: "VIP-", label: "VIP 초대" },
+] as const;
+
+function couponChannelLabel(code: string): string {
+  const up = code.toUpperCase();
+  return COUPON_CHANNELS.find((c) => up.startsWith(c.prefix))?.label ?? "";
+}
+
+function kstMonthStartIso(): string {
+  const kst = new Date(Date.now() + 9 * 3_600_000);
+  return new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), 1) - 9 * 3_600_000).toISOString();
 }
 
 const json = (body: unknown, status = 200) =>
@@ -90,15 +120,101 @@ export async function GET(request: Request) {
     perBrand.set(id, (perBrand.get(id) ?? 0) + 1);
   }
 
-  const list: AdminBrandRow[] = (brandRows.data ?? []).map((b) => ({
-    id: String(b.id),
-    name: String(b.name ?? ""),
-    industry: String(b.industry ?? ""),
-    area: String(b.area ?? ""),
-    owner: b.user_id ? maskEmail(emails.get(String(b.user_id)) ?? "") || "회원" : "예시 데이터",
-    diagnoses: perBrand.get(String(b.id)) ?? 0,
-    created_at: String(b.created_at ?? ""),
-  }));
+  // 회원별 최신 진단(나침반 각도·비즈니스 DNA) · AI 사용 · 유입 쿠폰 코드
+  const compassByUser = new Map<string, { angle: number | null; dna: string }>();
+  try {
+    const { data, error } = await db
+      .from("checkups")
+      .select("user_id, profile, scores, created_at")
+      .order("created_at", { ascending: false })
+      .limit(2000)
+      .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
+    if (error) {
+      if (!isMissingTable(error.code) && error.code !== "42703" && error.code !== "PGRST204") {
+        console.log(`[admin/overview] checkups 조회 실패 reason="${error.code ?? ""} ${error.message}"`);
+      }
+    } else {
+      for (const r of (data ?? []) as Record<string, unknown>[]) {
+        const uid = String(r.user_id ?? "");
+        if (!uid || compassByUser.has(uid)) continue;
+        const prof = normalizeCheckupProfile(r.profile);
+        if (!prof) {
+          compassByUser.set(uid, { angle: null, dna: "" });
+          continue;
+        }
+        try {
+          const angle = resolveCompassAngle(prof, (r.scores ?? null) as never);
+          compassByUser.set(uid, { angle, dna: dnaTypeForAngle(angle).name });
+        } catch {
+          compassByUser.set(uid, { angle: null, dna: "" });
+        }
+      }
+    }
+  } catch (e) {
+    console.log(`[admin/overview] checkups 조회 실패 reason="${e instanceof Error ? e.message : String(e)}"`);
+  }
+
+  const aiTotalByUser = new Map<string, number>();
+  const aiMonthByUser = new Map<string, number>();
+  try {
+    const monthStart = kstMonthStartIso();
+    const { data, error } = await db
+      .from("usage_logs")
+      .select("user_id, created_at")
+      .limit(50000)
+      .abortSignal(AbortSignal.timeout(8_000));
+    if (!error) {
+      for (const r of (data ?? []) as Record<string, unknown>[]) {
+        const uid = String(r.user_id ?? "");
+        if (!uid) continue;
+        aiTotalByUser.set(uid, (aiTotalByUser.get(uid) ?? 0) + 1);
+        if (String(r.created_at ?? "") >= monthStart) {
+          aiMonthByUser.set(uid, (aiMonthByUser.get(uid) ?? 0) + 1);
+        }
+      }
+    }
+  } catch (e) {
+    console.log(`[admin/overview] usage_logs 조회 실패 reason="${e instanceof Error ? e.message : String(e)}"`);
+  }
+
+  const couponByUser = new Map<string, string>();
+  try {
+    const { data, error } = await db
+      .from("coupon_redemptions")
+      .select("user_id, coupon_code, redeemed_at")
+      .order("redeemed_at", { ascending: false })
+      .limit(5000)
+      .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
+    if (!error) {
+      for (const r of (data ?? []) as Record<string, unknown>[]) {
+        const uid = String(r.user_id ?? "");
+        if (uid && !couponByUser.has(uid)) couponByUser.set(uid, String(r.coupon_code ?? ""));
+      }
+    }
+  } catch (e) {
+    console.log(`[admin/overview] coupon_redemptions 조회 실패 reason="${e instanceof Error ? e.message : String(e)}"`);
+  }
+
+  const list: AdminBrandRow[] = (brandRows.data ?? []).map((b) => {
+    const uid = b.user_id ? String(b.user_id) : "";
+    const c = compassByUser.get(uid);
+    const couponCode = couponByUser.get(uid) ?? "";
+    return {
+      id: String(b.id),
+      name: String(b.name ?? ""),
+      industry: String(b.industry ?? ""),
+      area: String(b.area ?? ""),
+      owner: b.user_id ? maskEmail(emails.get(uid) ?? "") || "회원" : "예시 데이터",
+      diagnoses: perBrand.get(String(b.id)) ?? 0,
+      created_at: String(b.created_at ?? ""),
+      compassAngle: c?.angle ?? null,
+      dnaTypeName: c?.dna ?? "",
+      aiTotal: aiTotalByUser.get(uid) ?? 0,
+      aiMonth: aiMonthByUser.get(uid) ?? 0,
+      couponCode,
+      couponChannel: couponChannelLabel(couponCode),
+    };
+  });
 
   return json({
     ok: !brandRows.error,

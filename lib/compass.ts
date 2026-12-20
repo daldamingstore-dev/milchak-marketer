@@ -149,6 +149,8 @@ export interface CompassZoneDetail {
   kitChannels: [KitChannelKey, KitChannelKey];
   studioChannels: [PostChannel, PostChannel];
   prescription: string;
+  /** 결과 카드에 보여 주는 핵심 실행 액션 2~3줄(짧은 불릿) */
+  actions: string[];
 }
 
 const COMPASS_ZONES: Record<string, CompassZoneDetail> = {
@@ -159,6 +161,11 @@ const COMPASS_ZONES: Record<string, CompassZoneDetail> = {
     studioChannels: ["place", "daangn"],
     prescription:
       "동네 상권 노출이 먼저인 구간이에요. 네이버 플레이스 첫 문장에 '지역+업종+대표 상품'을 넣고 대표 키워드 5개를 채운 뒤, 당근 비즈프로필 소식글로 반경 2km 이웃에게 단골 혜택을 매주 알리세요. 두 채널 소개글에 후기·실적 숫자를 같은 표현으로 넣으면 실력·검증 신뢰도 함께 올라갑니다.",
+    actions: [
+      "플레이스 첫 문장에 지역+업종+대표 상품",
+      "대표 키워드 5개 빈칸 없이 채우기",
+      "당근 소식으로 단골 혜택 주 1회 알리기",
+    ],
   },
   "local-proof-style": {
     zoneLabel: "실력·검증 중심 · 동네 상권 밀착",
@@ -167,6 +174,11 @@ const COMPASS_ZONES: Record<string, CompassZoneDetail> = {
     studioChannels: ["place", "blog"],
     prescription:
       "실력·검증이 먼저 보여야 손님이 움직이는 구간이에요. 네이버 플레이스와 구글 비즈니스 프로필에 연차·건수·후기 숫자처럼 같은 근거를 나란히 넣고, 블로그 후기·사례 글을 주 1회 발행해 검색에서 다시 만나게 하세요. 당근 소식글은 단골 재방문 안내용으로 가볍게 쓰세요.",
+    actions: [
+      "플레이스·구글에 연차·건수·후기 숫자",
+      "블로그 후기·사례 글 주 1회 발행",
+      "당근 소식은 단골 재방문 안내용으로",
+    ],
   },
   "national-proof-style": {
     zoneLabel: "실력·검증 중심 · 온라인 확장",
@@ -175,6 +187,11 @@ const COMPASS_ZONES: Record<string, CompassZoneDetail> = {
     studioChannels: ["blog", "instagram"],
     prescription:
       "실력·검증을 무기로 온라인에서 찾게 하는 구간이에요. 구글 비즈니스 프로필 업체 설명에 실적·후기 숫자를 넣어 지도·AI 검색에서 먼저 잡히게 하고, 인스타그램 프로필 첫 줄에 '누구에게 뭘 잘하는지'를 3초 안에 보여 주세요. 블로그 사례 글로 검색 신뢰를 쌓으면 문의 전환이 빨라집니다.",
+    actions: [
+      "구글 업체 설명에 실적·후기 숫자 넣기",
+      "인스타 첫 줄에 누구·무엇 3초 소개",
+      "블로그 사례 글로 검색 신뢰 쌓기",
+    ],
   },
   "national-proof-scope": {
     zoneLabel: "온라인 확장 중심 · 실력·검증 보강",
@@ -183,6 +200,11 @@ const COMPASS_ZONES: Record<string, CompassZoneDetail> = {
     studioChannels: ["instagram", "blog"],
     prescription:
       "온라인 확장 속도가 중요한 구간이에요. 인스타그램 릴스·카드뉴스로 도달을 넓히면서 프로필 바이오와 고정 게시물에 실적·후기 숫자를 박아 신뢰를 같이 올리세요. 구글 비즈니스 프로필 새 소식과 블로그 후기 글이 검색에서 받쳐 주면 문의가 끊기지 않습니다.",
+    actions: [
+      "인스타 릴스·카드뉴스로 도달 넓히기",
+      "바이오·고정 게시물에 실적·후기 숫자",
+      "구글 새 소식·블로그 후기 주 1회",
+    ],
   },
   "national-mood-scope": {
     zoneLabel: "온라인 확장 중심 · 분위기·감성",
@@ -191,6 +213,11 @@ const COMPASS_ZONES: Record<string, CompassZoneDetail> = {
     studioChannels: ["instagram", "blog"],
     prescription:
       "온라인 확장을 감성·비주얼로 밀어붙이는 구간이에요. 인스타그램 첫 장·첫 줄을 시선을 붙잡는 장면으로 만들고 해시태그 8~10개로 도달을 넓히세요. 구글 비즈니스 프로필 사진·소개를 같은 톤으로 맞추면 '어디서 파는지' 검색하는 손님이 바로 찾습니다.",
+    actions: [
+      "인스타 첫 장·첫 줄로 시선 붙잡기",
+      "해시태그 8~10개로 도달 넓히기",
+      "구글 사진·소개를 같은 톤으로 맞추기",
+    ],
   },
   "national-mood-style": {
     zoneLabel: "분위기·감성 중심 · 온라인 확장",
@@ -199,6 +226,11 @@ const COMPASS_ZONES: Record<string, CompassZoneDetail> = {
     studioChannels: ["instagram", "place"],
     prescription:
       "감성·분위기가 선택 이유인 구간이에요. 인스타그램 피드를 한 가지 무드로 통일하고 주 2~3회 발행하며, 첫 장은 분위기 사진·첫 줄은 공감 문장으로 시작하세요. 매장·상품이 있다면 네이버 플레이스 사진과 소식도 같은 무드로 맞춰 '저장'하게 만들면 재방문과 저장이 함께 늘어요.",
+    actions: [
+      "인스타 피드를 한 가지 무드로 통일",
+      "첫 장 분위기 사진·첫 줄 공감 문장",
+      "플레이스 사진·소식도 같은 무드로",
+    ],
   },
   "local-mood-style": {
     zoneLabel: "분위기·감성 중심 · 동네 상권",
@@ -207,6 +239,11 @@ const COMPASS_ZONES: Record<string, CompassZoneDetail> = {
     studioChannels: ["instagram", "daangn"],
     prescription:
       "근처 손님이 사진과 분위기로 고르는 구간이에요. 인스타그램 첫 장은 분위기 사진, 캡션 첫 줄은 후킹 문장으로 올리고 해시태그에 동네 이름을 넣으세요. 당근 비즈프로필 소식글에는 같은 사진과 단골 혜택·예약 방법을 함께 올리면 동네 재방문이 붙습니다.",
+    actions: [
+      "인스타 첫 장 분위기 사진·후킹 첫 줄",
+      "해시태그에 동네 이름 꼭 넣기",
+      "당근 소식에 같은 사진·단골 혜택",
+    ],
   },
   "local-mood-scope": {
     zoneLabel: "동네 상권 중심 · 분위기·감성 보강",
@@ -215,6 +252,11 @@ const COMPASS_ZONES: Record<string, CompassZoneDetail> = {
     studioChannels: ["daangn", "instagram"],
     prescription:
       "동네 이웃에게 먼저 닿는 구간이에요. 당근 비즈프로필 한 줄 소개에 동네 이름과 가게 이름을 넣고 주 1회 소식글로 단골 혜택을 알리세요. 인스타그램에는 같은 분위기 사진을 모아 두고 동네 해시태그를 섞으면 '동네 맛집·가게'로 검색될 때 함께 보입니다.",
+    actions: [
+      "당근 한 줄 소개에 동네+가게 이름",
+      "주 1회 소식으로 단골 혜택 알리기",
+      "인스타에 동네 해시태그 섞기",
+    ],
   },
 };
 
@@ -233,6 +275,8 @@ export interface CompassDetail {
   primaryKey: KitChannelKey;
   primaryChannel: string;
   prescription: string;
+  /** 결과 카드용 핵심 실행 액션 2~3줄 */
+  actions: string[];
   axisShare: { scope: number; style: number };
 }
 
@@ -282,6 +326,7 @@ export function compassDetailAtAngle(angle: number): CompassDetail {
     primaryKey: kitChannels[0],
     primaryChannel: channels[0],
     prescription: `${basePrescription} 지금 각도(${a}°)는 ${scopeWord} ${scopeShare}% · ${styleWord} ${styleShare}% 비율이에요. ${note}`,
+    actions: zone?.actions ?? sector.checklist,
     axisShare: { scope: scopeShare, style: styleShare },
   };
 }
@@ -342,6 +387,7 @@ export function compassPointAtAngle(angle: number): CompassPoint {
     zone: detail.zone,
     zoneLabel: detail.zoneLabel,
     axisShare: detail.axisShare,
+    actions: detail.actions,
   };
 }
 
@@ -497,11 +543,13 @@ export function profileAnswersText(
   const flow = CHECKUP_INFLOWS.find((f) => f.key === profile?.inflowType);
   const strength = CHECKUP_STRENGTHS.find((s) => s.key === profile?.strengthType);
   const hasDna = !!profile?.dna && Object.values(profile.dna).some((v) => v !== 3);
+  const hasLean = !!profile?.leanCanvas && Object.values(profile.leanCanvas).some((a) => a?.choice || a?.custom);
   return [
     `업종 ${profile?.industry || "선택 안 함"}`,
     `유입 ${flow?.label ?? "선택 안 함"}`,
     `강점 ${strength?.label ?? "선택 안 함"}`,
-    ...(hasDna ? ["비즈니스 DNA 8문항 반영"] : []),
+    ...(hasDna ? ["비즈니스 DNA 16문항 반영"] : []),
+    ...(hasLean ? ["비즈니스 캔버스 반영"] : []),
   ].join(" · ");
 }
 

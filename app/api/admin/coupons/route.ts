@@ -5,20 +5,27 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 // 대표 전용 /admin — 쿠폰 코드 발급(사용 횟수·유효기간·며칠 무료) 및 현황 관리.
 // GET   → { ok, dbReady, coupons: AdminCoupon[] }
-// POST  { code?, days?, maxUses?, expiresAt?, note? } → { ok, dbReady, coupon, message }
+// POST  { code?, prefix?, days?, maxUses?, expiresAt?, note? } → { ok, dbReady, coupon, message }
 // PATCH { code, active } → { ok, dbReady, message }  (켜기/끄기)
+// prefix: 유입 채널 접두사(CARD- / CLASS- / EDU- / CONSULT- / INSTA- / VIP-). 없으면 MILCHAK-.
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+/** /admin 유입 채널 빠른 선택 칩과 같은 접두사 목록 */
+const CHANNEL_PREFIXES = ["CARD-", "CLASS-", "EDU-", "CONSULT-", "INSTA-", "VIP-"];
 
-function randomCode(len = 6): string {
+function randomPart(len = 6): string {
   let out = "";
   for (let i = 0; i < len; i += 1) {
     out += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
   }
-  return `MILCHAK-${out}`;
+  return out;
+}
+
+function randomCode(prefix = "MILCHAK-", len = 6): string {
+  return `${prefix}${randomPart(len)}`;
 }
 
 function normalizeCode(v: unknown): string {
@@ -95,7 +102,7 @@ export async function POST(request: Request) {
   const daysRaw = Number(body.days);
   const days = Number.isFinite(daysRaw) && daysRaw > 0 ? Math.min(365, Math.round(daysRaw)) : 7;
   const maxRaw = Number(body.maxUses);
-  const maxUses = Number.isFinite(maxRaw) && maxRaw > 0 ? Math.min(100000, Math.round(maxRaw)) : 1;
+  const maxUses = Number.isFinite(maxRaw) && maxRaw > 0 ? Math.min(100000, Math.round(maxRaw)) : 999;
   const note =
     typeof body.note === "string"
       ? Array.from(body.note.replace(/\s+/g, " ").trim()).slice(0, 120).join("")
@@ -106,11 +113,13 @@ export async function POST(request: Request) {
     if (Number.isFinite(t.getTime())) expiresAt = t.toISOString();
   }
   const given = normalizeCode(body.code);
+  const rawPrefix = normalizeCode(body.prefix);
+  const prefix = CHANNEL_PREFIXES.includes(rawPrefix) ? rawPrefix : "MILCHAK-";
   const db = createServerSupabase();
 
   try {
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      const code = given || randomCode();
+      const code = given || randomCode(prefix);
       const { data, error } = await db
         .from("coupons")
         .insert({

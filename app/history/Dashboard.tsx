@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AdminModeButton } from "@/components/Sidebar";
+import FirstDayMission from "@/components/FirstDayMission";
 import { STORAGE_KEYS } from "@/lib/brand";
 import { authHeader } from "@/lib/supabase/client";
 import { useIsAdmin } from "@/lib/useIsAdmin";
@@ -318,6 +319,9 @@ export default function Dashboard() {
           </span>
         </div>
       </header>
+
+      {/* 7일 체험 첫날 미션 배지 */}
+      <FirstDayMission />
 
       {/* 운영 리포트(오늘·1주일·한 달) */}
       <ReportPanel />

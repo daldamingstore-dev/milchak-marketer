@@ -159,7 +159,7 @@ export default function PhotoView() {
 
   async function run() {
     if (locked) {
-      openPaywall("7일 무료 체험 쿠폰을 입력하면 내 사진으로 4채널 원고와 카드뉴스를 만들 수 있어요.");
+      openPaywall("초대 쿠폰을 입력하면 내 사진으로 4채널 원고와 카드뉴스를 만들 수 있어요.");
       return;
     }
     if (!canRun) return;
@@ -400,7 +400,7 @@ export default function PhotoView() {
           className="mt-4 h-14 w-full rounded-2xl bg-navy text-[17px] font-bold text-white shadow-sm hover:bg-slate-800 disabled:bg-ink/15 disabled:text-ink/45"
         >
           {locked
-            ? "7일 무료 체험으로 내 사진 4채널 원고 만들기 →"
+            ? "초대 쿠폰으로 내 사진 4채널 원고 만들기 →"
             : busy
               ? "사진과 메모를 읽고 4채널 원고를 쓰는 중… (최대 1분)"
               : "📸 4채널 원고 + 카드 문구 만들기"}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import CustomerCompass from "@/components/CustomerCompass";
+import FirstDayMission from "@/components/FirstDayMission";
 import { PreviewBanner } from "@/components/Paywall";
 import { STORAGE_KEYS } from "@/lib/brand";
 import { readSavedCompass, sectorInfoFor } from "@/lib/compass";
@@ -54,7 +55,7 @@ export default function HomeView() {
     try {
       if (new URLSearchParams(window.location.search).get("coupon") === "1") {
         openedCoupon.current = true;
-        openPaywall("무료 체험 쿠폰 코드를 입력하면 내 가게로 모든 기능이 열려요.");
+        openPaywall("초대 쿠폰 코드를 입력하면 내 가게로 모든 기능이 열려요.");
       }
     } catch {
       // ignore
@@ -102,11 +103,13 @@ export default function HomeView() {
 
       {locked && <PreviewBanner sampleName={SAMPLE_BRAND.name} />}
 
-      {/* 원형 고객 나침반 카드 */}
+      <FirstDayMission />
+
+      {/* 원형 밀착 나침반 카드 */}
       <section className="mil-card flex flex-col gap-3 p-5" aria-label="내 마케팅 나침반">
         <header className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-[18px] leading-tight font-bold">고객 나침반</h2>
+            <h2 className="text-[18px] leading-tight font-bold">밀착 나침반</h2>
             <p className="mt-0.5 text-[12px] text-ink/50">
               우리 가게 고객 접점 좌표 ·{" "}
               {locked ? `${SAMPLE_BRAND.name}(샘플)` : isSample ? "샘플 (진단 전)" : "내 가게"}
@@ -183,7 +186,7 @@ export default function HomeView() {
               type="button"
               onClick={() =>
                 openPaywall(
-                  "7일 무료 체험 쿠폰을 입력하면 내 가게 정보로 세팅 폼과 원고를 바로 만들 수 있어요.",
+                  "초대 쿠폰을 입력하면 내 가게 정보로 세팅 폼과 원고를 바로 만들 수 있어요.",
                 )
               }
               className="flex h-12 flex-1 items-center justify-center rounded-xl bg-navy text-[15px] font-bold text-white shadow-sm transition active:scale-[0.99]"

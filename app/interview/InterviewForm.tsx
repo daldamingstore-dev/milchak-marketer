@@ -75,7 +75,7 @@ async function saveBrand(brand: Brand): Promise<void> {
 
 /** 진단 시작 전 안내: 진단을 마치면 받는 것 */
 const RESULTS = [
-  "내 가게 4방향 고객 나침반 위치",
+  "내 가게 4방향 밀착 나침반 위치",
   "유입·신뢰·전환 맞춤 점수",
   "시간·예산 여건에 딱 맞춘 이번 주 실행 방법 3가지",
 ];

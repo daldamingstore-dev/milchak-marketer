@@ -50,7 +50,7 @@ ${AEO_LABELS.slice(0, 4)
   .join("\n")}
    그리고 5번째 '${AEO_LABELS[4]}'의 tip 1줄도 써 주세요(판정은 하지 않아도 됩니다).
 5) tone_rules: 이 가게 글의 말투 규칙 3개(각 30자 이내).
-6) matrix: 4방향 고객 나침반(밀착 채널 매트릭스) 판정.
+6) matrix: 4방향 밀착 나침반(밀착 채널 매트릭스) 판정.
    - scope: 손님이 주로 가게 근처(걸어서·차로 가까운 동네)에서 오면 "local", 지역과 상관없이 전국(온라인·택배·원거리 방문)에서 오면 "national".
    - style: 손님이 후기·전문성·결과를 확인하고 고르면 "proof", 사진·분위기·취향을 보고 고르면 "mood".
    - reason: 업종·상권·인터뷰 답에서 판단한 근거 1줄(60자 이내).
@@ -178,7 +178,7 @@ export interface ReportRun {
 const len = (s: string) => Array.from(s).length;
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
-function buildUser(brand: StatementBrand, retryReason?: string): string {
+function buildUser(brand: StatementBrand, retryReason?: string, checkupContext = ""): string {
   const lines = [
     "[가게 정보]",
     ...brandFactLines(brand),
@@ -191,6 +191,13 @@ function buildUser(brand: StatementBrand, retryReason?: string): string {
     "[붙여 넣은 프로필·글]",
     brand.profile_text.trim() || "(없음)",
   ];
+  if (checkupContext) {
+    lines.push(
+      "",
+      checkupContext,
+      "→ 처방·프로필 소개글·실행 방법 3가지는 이 비즈니스 캔버스(고객의 아픈 고민·원하는 결과·한 끗 차별점·재방문 장치)와 가게 기본 정보를 우선 반영하세요.",
+    );
+  }
   if (retryReason)
     lines.push(
       "",
@@ -329,10 +336,11 @@ function check(raw: string, brand: StatementBrand): Checked {
   };
 }
 
-/** 실패해도 던지지 않습니다(value=null). */
+/** 실패해도 던지지 않습니다(value=null). checkupContext: /checkup 비즈니스 캔버스 프롬프트 블록 */
 export async function generateReport(
   brand: StatementBrand,
   images: LlmImage[] = [],
+  checkupContext = "",
 ): Promise<ReportRun> {
   const startedAt = Date.now();
   const controller = new AbortController();
@@ -351,7 +359,7 @@ export async function generateReport(
         const res = await callLlm({
           system: images.length ? SYSTEM + CAPTURE_SYSTEM : SYSTEM,
           images,
-          user: buildUser(brand, reason || undefined),
+          user: buildUser(brand, reason || undefined, checkupContext),
           signal: controller.signal,
           jsonSchema: images.length
             ? {

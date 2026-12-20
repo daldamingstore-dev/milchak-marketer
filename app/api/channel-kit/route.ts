@@ -5,13 +5,18 @@ import {
   cleanText,
   isKitChannel,
 } from "@/lib/channelKit";
+import { buildCheckupContext } from "@/lib/checkupContext";
+import { readLatestCheckupProfile } from "@/lib/checkupServer";
+import { normalizeLeanCanvas } from "@/lib/leanCanvas";
 import { getRemaining, limitMessageFor, logUsage } from "@/lib/usage";
 import type { ChannelKitInput, ChannelKitResponse } from "@/types";
 
 // 4대 채널 3초 최적화: 재료 3칸(누구·불편·해결 숫자) → 소개글·키워드·소식글·예약 안내.
-// POST { channel, who, pain, proof, brandName?, area? }
+// POST { channel, who, pain, proof, brandName?, area?, leanCanvas? }
 // → { ok, result, fallback, remaining, limitReached?, message? }
-// AI가 실패해도 기본 문구 틀로 ok:true 를 돌려줍니다.
+// - /checkup Step 4 비즈니스 캔버스(leanCanvas)가 있으면 프롬프트에 반영합니다.
+//   요청에 없으면 최근 /checkup 기록(checkups.profile)에서 읽어 보태요.
+// - AI가 실패해도 기본 문구 틀로 ok:true 를 돌려줍니다.
 
 const json = (body: ChannelKitResponse, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -29,6 +34,7 @@ export async function POST(request: Request) {
   if (!isKitChannel(body.channel)) {
     return json({ ok: false, message: "채널을 먼저 골라 주세요." }, 400);
   }
+  const leanFromBody = normalizeLeanCanvas(body.leanCanvas);
   const input: ChannelKitInput = {
     channel: body.channel,
     who: cleanText(body.who, 120),
@@ -36,12 +42,22 @@ export async function POST(request: Request) {
     proof: cleanText(body.proof, 120),
     brandName: cleanText(body.brandName, 40),
     area: cleanText(body.area, 30),
+    leanCanvas: leanFromBody,
   };
   if (!input.who || !input.pain || !input.proof) {
     return json(
       { ok: false, message: "누구·불편·해결 숫자 3칸을 모두 적어 주세요." },
       400,
     );
+  }
+
+  // 비즈니스 캔버스 프롬프트: 요청에 없으면 최근 /checkup 기록에서 읽습니다.
+  let canvasContext = "";
+  if (leanFromBody) {
+    canvasContext = buildCheckupContext({ industry: "", inflowType: "", strengthType: "", leanCanvas: leanFromBody }).text;
+  } else {
+    const latest = await readLatestCheckupProfile(gate.token);
+    canvasContext = latest?.profile ? buildCheckupContext(latest.profile).text : "";
   }
 
   const { remaining } = await getRemaining(gate.userId, gate.entitlement);
@@ -58,7 +74,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const run = await generateChannelKit(input);
+  const run = await generateChannelKit(input, canvasContext);
   await logUsage({
     userId: gate.userId,
     kind: "channel",

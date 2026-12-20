@@ -3,16 +3,21 @@ import { weeklyFocus } from "@/lib/ai/diagnose";
 import { readImage } from "@/lib/ai/image";
 import { visionAvailable } from "@/lib/ai/vision";
 import { exampleTopics, generateWeekly } from "@/lib/ai/weekly";
+import { buildCheckupContext } from "@/lib/checkupContext";
+import { readLatestCheckupProfile } from "@/lib/checkupServer";
+import { normalizeLeanCanvas } from "@/lib/leanCanvas";
+import { readWeeklyFeedback } from "@/lib/weeklyFeedback";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getRemaining, limitMessageFor, logUsage } from "@/lib/usage";
 import type { StatementBrand, WeeklyTopic } from "@/types";
 
 // 콘텐츠 스튜디오: 새 글감 3개 × 5대 채널 원고(+ 카드뉴스 문구).
-// POST { brand?, photo?: dataURL, exclude?: string[] }
+// POST { brand?, photo?: dataURL, exclude?: string[], leanCanvas?, feedback? }
 // → { ok, topics, example, remaining, limitReached, message }
 // - 가게 정보: 화면이 보낸 인터뷰 답(brand)이 있으면 그것을, 없으면 DB brands 의 내 행을 씁니다.
+// - /checkup 비즈니스 캔버스(leanCanvas)와 기록 탭의 '이번 주 성과 체크'(feedback)를 프롬프트에 반영합니다.
 // - 사진이 있으면 Gemini 가 사진 속 제품·분위기를 원고에 반영합니다.
-// - 플랜 한도(체험 15 / 라이트 월 100 / 프로 월 300)에서 1회로 셉니다. AI가 모두 실패하면 예시 글감으로 화면을 엽니다.
+// - 플랜 한도(체험 15 / 라이트 월 100 / 프로 월 300 / VIP 월 600)에서 1회로 셉니다. AI가 모두 실패하면 예시 글감으로 화면을 엽니다.
 
 const FIELDS: (keyof StatementBrand)[] = [
   "name",
@@ -80,7 +85,7 @@ export async function POST(request: Request) {
         ok: false,
         topics: [],
         locked: true,
-        message: "7일 무료 체험 쿠폰을 입력하거나 요금제를 신청하면 바로 사용할 수 있어요.",
+        message: "초대 쿠폰을 입력하거나 요금제를 신청하면 바로 사용할 수 있어요.",
       },
       403,
     );
@@ -138,9 +143,29 @@ export async function POST(request: Request) {
 
   // 사진을 못 읽는 AI 설정이면 사진 없이 씁니다(화면에 알림).
   const usePhoto = photo && visionAvailable() ? photo : null;
+
+  // 비즈니스 캔버스: 요청에 담겨 오면 그것을, 없으면 최근 /checkup 기록에서 읽습니다.
+  const leanFromBody = normalizeLeanCanvas(body.leanCanvas);
+  let canvasContext = "";
+  if (leanFromBody) {
+    canvasContext = buildCheckupContext({
+      industry: "",
+      inflowType: "",
+      strengthType: "",
+      leanCanvas: leanFromBody,
+    }).text;
+  } else {
+    const latest = await readLatestCheckupProfile(gate.token);
+    canvasContext = latest?.profile ? buildCheckupContext(latest.profile).text : "";
+  }
+  // 기록 탭 '이번 주 문의·저장·방문 변화 10초 체크' → 다음 글감 추천에 반영
+  const feedback = readWeeklyFeedback(body.feedback);
+
   const run = await generateWeekly(brand, weeklyFocus(brand), {
     photo: usePhoto,
     exclude,
+    context: canvasContext,
+    feedback,
   });
   const topics: WeeklyTopic[] = run.value ?? exampleTopics();
   await logUsage({

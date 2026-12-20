@@ -13,9 +13,17 @@ import {
   type DiagnosisSnapshot,
 } from "@/lib/lastDiagnosis";
 import { fileToDataUrl } from "@/lib/photo";
+import { hasLeanCanvasSignal, leanCanvasRows } from "@/lib/leanCanvas";
+import { readSavedLeanCanvas } from "@/lib/leanCanvasStore";
 import { normalizeBrand } from "@/lib/questions";
 import { authHeader } from "@/lib/supabase/client";
-import type { SavedCompass, WeeklyTopic } from "@/types";
+import { useEntitlement } from "@/lib/useEntitlement";
+import {
+  WEEKLY_TREND_EMOJI,
+  WEEKLY_TREND_LABEL,
+  latestWeeklyFeedback,
+} from "@/lib/weeklyFeedback";
+import type { CheckupLeanCanvas, SavedCompass, WeeklyFeedback, WeeklyTopic } from "@/types";
 import BrandCardMaker from "./BrandCardMaker";
 
 // 콘텐츠 스튜디오: 사진 올리기 → 이번 주 글감(5대 채널) → 카드뉴스 제작기.
@@ -44,13 +52,20 @@ export default function Studio() {
   // 지금까지 본 글감 제목(겹치지 않게 서버에 보냄)
   const [seen, setSeen] = useState<string[]>([]);
   const [round, setRound] = useState(0);
-  // 4방향 고객 나침반 추천 주력 채널 (진단 결과에서 저장된 위치)
+  // 4방향 밀착 나침반 추천 주력 채널 (진단 결과에서 저장된 위치)
   const [compass, setCompass] = useState<SavedCompass | null>(null);
+  // /checkup Step 4 비즈니스 캔버스 · 기록 탭 성과 피드백 (다음 글감 추천에 반영)
+  const [leanCanvas, setLeanCanvas] = useState<CheckupLeanCanvas | null>(null);
+  const [feedback, setFeedback] = useState<WeeklyFeedback | null>(null);
+  const ent = useEntitlement();
 
   useEffect(() => {
     let alive = true;
     Promise.resolve().then(() => {
-      if (alive) setCompass(readSavedCompass());
+      if (!alive) return;
+      setCompass(readSavedCompass());
+      setLeanCanvas(readSavedLeanCanvas());
+      setFeedback(latestWeeklyFeedback());
     });
     loadSnapshot().then((snap) => {
       if (!alive) return;
@@ -116,7 +131,13 @@ export default function Studio() {
           "content-type": "application/json",
           ...(await authHeader()),
         },
-        body: JSON.stringify({ brand: draftBrand(), photo, exclude: titles }),
+        body: JSON.stringify({
+          brand: draftBrand(),
+          photo,
+          exclude: titles,
+          leanCanvas: leanCanvas && hasLeanCanvasSignal(leanCanvas) ? leanCanvas : null,
+          feedback: feedback ?? null,
+        }),
         signal: AbortSignal.timeout(120_000),
       });
       const d = (await res.json()) as {
@@ -177,6 +198,58 @@ export default function Studio() {
             className="mt-3 inline-flex min-h-9 items-center rounded-xl bg-mint px-3 py-1.5 text-[13px] font-bold text-navy"
           >
             채널 최적화로 1순위 채널 문구 만들기 →
+          </Link>
+        </section>
+      )}
+
+      {leanCanvas && hasLeanCanvasSignal(leanCanvas) && (
+        <section
+          aria-label="비즈니스 캔버스 반영"
+          className="rounded-2xl border border-line bg-white p-4 shadow-sm"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[13px] font-bold text-ink">
+              🧩 비즈니스 캔버스 · 고객 가치 설계를 글감에 반영 중
+            </p>
+            <Link href="/checkup" className="text-[12px] font-bold text-mint-strong hover:underline">
+              비즈니스 캔버스 고치기 →
+            </Link>
+          </div>
+          <dl className="mt-2 grid gap-1.5 sm:grid-cols-2">
+            {leanCanvasRows(leanCanvas).map((r) => (
+              <div key={r.key} className="rounded-xl bg-slate-50 px-3 py-2 text-[12px] leading-snug">
+                <dt className="font-bold text-mint-strong">
+                  {r.no} {r.label}
+                </dt>
+                <dd className="mt-0.5 font-semibold text-ink/80">{r.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      {feedback && (
+        <section
+          aria-label="지난주 성과 피드백 반영"
+          className="flex flex-col gap-1.5 rounded-2xl border border-mint/40 bg-mint-soft px-4 py-3 text-[13px] shadow-sm sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="text-ink/80">
+            <b className="text-mint-strong">
+              지난주 성과 피드백 반영 중 · {WEEKLY_TREND_EMOJI[feedback.trend]}{" "}
+              {WEEKLY_TREND_LABEL[feedback.trend]}
+            </b>
+            {feedback.bestTopic ? ` · 잘된 글감 “${feedback.bestTopic}”` : ""}
+            {ent.status === "active" && ent.plan === "light" ? (
+              <span className="mt-0.5 block text-[12px] text-ink/55">
+                라이트 · 주간 성과 피드백 AI 리포트 & 다음 주 자동 처방은 프로부터 열려요.
+              </span>
+            ) : null}
+          </p>
+          <Link
+            href="/tracker"
+            className="shrink-0 text-[12px] font-bold text-mint-strong hover:underline"
+          >
+            이번 주 체크 바꾸기 →
           </Link>
         </section>
       )}

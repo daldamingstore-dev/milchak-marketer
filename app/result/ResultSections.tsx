@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import CopyButton from "@/components/CopyButton";
 import CustomerCompass from "@/components/CustomerCompass";
+import { BeginnerStudioGuide } from "@/components/BeginnerGuide";
 import { AREA_LABELS } from "@/lib/bottleneck";
 import { compassPoint, readSavedCompass, saveCompass } from "@/lib/compass";
 import { RUBRIC_LABELS, RUBRIC_MAX } from "@/lib/diagnosis";
@@ -114,8 +115,8 @@ export function MatrixSection({
 
   if (!matrix) {
     return (
-      <section aria-label="4방향 고객 나침반" className={className}>
-        <Title no={1} title="4방향 고객 나침반" />
+      <section aria-label="4방향 밀착 나침반" className={className}>
+        <Title no={1} title="4방향 밀착 나침반" />
         <p className="mt-1 text-[13px] text-ink/45">
           밀착 채널 매트릭스 — 가로축(동네 ↔ 온라인) × 세로축(실력·검증 ↔ 분위기·감성)
         </p>
@@ -133,12 +134,12 @@ export function MatrixSection({
   ].join("\n");
   return (
     <section
-      aria-label="4방향 고객 나침반 (밀착 채널 매트릭스)"
+      aria-label="4방향 밀착 나침반 (밀착 채널 매트릭스)"
       className={className}
     >
       <Title
         no={1}
-        title="4방향 고객 나침반"
+        title="4방향 밀착 나침반"
         example={example}
         right={<CopyButton text={planText} label="채널 처방 전체" />}
       />
@@ -672,6 +673,9 @@ export function WeeklySection({
           </span>
         </div>
       </div>
+
+      {/* 각 채널 결과 아래: 초보용 1-2-3 복붙 안내 */}
+      <BeginnerStudioGuide channel={ch} />
     </section>
   );
 }

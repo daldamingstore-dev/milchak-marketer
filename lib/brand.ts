@@ -49,4 +49,10 @@ export const STORAGE_KEYS = {
   board: "milchak:board-v1",
   /** V2 · 4방향 고객 나침반 최근 위치(추천 주력 채널 연결용) */
   compass: "milchak:compass-v1",
+  /** /checkup 4단계 입력 중간 저장(이탈 방지) */
+  checkupDraft: "milchak:checkup-draft-v1",
+  /** /checkup Step 4 린 캔버스 · 고객 가치 설계 (채널킷·스튜디오·코치 연결용) */
+  leanCanvas: "milchak:lean-canvas-v1",
+  /** 기록 탭: 주간 문의·저장·방문 변화 10초 체크(다음 콘텐츠 추천 반영) */
+  weeklyFeedback: "milchak:weekly-feedback-v1",
 } as const;

@@ -9,14 +9,14 @@ import "server-only";
 const TOSS_API = "https://api.tosspayments.com/v1";
 
 export interface TossPlanCode {
-  plan: "light" | "pro";
+  plan: "light" | "pro" | "vip";
   /** 토스 대시보드에 등록한 상품(플랜) 코드 */
   planCode: string;
   amount: number;
   orderName: string;
 }
 
-export const TOSS_PLANS: Record<"light" | "pro", TossPlanCode> = {
+export const TOSS_PLANS: Record<"light" | "pro" | "vip", TossPlanCode> = {
   light: {
     plan: "light",
     planCode: process.env.TOSS_PLAN_LIGHT_CODE || "MILCHAK_LIGHT_30D",
@@ -28,6 +28,12 @@ export const TOSS_PLANS: Record<"light" | "pro", TossPlanCode> = {
     planCode: process.env.TOSS_PLAN_PRO_CODE || "MILCHAK_PRO_30D",
     amount: 59000,
     orderName: "밀착마케터 프로 월 구독",
+  },
+  vip: {
+    plan: "vip",
+    planCode: process.env.TOSS_PLAN_VIP_CODE || "MILCHAK_VIP_30D",
+    amount: 129000,
+    orderName: "밀착마케터 VIP 올인원 월 구독",
   },
 };
 

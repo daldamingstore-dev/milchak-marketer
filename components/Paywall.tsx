@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { authHeader } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/useAuth";
+import { PLAN_CARD_LIST, type PlanKey } from "@/lib/plans";
 import {
   openPaywall,
   PAYWALL_EVENT,
@@ -14,34 +15,8 @@ import {
 
 // 유료 잠금 안내 모달 + 맛보기 배지 + 잠금 화면(쿠폰 입력·요금제 신청).
 // 7일 무료 체험: 코드 입력 → 정확히 7일(쿠폰별 설정 일수, 기본 7일) 이용권 활성화 → 만료일 지나면 자동 잠금.
-// 요금제: 라이트 월 29,000원 / 프로 월 59,000원 → 결제 신청 → /admin 1클릭 승인.
-
-const PLANS = [
-  {
-    key: "light" as const,
-    label: "라이트",
-    price: "월 29,000원",
-    desc: "처음 시작하는 사장님",
-    items: [
-      "100점 진단 · 원형 나침반 처방",
-      "4대 채널 세팅 폼",
-      "AI 글·진단 월 100회",
-      "카드뉴스 200종 무제한",
-    ],
-  },
-  {
-    key: "pro" as const,
-    label: "프로",
-    price: "월 59,000원",
-    desc: "매주 꾸준히 발행하는 사장님",
-    items: [
-      "라이트의 모든 기능",
-      "사진→4채널 원고 (블로그 1,200자+)",
-      "AI 글·진단 월 300회",
-      "카드뉴스 200종 무제한",
-    ],
-  },
-];
+// 요금제: 라이트 월 29,000원(주력 채널 1곳 집중 최적화) / 프로 월 59,000원(추천 · 4대 채널 올(ALL) 최적화) / VIP 올인원 월 129,000원 → 결제 신청 → /admin 1클릭 승인.
+// 세 플랜 카드는 lib/plans.ts 의 PLAN_CARD_LIST 하나를 랜딩·모달·잠금 안내가 함께 씁니다.
 
 function CouponForm({ onDone }: { onDone?: () => void }) {
   const auth = useAuth();
@@ -53,7 +28,7 @@ function CouponForm({ onDone }: { onDone?: () => void }) {
     if (busy) return;
     const c = code.trim();
     if (c.length < 3) {
-      setMsg({ kind: "err", text: "쿠폰 코드를 정확히 입력해 주세요." });
+      setMsg({ kind: "err", text: "초대 쿠폰 코드를 정확히 입력해 주세요." });
       return;
     }
     setBusy(true);
@@ -83,7 +58,7 @@ function CouponForm({ onDone }: { onDone?: () => void }) {
     return (
       <div>
         <label htmlFor="coupon-code" className="text-[13px] font-bold text-ink">
-          무료 체험 쿠폰 코드
+          초대 쿠폰 코드
         </label>
         <div className="mt-1.5 flex gap-2">
           <input
@@ -111,7 +86,7 @@ function CouponForm({ onDone }: { onDone?: () => void }) {
           </button>
         </div>
         <p className="mt-1.5 text-[12px] leading-relaxed text-ink/55">
-          카드 등록·자동 결제 0원. 등록일부터 정확히 7일간 열리고, 체험 기간 AI 15회를 쓸 수 있어요. 7일 뒤 자동으로 잠겨요.
+          초대 쿠폰 보유자만, 계정당 1회만 쓸 수 있어요. 카드 등록·자동 결제 0원, 등록일부터 정확히 7일간 열리고 체험 기간 AI 15회를 쓸 수 있어요. 7일 뒤 자동으로 잠겨요.
         </p>
         {msg && (
           <p
@@ -129,22 +104,22 @@ function CouponForm({ onDone }: { onDone?: () => void }) {
 
   return (
     <div className="rounded-xl border border-line bg-slate-50 px-4 py-3">
-      <p className="text-[13px] font-bold text-ink">무료 체험 쿠폰이 있나요?</p>
+      <p className="text-[13px] font-bold text-ink">초대 쿠폰이 있나요?</p>
       <p className="mt-1 text-[12.5px] leading-relaxed text-ink/60">
-        쿠폰 번호는 <b>로그인한 뒤</b> 입력할 수 있어요. 로그인 화면에서도 바로 넣을 수
+        초대 쿠폰 번호는 <b>로그인한 뒤</b> 입력할 수 있어요. 로그인 화면에서도 바로 넣을 수
         있습니다.
       </p>
       <Link
         href="/login?start=coupon"
         className="mt-2.5 inline-flex h-10 items-center rounded-xl bg-navy px-4 text-[13px] font-bold text-white"
       >
-        로그인하고 쿠폰 입력하기 →
+        로그인하고 초대 쿠폰 입력하기 →
       </Link>
     </div>
   );
 }
 
-function PlanRequestButton({ plan }: { plan: "light" | "pro" }) {
+function PlanRequestButton({ plan }: { plan: PlanKey }) {
   const auth = useAuth();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -249,16 +224,16 @@ export function PaywallHost() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="paywall-title"
-        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-line bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6"
+        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-line bg-white p-5 shadow-2xl sm:max-w-2xl sm:rounded-3xl sm:p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong">
               <span className="h-1.5 w-1.5 rounded-full bg-mint" aria-hidden />
-              7일 무료 체험 · 자동 결제 0원
+              초대 쿠폰 · 7일 무료 체험 · 자동 결제 0원
             </span>
             <h2 id="paywall-title" className="mt-2 text-[21px] leading-snug font-bold">
-              {active ? "이용권이 열려 있어요" : "7일 무료 체험으로 시작하기"}
+              {active ? "이용권이 열려 있어요" : "초대 쿠폰으로 7일 무료 체험 시작하기"}
             </h2>
           </div>
           <button
@@ -317,18 +292,29 @@ export function PaywallHost() {
           <p className="mt-0.5 text-[12px] text-ink/55">
             신청 후 대표 확인(1클릭)으로 열려요. 지금은 카드 등록·자동 결제가 일어나지 않아요.
           </p>
-          <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-            {PLANS.map((p) => (
+          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {PLAN_CARD_LIST.map((p) => (
               <div
                 key={p.key}
                 className={`flex flex-col rounded-2xl border p-4 ${
-                  p.key === "pro" ? "border-navy bg-slate-50" : "border-line bg-white"
+                  p.recommended ? "border-navy bg-slate-50" : "border-line bg-white"
                 }`}
               >
-                <span className="flex items-center justify-between">
-                  <span className="text-[14px] font-bold">{p.label}</span>
-                  {p.key === "pro" && (
-                    <span className="rounded-full bg-navy px-2 py-0.5 text-[10px] font-bold text-mint">
+                <span className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[14px] font-bold">{p.label}</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        p.recommended
+                          ? "bg-navy text-mint"
+                          : "border border-mint/50 bg-mint-soft text-mint-strong"
+                      }`}
+                    >
+                      {p.badge}
+                    </span>
+                  </span>
+                  {p.recommended && (
+                    <span className="rounded-full bg-mint px-2 py-0.5 text-[10px] font-bold text-night">
                       추천
                     </span>
                   )}
@@ -353,7 +339,7 @@ export function PaywallHost() {
           </div>
         </div>
         <p className="mt-3 text-[11.5px] leading-relaxed text-ink/45">
-          무료 체험 쿠폰은 만료일(기본 7일)이 지나면 자동으로 잠깁니다. 유료 플랜의 AI
+          초대 쿠폰은 계정당 1회만 사용할 수 있고, 만료일(기본 7일)이 지나면 자동으로 잠깁니다. 유료 플랜의 AI
           한도는 매월 1일(한국 시간)에 다시 채워지고, 대표 계정은 항상 모든 기능이 열려
           있어요.
         </p>
@@ -372,10 +358,10 @@ export function PreviewBanner({ sampleName = "온기제과" }: { sampleName?: st
       </p>
       <button
         type="button"
-        onClick={() => openPaywall("7일 무료 체험 쿠폰을 입력하면 샘플이 아닌 내 가게로 바로 만들 수 있어요.")}
+        onClick={() => openPaywall("초대 쿠폰을 입력하면 샘플이 아닌 내 가게로 바로 만들 수 있어요.")}
         className="h-10 shrink-0 rounded-xl bg-night px-4 text-[13px] font-bold text-white"
       >
-        7일 무료 체험 시작하기
+        초대 쿠폰으로 체험 시작하기
       </button>
     </div>
   );
@@ -384,7 +370,7 @@ export function PreviewBanner({ sampleName = "온기제과" }: { sampleName?: st
 /** 잠긴 기능을 열기 위한 큼직한 안내 카드 */
 export function LockPanel({
   title = "이 기능은 이용권을 열면 사용할 수 있어요",
-  desc = "7일 무료 체험 쿠폰을 입력하거나 요금제를 신청하면 내 가게 정보로 바로 만들 수 있어요. 카드 등록·자동 결제는 없어요.",
+  desc = "초대 쿠폰을 입력하거나 요금제를 신청하면 내 가게 정보로 바로 만들 수 있어요. 초대 쿠폰은 계정당 1회, 카드 등록·자동 결제는 없어요.",
 }: {
   title?: string;
   desc?: string;
@@ -397,6 +383,14 @@ export function LockPanel({
       </span>
       <h2 className="mt-4 text-[20px] leading-snug font-bold">{title}</h2>
       <p className="mt-2 text-[14px] leading-relaxed text-ink/60">{desc}</p>
+      <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-[12px] leading-relaxed text-ink/60">
+        <b className="text-ink">라이트 월 29,000원</b> · 주력 채널 1곳 집중 최적화 /{" "}
+        <b className="text-ink">프로 월 59,000원</b> · 4대 채널 올(ALL) 최적화 + AI 주간 성과 피드백·4주 로드맵 요약 리포트 /{" "}
+        <b className="text-ink">VIP 129,000원</b> · 대표 1:1 서면 확답·카피 첨삭·5쪽 풀 컨설팅 보고서 PDF
+        <span className="mt-1 block text-[11.5px] text-ink/45">
+          AI 피드백 리포트 · 프로는 2쪽 요약, VIP는 5쪽 풀 컨설팅 보고서 PDF
+        </span>
+      </p>
       {ent.status === "locked" && (
         <p className="mt-2 text-[12px] text-ink/45">
           {ent.dbReady
@@ -410,7 +404,7 @@ export function LockPanel({
           onClick={() => openPaywall()}
           className="h-12 flex-1 rounded-xl bg-mint text-[15px] font-bold text-night shadow-sm transition active:scale-[0.98]"
         >
-          7일 무료 체험 시작하기
+          초대 쿠폰으로 체험 시작하기
         </button>
         <Link
           href="/"

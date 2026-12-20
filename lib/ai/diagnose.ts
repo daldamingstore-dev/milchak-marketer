@@ -53,13 +53,15 @@ export function weeklyFocus(brand: StatementBrand): string {
 export async function runDiagnosis(
   brand: StatementBrand,
   captures: LlmImage[] = [],
+  /** /checkup 결과 프롬프트 블록 (가게 정보 · 비즈니스 DNA · 비즈니스 캔버스) */
+  checkupContext = "",
 ): Promise<DiagnosisRun> {
   const focus = weeklyFocus(brand);
 
   const [st, rp, wk] = await Promise.all([
     suggestStatements(brand),
-    generateReport(brand, captures),
-    generateWeekly(brand, focus),
+    generateReport(brand, captures, checkupContext),
+    generateWeekly(brand, focus, { context: checkupContext }),
   ]);
 
   const statementsFailed =
@@ -101,6 +103,12 @@ export async function runDiagnosis(
     bottleneck,
     toneRules,
     matrix: rp.value ? matrix : null,
+    extra: checkupContext
+      ? checkupContext
+          .split("\n")
+          .map((l) => l.replace(/^[-→]\s*/, "").trim())
+          .filter((l) => l && !l.startsWith("["))
+      : [],
   });
 
   // 금지어 검수: 화면에 나가는 AI 결과 전체

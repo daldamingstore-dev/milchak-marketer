@@ -22,6 +22,12 @@ interface BrandRow {
   owner: string;
   diagnoses: number;
   created_at: string;
+  compassAngle?: number | null;
+  dnaTypeName?: string;
+  aiTotal?: number;
+  aiMonth?: number;
+  couponCode?: string;
+  couponChannel?: string;
 }
 
 type State =
@@ -130,13 +136,14 @@ export default function AdminBoard() {
           <p className="px-5 py-10 text-center text-ink/55">아직 가입한 브랜드가 없어요.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-[14px]">
+            <table className="w-full min-w-[860px] text-left text-[14px]">
               <thead className="bg-bg text-[13px] text-ink/55">
                 <tr>
                   <th className="px-5 py-2.5 font-semibold">가게</th>
                   <th className="px-3 py-2.5 font-semibold">업종</th>
                   <th className="px-3 py-2.5 font-semibold">지역</th>
                   <th className="px-3 py-2.5 font-semibold">계정</th>
+                  <th className="px-3 py-2.5 font-semibold">나침반 · AI · 유입 쿠폰</th>
                   <th className="px-3 py-2.5 text-right font-semibold">진단</th>
                   <th className="px-5 py-2.5 text-right font-semibold">가입일</th>
                 </tr>
@@ -168,6 +175,26 @@ export default function AdminBoard() {
                     </td>
                     <td className="px-3 py-3 text-ink/70">{b.area || "–"}</td>
                     <td className="px-3 py-3 text-ink/70">{b.owner}</td>
+                    <td className="px-3 py-3">
+                      <p className="text-[12.5px] font-semibold text-ink">
+                        {b.compassAngle !== null && b.compassAngle !== undefined
+                          ? `${b.compassAngle}° · ${b.dnaTypeName || "비즈니스 DNA"}`
+                          : "나침반 전"}
+                      </p>
+                      <p className="mt-0.5 text-[11.5px] text-ink/60 tabular-nums">
+                        AI 누적 {b.aiTotal ?? 0}회 · 이번 달 {b.aiMonth ?? 0}회
+                      </p>
+                      {b.couponCode && (
+                        <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px]">
+                          {b.couponChannel && (
+                            <span className="rounded-full bg-navy px-1.5 py-0.5 font-bold text-mint">
+                              {b.couponChannel}
+                            </span>
+                          )}
+                          <span className="font-mono text-ink/55">{b.couponCode}</span>
+                        </p>
+                      )}
+                    </td>
                     <td className="px-3 py-3 text-right">{b.diagnoses}회</td>
                     <td className="px-5 py-3 text-right text-ink/55">{formatDate(b.created_at)}</td>
                   </tr>
@@ -183,7 +210,7 @@ export default function AdminBoard() {
       <section aria-labelledby="billing">
         <div className="mb-3">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-night px-3 py-1 text-[12px] font-semibold text-mint">
-            유료 잠금 · 7일 무료 체험
+            유료 잠금 · 초대 쿠폰 7일 체험
           </span>
           <h2 id="billing" className="mt-2 text-[20px] font-bold">
             회원 이용권 · 결제 승인 · 쿠폰

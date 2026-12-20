@@ -1,10 +1,23 @@
 import { connection } from "next/server";
 import { checkAdmin } from "@/lib/admin";
+import { normalizeCheckupProfile, normalizeScores, areaScores } from "@/lib/checkup";
+import { compassPointAtAngle, resolveCompassAngle } from "@/lib/compass";
+import { dnaTypeForAngle } from "@/lib/dna";
 import { adminEmails, daysLeftUntil, isMissingTable, planLabel } from "@/lib/entitlement";
+import { storeIndustry } from "@/lib/storeInfo";
 import { createServerSupabase } from "@/lib/supabase/server";
+import type {
+  CheckupDnaAnswers,
+  CheckupLeanCanvas,
+  CheckupProfileAnswers,
+  CheckupScores,
+  CheckupStoreInfo,
+} from "@/types";
 
 // 대표 전용 /admin — 회원 목록 및 이용권(On/Off · 만료일 연장).
 // GET  → { ok, dbReady, members: AdminMember[] }
+//   회원별로 최신 checkups(상호명·업종·밀착 나침반 각도·비즈니스 DNA 유형) +
+//   usage_logs(누적·이번 달 AI 사용 횟수) + coupon_redemptions(유입 쿠폰 코드/채널) 를 붙여 돌려줍니다.
 // POST { userId, action: "grant" | "extend" | "revoke", days?, plan? } → { ok, dbReady, message, member? }
 // 011 SQL 전이면 dbReady:false 로 우아하게 폴백합니다(대표 계정은 항상 통과).
 
@@ -15,6 +28,26 @@ function maskEmail(v: string): string {
   const [id, domain] = v.split("@");
   if (!id || !domain) return "";
   return `${id.slice(0, 2)}***@${domain}`;
+}
+
+interface AdminMemberCheckup {
+  createdAt: string;
+  timing: string;
+  total: number | null;
+  areas: Record<string, number> | null;
+  bottleneckType: string | null;
+  weeklyInquiries: number | null;
+  memo: string;
+  scores: CheckupScores | null;
+  store: CheckupStoreInfo | null;
+  storeIndustry: string;
+  dna: CheckupDnaAnswers | null;
+  inflowType: string;
+  strengthType: string;
+  leanCanvas: CheckupLeanCanvas | null;
+  compassAngle: number | null;
+  dnaType: { emoji: string; name: string; tagline: string; strategy: string } | null;
+  compass: { angle: number; zoneLabel: string; primaryChannel: string; secondChannel: string } | null;
 }
 
 interface AdminMember {
@@ -30,6 +63,42 @@ interface AdminMember {
   expiresAt: string | null;
   daysLeft: number | null;
   isAdmin: boolean;
+  /** 최신 checkups.profile.store 기준 */
+  storeName: string;
+  industry: string;
+  /** 밀착 나침반 각도(0~359) · 비즈니스 DNA 유형 이름. 진단 전이면 null/"" */
+  compassAngle: number | null;
+  dnaTypeName: string;
+  /** usage_logs 건수 */
+  aiTotal: number;
+  aiMonth: number;
+  /** coupon_redemptions 최신 쿠폰 코드와 채널 이름 */
+  couponCode: string;
+  couponChannel: string;
+  /** 최신 checkup 전체 상세(진단 상세 보기 펼침용) */
+  latestCheckup: AdminMemberCheckup | null;
+}
+
+const COUPON_CHANNELS = [
+  { prefix: "CARD-", label: "명함 구매" },
+  { prefix: "CLASS-", label: "강의·수강생" },
+  { prefix: "EDU-", label: "소셜에듀텍" },
+  { prefix: "CONSULT-", label: "1:1 컨설팅" },
+  { prefix: "INSTA-", label: "인스타·SNS" },
+  { prefix: "VIP-", label: "VIP 초대" },
+] as const;
+
+function couponChannelLabel(code: string): string {
+  const up = code.toUpperCase();
+  return COUPON_CHANNELS.find((c) => up.startsWith(c.prefix))?.label ?? "";
+}
+
+/** 한국 시간 이번 달 1일 00:00 (UTC ISO) */
+function kstMonthStartIso(): string {
+  const kst = new Date(Date.now() + 9 * 3_600_000);
+  return new Date(
+    Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), 1) - 9 * 3_600_000,
+  ).toISOString();
 }
 
 const MAX_DAYS = 365;
@@ -76,6 +145,133 @@ export async function GET(request: Request) {
     console.log(`[admin/members] 이용권 조회 실패 reason="${e instanceof Error ? e.message : String(e)}"`);
   }
 
+  // ── 최신 checkups · usage_logs · coupon_redemptions 조인 (실패해도 회원 목록은 그대로) ──
+  const checkupMap = new Map<string, AdminMemberCheckup>();
+  try {
+    type CheckupRow = Record<string, unknown>;
+    const readCheckups = (columns: string) =>
+      db
+        .from("checkups")
+        .select(columns)
+        .order("created_at", { ascending: false })
+        .limit(2000)
+        .abortSignal(AbortSignal.timeout(6_000));
+    let { data, error } = await readCheckups(
+      "user_id, timing, total, areas, bottleneck_type, weekly_inquiries, memo, profile, scores, created_at",
+    );
+    if (error && (error.code === "42703" || error.code === "PGRST204")) {
+      // 예전 스키마(일부 열 없음)면 있는 열만 읽습니다.
+      ({ data, error } = await readCheckups("user_id, total, areas, profile, scores, created_at"));
+    }
+    if (error) {
+      if (!isMissingTable(error.code)) {
+        console.log(`[admin/members] checkups 조회 실패 reason="${error.code ?? ""} ${error.message}"`);
+      }
+    } else {
+      for (const raw of (data ?? []) as unknown as CheckupRow[]) {
+        const uid = String(raw.user_id ?? "");
+        if (!uid || checkupMap.has(uid)) continue;
+        const prof = normalizeCheckupProfile(raw.profile);
+        const rawScores = raw.scores && typeof raw.scores === "object" ? raw.scores : null;
+        const scores = rawScores ? normalizeScores(rawScores) : null;
+        const rawAreas = raw.areas && typeof raw.areas === "object" ? (raw.areas as Record<string, number>) : null;
+        const areas =
+          rawAreas ??
+          (scores
+            ? (areaScores(scores) as unknown as Record<string, number>)
+            : null);
+
+        let compassAngle: number | null = null;
+        let dnaType: AdminMemberCheckup["dnaType"] = null;
+        let compass: AdminMemberCheckup["compass"] = null;
+        if (prof) {
+          try {
+            compassAngle = resolveCompassAngle(prof, scores);
+            const dt = dnaTypeForAngle(compassAngle);
+            dnaType = { emoji: dt.emoji, name: dt.name, tagline: dt.tagline, strategy: dt.strategy };
+            const pt = compassPointAtAngle(compassAngle);
+            compass = {
+              angle: compassAngle,
+              zoneLabel: pt.zoneLabel ?? "",
+              primaryChannel: pt.primaryChannel ?? pt.channels[0],
+              secondChannel: pt.channels[1],
+            };
+          } catch {
+            compassAngle = null;
+          }
+        }
+        checkupMap.set(uid, {
+          createdAt: String(raw.created_at ?? ""),
+          timing: String(raw.timing ?? "before"),
+          total: typeof raw.total === "number" ? raw.total : null,
+          areas,
+          bottleneckType: typeof raw.bottleneck_type === "string" ? raw.bottleneck_type : null,
+          weeklyInquiries: typeof raw.weekly_inquiries === "number" ? raw.weekly_inquiries : null,
+          memo: typeof raw.memo === "string" ? raw.memo : "",
+          scores,
+          store: prof?.store ?? null,
+          storeIndustry: storeIndustry(prof?.store),
+          dna: prof?.dna ?? null,
+          inflowType: prof?.inflowType ?? "",
+          strengthType: prof?.strengthType ?? "",
+          leanCanvas: prof?.leanCanvas ?? null,
+          compassAngle,
+          dnaType,
+          compass,
+        });
+      }
+    }
+  } catch (e) {
+    console.log(`[admin/members] checkups 조회 실패 reason="${e instanceof Error ? e.message : String(e)}"`);
+  }
+
+  const usageTotal = new Map<string, number>();
+  const usageMonth = new Map<string, number>();
+  try {
+    const monthStart = kstMonthStartIso();
+    const { data, error } = await db
+      .from("usage_logs")
+      .select("user_id, created_at")
+      .limit(50000)
+      .abortSignal(AbortSignal.timeout(8_000));
+    if (error) {
+      console.log(`[admin/members] usage_logs 조회 실패 reason="${error.code ?? ""} ${error.message}"`);
+    } else {
+      for (const r of data ?? []) {
+        const uid = String(r.user_id ?? "");
+        if (!uid) continue;
+        usageTotal.set(uid, (usageTotal.get(uid) ?? 0) + 1);
+        if (String(r.created_at ?? "") >= monthStart) {
+          usageMonth.set(uid, (usageMonth.get(uid) ?? 0) + 1);
+        }
+      }
+    }
+  } catch (e) {
+    console.log(`[admin/members] usage_logs 조회 실패 reason="${e instanceof Error ? e.message : String(e)}"`);
+  }
+
+  const couponMap = new Map<string, string>();
+  try {
+    const { data, error } = await db
+      .from("coupon_redemptions")
+      .select("user_id, coupon_code, redeemed_at")
+      .order("redeemed_at", { ascending: false })
+      .limit(5000)
+      .abortSignal(AbortSignal.timeout(6_000));
+    if (error) {
+      if (!isMissingTable(error.code)) {
+        console.log(`[admin/members] coupon_redemptions 조회 실패 reason="${error.code ?? ""} ${error.message}"`);
+      }
+    } else {
+      for (const r of data ?? []) {
+        const uid = String(r.user_id ?? "");
+        if (uid && !couponMap.has(uid)) couponMap.set(uid, String(r.coupon_code ?? ""));
+      }
+    }
+  } catch (e) {
+    console.log(`[admin/members] coupon_redemptions 조회 실패 reason="${e instanceof Error ? e.message : String(e)}"`);
+  }
+
   const admins = adminEmails();
   const members: AdminMember[] = users.map((u) => {
     const mail = (u.email ?? "").toLowerCase();
@@ -90,6 +286,16 @@ export async function GET(request: Request) {
     const active =
       isAdmin ||
       (!!row && row.status === "active" && (!row.expires_at || (left !== null && left > 0)));
+
+    // 가게·진단 정보 (최신 checkups 기준)
+    const detail = checkupMap.get(u.id) ?? null;
+    const store = detail?.store ?? null;
+    const storeName = store?.name ?? "";
+    const industry = detail?.storeIndustry || "";
+    const compassAngle = detail?.compassAngle ?? null;
+    const dnaTypeName = detail?.dnaType?.name ?? "";
+    const couponCode = couponMap.get(u.id) ?? "";
+
     return {
       id: u.id,
       email: maskEmail(mail) || "(이메일 없음)",
@@ -103,6 +309,15 @@ export async function GET(request: Request) {
       expiresAt: row?.expires_at ?? null,
       daysLeft: left,
       isAdmin,
+      storeName,
+      industry,
+      compassAngle,
+      dnaTypeName,
+      aiTotal: usageTotal.get(u.id) ?? 0,
+      aiMonth: usageMonth.get(u.id) ?? 0,
+      couponCode,
+      couponChannel: couponChannelLabel(couponCode),
+      latestCheckup: detail,
     };
   });
   members.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
@@ -129,7 +344,13 @@ export async function POST(request: Request) {
   }
   const daysRaw = Number(body.days);
   const days = Number.isFinite(daysRaw) && daysRaw > 0 ? Math.min(MAX_DAYS, Math.round(daysRaw)) : 30;
-  const planIn = body.plan === "light" || body.plan === "pro" || body.plan === "coupon" ? body.plan : null;
+  const planIn =
+    body.plan === "light" ||
+    body.plan === "pro" ||
+    body.plan === "vip" ||
+    body.plan === "coupon"
+      ? body.plan
+      : null;
 
   const db = createServerSupabase();
   const now = new Date();

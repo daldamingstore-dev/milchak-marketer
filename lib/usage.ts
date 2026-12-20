@@ -11,6 +11,7 @@ import {
 // - coupon(무료 체험): 체험 기간 전체 15회
 // - light(라이트 29,000원): 매월 100회
 // - pro(프로 59,000원): 매월 300회
+// - vip(VIP 올인원 129,000원): 매월 600회
 // - admin(대표 계정): 무제한
 // - 200종 카드뉴스 Canvas는 AI를 부르지 않으므로 여기서 세지 않습니다(활성 사용자 무제한).
 // 쓰기·세기는 서버(비밀 키)만 합니다.
@@ -43,6 +44,7 @@ export function quotaFor(
   if (ent.status !== "active") return { limit: 0, scope: "locked" };
   if (ent.isAdmin || ent.plan === "admin") return { limit: 0, scope: "unlimited" };
   if (ent.plan === "pro") return { limit: AI_MONTHLY_LIMITS.pro, scope: "month" };
+  if (ent.plan === "vip") return { limit: AI_MONTHLY_LIMITS.vip, scope: "month" };
   if (ent.plan === "light") return { limit: AI_MONTHLY_LIMITS.light, scope: "month" };
   return { limit: AI_TRIAL_LIMIT, scope: "trial" };
 }

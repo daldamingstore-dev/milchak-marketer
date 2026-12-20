@@ -49,7 +49,7 @@ function schemaFor(input: ChannelKitInput) {
   };
 }
 
-function userPrompt(input: ChannelKitInput): string {
+function userPrompt(input: ChannelKitInput, canvasContext = ""): string {
   const spec = KIT_CHANNEL_MAP[input.channel];
   const lines = [
     `[채널] ${spec.label}`,
@@ -59,6 +59,13 @@ function userPrompt(input: ChannelKitInput): string {
     `[누구 — 핵심 고객] ${input.who}`,
     `[불편 — 손님의 고민] ${input.pain}`,
     `[해결 숫자 — 우리 가게의 해결·근거] ${input.proof}`,
+    ...(canvasContext
+      ? [
+          "",
+          canvasContext,
+          "→ 위 비즈니스 캔버스의 고객의 아픈 고민·원하는 결과·한 끗 차별점·재방문 장치를 intro·news·booking에 자연스럽게 녹이세요. 재료 3칸과 캔버스가 어긋나면 재료 3칸을 우선하고, 캔버스는 표현을 더 구체적으로 만드는 데만 씁니다.",
+        ]
+      : []),
     "",
     "[만들 것]",
     `1) intro: ${spec.introLabel}. ${spec.introMax}자 이내(공백·줄바꿈 포함). 첫 문장에 손님이 끝까지 읽을 이유가 보이게.`,
@@ -83,6 +90,7 @@ export interface ChannelKitRun {
 
 export async function generateChannelKit(
   input: ChannelKitInput,
+  canvasContext = "",
 ): Promise<ChannelKitRun> {
   const startedAt = Date.now();
   const run: ChannelKitRun = {
@@ -97,7 +105,7 @@ export async function generateChannelKit(
   try {
     const res = await callLlm({
       system: SYSTEM,
-      user: userPrompt(input),
+      user: userPrompt(input, canvasContext),
       signal: AbortSignal.timeout(TIMEOUT_MS),
       jsonSchema: schemaFor(input),
     });

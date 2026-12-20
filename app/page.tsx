@@ -8,7 +8,7 @@ import {
   StartCta,
 } from "@/components/landing/LandingClient";
 import { KIT_CHANNELS, textLength } from "@/lib/channelKit";
-import { AI_TRIAL_LIMIT, PLAN_FEATURES, TRIAL_NOTE } from "@/lib/plans";
+import { AI_TRIAL_LIMIT, PLAN_CARD_LIST, TRIAL_NOTE } from "@/lib/plans";
 import { SAMPLE_BRAND, SAMPLE_COACH_EXAMPLES, sampleKit } from "@/lib/sample";
 
 // 밀착마케터 쇼룸형 하이브리드 랜딩 (/)
@@ -88,7 +88,7 @@ export default function LandingPage() {
                 로그인
               </Link>
               <StartCta className="inline-flex h-9 shrink-0 items-center rounded-full bg-mint px-3.5 text-[13px] font-bold whitespace-nowrap text-night shadow-[0_0_24px_-4px_rgba(16,185,129,0.7)] transition hover:brightness-105">
-                7일 무료 체험
+                초대 쿠폰 체험
               </StartCta>
             </div>
           </nav>
@@ -106,9 +106,9 @@ export default function LandingPage() {
                 <br />
                 <span className="text-mint">방향이 달라서입니다.</span>
               </h1>
-              <div className="mt-5 flex max-w-xl flex-col gap-2.5 text-[14px] leading-[1.9] break-keep text-white/60 sm:text-[16px]">
+              <div className="mt-5 flex max-w-xl flex-col gap-2.5 text-[13.5px] leading-[1.9] break-keep text-white/55 sm:text-[15px]">
                 <p>
-                  <span className="inline-block rounded-lg bg-amber-300/15 px-1.5 py-0.5 text-[16px] leading-[1.35] font-bold text-amber-200 ring-1 ring-amber-300/35 sm:px-2 sm:text-[19px]">
+                  <span className="text-[16px] leading-[1.35] font-bold text-white sm:text-[19px]">
                     7년·1,500명 현장 데이터
                   </span>
                   <span className="mr-1 font-normal">로 찾은</span>
@@ -119,16 +119,16 @@ export default function LandingPage() {
                   <span className="font-normal">.</span>
                 </p>
                 <p>
-                  <span className="inline-block rounded-lg bg-violet-300/15 px-1.5 py-0.5 text-[16px] leading-[1.35] font-bold text-violet-200 ring-1 ring-violet-300/35 sm:px-2 sm:text-[19px]">
+                  <span className="text-[16px] leading-[1.35] font-bold text-white sm:text-[19px]">
                     채널 최적화 세팅
                   </span>
                   <span className="mr-1 font-normal">부터</span>
-                  <span className="inline-block rounded-lg bg-rose-300/15 px-1.5 py-0.5 text-[16px] leading-[1.35] font-bold text-rose-200 ring-1 ring-rose-300/35 sm:px-2 sm:text-[19px]">
+                  <span className="text-[16px] leading-[1.35] font-bold text-white sm:text-[19px]">
                     매일의 콘텐츠
                   </span>
                   <span className="font-normal">까지,</span>
                   <br />
-                  <span className="inline-block rounded-lg bg-amber-200 px-1.5 py-0.5 text-[16px] leading-[1.35] font-extrabold text-night shadow-[0_6px_18px_-8px_rgba(251,191,36,0.9)] sm:px-2 sm:text-[19px]">
+                  <span className="inline-block rounded-lg bg-mint px-1.5 py-0.5 text-[16px] leading-[1.35] font-extrabold text-night shadow-[0_6px_18px_-8px_rgba(16,185,129,0.9)] sm:px-2 sm:text-[19px]">
                     전담 밀착 비서가 매출로 연결
                   </span>
                   <span className="ml-1 font-normal">해 드립니다.</span>
@@ -137,7 +137,7 @@ export default function LandingPage() {
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <StartCta className="inline-flex h-14 items-center justify-center rounded-2xl bg-mint px-6 text-[16px] font-extrabold text-night shadow-[0_16px_40px_-14px_rgba(16,185,129,0.8)] transition hover:brightness-105 active:scale-[0.99]">
-                  7일 무료 체험으로 시작하기 →
+                  초대 쿠폰으로 7일 무료 체험 시작하기 →
                 </StartCta>
                 <Link
                   href="/login"
@@ -198,7 +198,7 @@ export default function LandingPage() {
         <section id="compass" className="mx-auto max-w-6xl px-5 py-14 lg:px-10 lg:py-20">
           <SectionHead
             no="01"
-            kicker="동그란 원형 고객 나침반"
+            kicker="동그란 원형 밀착 나침반"
             title={
               <>
                 사장님 가게의 방향을{" "}
@@ -485,7 +485,7 @@ export default function LandingPage() {
                   <LockedCopyButton
                     key={q}
                     label={q}
-                    reason="밀착코치 질문은 7일 무료 체험 쿠폰을 받은 계정에서 바로 실행돼요."
+                    reason="밀착코치 질문은 초대 쿠폰으로 체험 중인 계정(또는 구독자)에서 바로 실행돼요."
                     className="!h-8 !rounded-full !px-3 !text-[12px]"
                   />
                 ))}
@@ -499,67 +499,105 @@ export default function LandingPage() {
           <div className="mx-auto max-w-6xl px-5 py-14 lg:px-10 lg:py-20">
             <div className="mb-8 text-center">
               <span className="inline-flex items-center gap-2 rounded-full border border-mint/35 bg-mint/10 px-3 py-1 text-[12px] font-bold text-mint">
-                7일 무료 체험 · 자동 결제 0원
+                초대 쿠폰으로 7일 무료 체험 · 자동 결제 0원
               </span>
               <h2 className="mt-4 text-[26px] leading-snug font-extrabold sm:text-[34px]">
-                먼저 7일 무료 체험으로 써 보고,
+                초대 쿠폰으로 7일 무료 체험을 써 보고,
                 <br className="hidden sm:block" /> 마음에 들면 요금제로 이어가세요.
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-[14px] leading-relaxed text-white/60">
-                쿠폰 코드를 넣으면 카드 등록·자동 결제 0원으로 정확히 7일간 열리고, 체험
-                기간 AI {AI_TRIAL_LIMIT}회를 쓸 수 있어요. 7일 뒤 자동으로 잠깁니다. 유료
+                초대 쿠폰 보유자만 쓸 수 있고 계정당 1회만 사용할 수 있어요(요금제 신청 시
+                바로 시작). 쿠폰 코드를 넣으면 카드 등록·자동 결제 0원으로 정확히 7일간 열리고,
+                체험 기간 AI {AI_TRIAL_LIMIT}회를 쓸 수 있어요. 7일 뒤 자동으로 잠기고, 유료
                 구독은 신청 후 대표 확인(1클릭)으로 열려요.
               </p>
+              <p className="mx-auto mt-2 max-w-2xl text-[13px] leading-relaxed text-white/45">
+                라이트는 주력 채널 1곳 집중 최적화, 프로는 4대 채널 올(ALL) 최적화 + AI 주간
+                성과 피드백 & 4주 실행 로드맵 요약 리포트, VIP 올인원은 박미희 대표 직접 1:1 서면
+                확답 · 카피 첨삭 · 5쪽 VIP 풀 컨설팅 보고서 PDF + 매장 5곳 관리까지.
+              </p>
             </div>
-            <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
-              <div className="rounded-3xl border border-white/12 bg-white/[0.04] p-6">
-                <p className="text-[13px] font-bold text-mint">라이트</p>
-                <p className="mt-1 text-[34px] leading-none font-extrabold tabular-nums">
-                  월 29,000원
-                </p>
-                <p className="mt-1.5 text-[13px] text-white/55">처음 시작하는 사장님</p>
-                <ul className="mt-4 flex flex-col gap-2 text-[13.5px] text-white/80">
-                  {[...PLAN_FEATURES.light].map((f) => (
-                    <li key={f} className="flex gap-2">
-                      <span className="text-mint">✓</span>
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="rounded-3xl border border-mint/50 bg-mint/[0.08] p-6 shadow-[0_30px_80px_-40px_rgba(16,185,129,0.7)]">
-                <div className="flex items-center justify-between">
-                  <p className="text-[13px] font-bold text-mint">프로</p>
-                  <span className="rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-bold text-night">
-                    추천
-                  </span>
+            <div className="mx-auto grid max-w-5xl grid-cols-1 items-stretch gap-4 md:grid-cols-3">
+              {PLAN_CARD_LIST.map((p) => (
+                <div
+                  key={p.key}
+                  className={
+                    p.recommended
+                      ? "relative flex flex-col rounded-3xl border-2 border-mint bg-mint/[0.10] p-6 shadow-[0_30px_80px_-30px_rgba(16,185,129,0.8)] md:-my-2 md:py-8"
+                      : "flex flex-col rounded-3xl border border-white/12 bg-white/[0.04] p-6"
+                  }
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="flex flex-wrap items-center gap-2 text-[13px] font-bold text-mint">
+                      {p.label}
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                          p.recommended
+                            ? "bg-mint text-night"
+                            : "border border-mint/40 bg-mint/10 text-mint"
+                        }`}
+                      >
+                        {p.badge}
+                      </span>
+                    </p>
+                    {p.recommended && (
+                      <span className="shrink-0 rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-extrabold text-night">
+                        추천
+                      </span>
+                    )}
+                  </div>
+                  <p
+                    className={`mt-2 leading-none font-extrabold tabular-nums ${
+                      p.recommended ? "text-[36px]" : "text-[32px]"
+                    }`}
+                  >
+                    {p.price}
+                  </p>
+                  <p className="mt-1.5 text-[13px] text-white/55">{p.desc}</p>
+                  <ul
+                    className={`mt-4 flex flex-1 flex-col gap-2 text-[13.5px] ${
+                      p.recommended ? "text-white/90" : "text-white/80"
+                    }`}
+                  >
+                    {p.items.map((f) => (
+                      <li key={f} className="flex gap-2">
+                        <span className="text-mint">✓</span>
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <p className="mt-1 text-[34px] leading-none font-extrabold tabular-nums">
-                  월 59,000원
-                </p>
-                <p className="mt-1.5 text-[13px] text-white/55">
-                  매주 꾸준히 발행하는 사장님
-                </p>
-                <ul className="mt-4 flex flex-col gap-2 text-[13.5px] text-white/85">
-                  {[...PLAN_FEATURES.pro].map((f) => (
-                    <li key={f} className="flex gap-2">
-                      <span className="text-mint">✓</span>
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              ))}
             </div>
+            <div className="mx-auto mt-6 flex max-w-5xl flex-col items-center gap-2.5 rounded-2xl border border-mint/30 bg-mint/[0.06] px-4 py-3.5 text-center sm:flex-row sm:justify-between sm:text-left">
+              <p className="text-[13px] leading-relaxed text-white/80">
+                🎁 <b className="text-white">밀착마케터 구독자 전용 특전:</b> 「밀착 명함」 스탠다드 20%
+                할인(99,000원 → 79,000원) + 밀착 나침반·비즈니스 DNA 진단 결과 맞춤 문구 무료
+                세팅
+              </p>
+              <a
+                href="https://milchak-card.vercel.app/"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-9 shrink-0 items-center rounded-xl border border-mint/40 bg-white/5 px-3 text-[12.5px] font-bold text-mint hover:bg-white/10"
+              >
+                밀착 명함 구경하기 →
+              </a>
+            </div>
+            <p className="mx-auto mt-2.5 max-w-5xl text-center text-[12px] leading-relaxed text-white/45">
+              1:1 서면 피드백 리포트 · 프로는 AI 주간 성과 피드백 + AI 4주 실행 로드맵 요약 리포트, VIP 올인원은
+              박미희 대표 직접 1:1 서면 확답 · 카피 첨삭 · 여백 넉넉한 5쪽 VIP 풀 컨설팅 보고서 PDF로 드려요.
+            </p>
             <div className="mt-8 flex flex-col items-center gap-3">
               <StartCta className="inline-flex h-14 items-center justify-center rounded-2xl bg-mint px-7 text-[16px] font-extrabold text-night shadow-[0_16px_40px_-14px_rgba(16,185,129,0.8)] transition hover:brightness-105">
-                7일 무료 체험으로 시작하기 →
+                초대 쿠폰으로 7일 무료 체험 시작하기 →
               </StartCta>
               <p className="text-[12px] text-white/40">
                 이미 계정이 있다면{" "}
                 <Link href="/login" className="underline hover:text-white">
                   로그인
                 </Link>
-                후 쿠폰 번호를 입력하세요.
+                후 초대 쿠폰 번호를 입력하세요.
               </p>
             </div>
           </div>

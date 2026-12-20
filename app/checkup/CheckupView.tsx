@@ -20,6 +20,20 @@ import {
   dnaTypeForAngle,
 } from "@/lib/dna";
 import {
+  EMPTY_LEAN_CANVAS,
+  LEAN_CANVAS_KEYS,
+  SAMPLE_LEAN_CANVAS,
+  hasLeanCanvasSignal,
+  leanCanvasIndustryLabel,
+  leanCanvasIndustryOf,
+  leanCanvasPrescription,
+  leanCanvasQuestions,
+  leanCanvasRows,
+  normalizeLeanCanvas,
+} from "@/lib/leanCanvas";
+import { saveLeanCanvas } from "@/lib/leanCanvasStore";
+import { planCapability } from "@/lib/plans";
+import {
   EMPTY_STORE,
   STORE_BUDGETS,
   STORE_INDUSTRIES,
@@ -55,6 +69,8 @@ import type {
   CheckupComparison,
   CheckupDnaAnswers,
   CheckupDnaKey,
+  CheckupLeanCanvas,
+  CheckupLeanCanvasKey,
   CheckupQuestionId,
   CheckupRecord,
   CheckupStoreInfo,
@@ -87,6 +103,94 @@ function writeLocalCheckups(list: CheckupRecord[]) {
     localStorage.setItem(STORAGE_KEYS.checkups, JSON.stringify(list));
   } catch {
     // 저장 공간이 없어도 화면은 그대로
+  }
+}
+
+// ── 4단계 입력 중간 저장(이탈 방지) ──────────────────────────────
+// Step 1~4 입력값을 localStorage 에 자동 저장하고, 다시 들어오면 이어서 작성합니다.
+// 제출이 끝나면 지우고, 기록이 비어 있는 새 진단과 섞이지 않게 합니다.
+
+export interface CheckupDraft {
+  step: 1 | 2 | 3 | 4;
+  timing: CheckupTiming;
+  scores: CheckupScores;
+  weeklyInquiries: string;
+  memo: string;
+  store: CheckupStoreInfo;
+  dna: CheckupDnaAnswers;
+  leanCanvas: CheckupLeanCanvas;
+  inflowType: string;
+  strengthType: string;
+  savedAt: string;
+}
+
+function readCheckupDraft(): CheckupDraft | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.checkupDraft);
+    if (!raw) return null;
+    const o = JSON.parse(raw) as Partial<CheckupDraft> | null;
+    if (!o || typeof o !== "object") return null;
+    const step = o.step === 2 || o.step === 3 || o.step === 4 ? o.step : 1;
+    const store: CheckupStoreInfo = { ...EMPTY_STORE, ...(o.store ?? {}) };
+    const dna: CheckupDnaAnswers = { ...DEFAULT_DNA_ANSWERS };
+    for (const k of Object.keys(DEFAULT_DNA_ANSWERS) as CheckupDnaKey[]) {
+      const v = Number((o.dna as Record<string, unknown> | undefined)?.[k]);
+      if (Number.isFinite(v)) dna[k] = Math.min(5, Math.max(1, Math.round(v)));
+    }
+    const leanCanvas = normalizeLeanCanvas(o.leanCanvas) ?? { ...EMPTY_LEAN_CANVAS };
+    // 비어 있는 초기 초안(아무것도 안 적은 상태)은 무시합니다.
+    const touched =
+      !!store.name ||
+      !!store.industryKey ||
+      !!store.area ||
+      !!store.tenure ||
+      !!store.staff ||
+      !!store.marketingBudget ||
+      !!o.weeklyInquiries ||
+      !!o.memo ||
+      step > 1 ||
+      hasLeanCanvasSignal(leanCanvas) ||
+      Object.values(dna).some((v) => v !== 3);
+    if (!touched) return null;
+    const scores = { ...DEFAULT_CHECKUP_SCORES, ...(o.scores ?? {}) };
+    for (const k of Object.keys(scores) as CheckupQuestionId[]) {
+      const v = Number(scores[k]);
+      scores[k] = Number.isFinite(v) ? Math.min(10, Math.max(0, Math.round(v))) : 5;
+    }
+    return {
+      step,
+      timing: o.timing === "after" ? "after" : "before",
+      scores,
+      weeklyInquiries: typeof o.weeklyInquiries === "string" ? o.weeklyInquiries : "",
+      memo: typeof o.memo === "string" ? o.memo : "",
+      store,
+      dna,
+      leanCanvas,
+      inflowType: typeof o.inflowType === "string" ? o.inflowType : "",
+      strengthType: typeof o.strengthType === "string" ? o.strengthType : "",
+      savedAt: typeof o.savedAt === "string" ? o.savedAt : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCheckupDraft(draft: Omit<CheckupDraft, "savedAt">) {
+  try {
+    localStorage.setItem(
+      STORAGE_KEYS.checkupDraft,
+      JSON.stringify({ ...draft, savedAt: new Date().toISOString() }),
+    );
+  } catch {
+    // 저장 공간이 없어도 화면은 그대로
+  }
+}
+
+function clearCheckupDraft() {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.checkupDraft);
+  } catch {
+    // ignore
   }
 }
 
@@ -245,6 +349,8 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
   const store = record.profile?.store ?? null;
   const storeNote = storePrescriptionNote(store);
   const storeTip = storeActionTip(store);
+  const lean = record.profile?.leanCanvas ?? null;
+  const primaryForLean = compass.primaryChannel ?? compass.channels[0];
   return (
     <div className="flex flex-col gap-5">
       <section
@@ -312,13 +418,13 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
         )}
       </section>
 
-      {/* 4방향 고객 나침반 (밀착 채널 매트릭스) */}
+      {/* 비즈니스 DNA · 밀착 나침반 (각도별 맞춤 처방) */}
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[18px] font-bold">
-            🧬 비즈니스 DNA 정밀 나침반{" "}
+            🧭 밀착 나침반{" "}
             <span className="text-[13px] font-semibold text-ink/45">
-              (각도별 맞춤 처방)
+              비즈니스 DNA · 각도별 맞춤 처방
             </span>
           </h2>
           <span className="rounded-full bg-navy px-3 py-1 text-[13px] font-bold text-white tabular-nums">
@@ -326,45 +432,18 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
           </span>
         </div>
         <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
-          가게 기본 정보·100점 진단 점수·비즈니스 DNA 12문항으로 0°~359° 사이에서
-          계산한 대표님의 현재 위치예요.{" "}
-          <span className="text-ink/45">
-            ({profileAnswersText(record.profile)})
-          </span>
+          가게 기본 정보·100점 진단 점수·비즈니스 DNA 16문항으로 0°~359° 사이에서 계산한
+          대표님의 현재 위치예요.{" "}
+          <span className="text-ink/45">({profileAnswersText(record.profile)})</span>
         </p>
-        <div className="mt-3 rounded-2xl border border-navy/15 bg-slate-50 px-4 py-3">
-          <p className="text-[11.5px] font-bold text-mint-strong">비즈니스 DNA 유형</p>
-          <p className="mt-0.5 text-[19px] leading-snug font-extrabold">
-            {dnaType.emoji} {dnaType.name}
-          </p>
-          <p className="mt-0.5 text-[13px] text-ink/70">{dnaType.tagline}</p>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-ink/65">
-            <b>1순위 채널 전략</b> · {dnaType.strategy}
-          </p>
-          {compass.zoneLabel && (
-            <p className="mt-1 text-[11.5px] font-semibold text-ink/45">
-              {compass.zoneLabel}
-              {compass.axisShare
-                ? ` · 가로(동네↔온라인) ${compass.axisShare.scope}% · 세로(실력↔감성) ${compass.axisShare.style}%`
-                : ""}
-            </p>
-          )}
-        </div>
-        <div className="mt-4">
+        <div className="mt-3">
           <CustomerCompass point={compass} highlightLabel="대표님의 현재 위치" />
         </div>
-        <div className="mt-4 rounded-xl bg-mint-soft px-4 py-3">
-          <p className="text-[13px] font-semibold text-mint-strong">
-            이 각도의 1순위 주력 채널 · 2순위
+        <div className="mt-4 rounded-xl border border-line bg-white px-4 py-3 shadow-sm">
+          <p className="text-[12.5px] font-bold text-mint-strong">
+            1순위 채널 전략 · {dnaType.emoji} {dnaType.name}
           </p>
-          <p className="mt-1 text-[17px] font-bold">
-            {compass.primaryChannel ?? compass.channels[0]}{" "}
-            <span className="text-ink/40">·</span> {compass.channels[1]}
-          </p>
-          <p className="mt-1 text-[13px] leading-relaxed text-ink/65">
-            {compass.prescription ?? `${compass.summary}. 이 채널을 먼저 키우면 효과가 빨라요.`}{" "}
-            지금 위치가 저장되어 채널 최적화·콘텐츠 스튜디오에서 먼저 추천돼요.
-          </p>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-ink/70">{dnaType.strategy}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
               href="/channel-kit"
@@ -381,6 +460,39 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
           </div>
         </div>
       </section>
+
+      {/* 비즈니스 캔버스 · 고객 가치 설계 (Step 4) */}
+      {lean && hasLeanCanvasSignal(lean) && (
+        <section className={card} aria-label="비즈니스 캔버스 · 고객 가치 설계">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[18px] font-bold">🧩 비즈니스 캔버스 · 고객 가치 설계</h2>
+            <span className="rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-semibold text-mint-strong">
+              {store ? `${leanCanvasIndustryLabel(leanCanvasIndustryOf(store))} 기준` : "업종 기준"}
+            </span>
+          </div>
+          <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
+            Step 4에서 고른 고객의 아픈 고민 · 원하는 결과 · 한 끗 차별점 · 재방문 장치를
+            1순위 채널 문구와 매주 글감에 그대로 반영해요.
+          </p>
+          <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+            {leanCanvasRows(lean).map((r) => (
+              <div key={r.key} className="rounded-xl border border-line bg-slate-50 px-3.5 py-2.5">
+                <dt className="text-[11.5px] font-bold text-mint-strong">
+                  {r.no} {r.label}
+                </dt>
+                <dd className="mt-0.5 text-[13.5px] leading-snug font-semibold text-ink">
+                  {r.text}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {leanCanvasPrescription(lean, primaryForLean) && (
+            <p className="mt-3 rounded-xl bg-[#0F172A] px-4 py-3 text-[13px] leading-relaxed text-white/85">
+              💡 {leanCanvasPrescription(lean, primaryForLean)}
+            </p>
+          )}
+        </section>
+      )}
 
       <section className={`${card} grid items-center gap-5 sm:grid-cols-[auto_1fr]`}>
         <div className="flex flex-col items-center">
@@ -476,10 +588,11 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
   );
 }
 
-const CHECKUP_STEPS: { n: 1 | 2 | 3; label: string; sub: string }[] = [
+const CHECKUP_STEPS: { n: 1 | 2 | 3 | 4; label: string; sub: string }[] = [
   { n: 1, label: "가게 정보", sub: "Step 1" },
   { n: 2, label: "100점 진단", sub: "Step 2" },
-  { n: 3, label: "DNA 나침반", sub: "Step 3" },
+  { n: 3, label: "비즈니스 DNA", sub: "Step 3" },
+  { n: 4, label: "비즈니스 캔버스", sub: "Step 4" },
 ];
 
 function CheckupPreview() {
@@ -514,7 +627,7 @@ function CheckupPreview() {
       </section>
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[18px] font-bold">🧬 비즈니스 DNA 정밀 나침반</h2>
+          <h2 className="text-[18px] font-bold">🧭 밀착 나침반</h2>
           <span className="rounded-full bg-navy px-3 py-1 text-[12px] font-bold text-white tabular-nums">
             비즈니스 DNA 좌표 · {SAMPLE_COMPASS.angle}°
           </span>
@@ -528,20 +641,31 @@ function CheckupPreview() {
         <div className="mt-3">
           <CustomerCompass point={SAMPLE_COMPASS} highlightLabel="샘플 위치" />
         </div>
-        <div className="mt-4 flex flex-col gap-2 rounded-xl bg-mint-soft px-4 py-3">
-          <p className="text-[12px] font-bold text-mint-strong">
-            이 각도의 1순위 주력 채널 · {SAMPLE_COMPASS.primaryChannel ?? sector.primaryChannel}
+        <div className="mt-4 rounded-2xl bg-[#0F172A] px-4 py-3.5 text-white">
+          <p className="text-[12px] font-bold text-mint">
+            🧩 비즈니스 캔버스 맛보기 · {leanCanvasIndustryLabel("food")} 기준
           </p>
-          <p className="text-[13px] leading-relaxed text-ink/75">
-            {SAMPLE_COMPASS.prescription ?? sector.prescription}
+          <dl className="mt-2 flex flex-col gap-1.5">
+            {leanCanvasRows(SAMPLE_LEAN_CANVAS).map((r) => (
+              <div key={r.key} className="flex gap-2 text-[12.5px] leading-snug">
+                <dt className="shrink-0 font-bold text-mint/90">{r.no}</dt>
+                <dd className="text-white/80">
+                  <b className="font-semibold text-white">{r.label}</b> · {r.text}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-[12px] leading-relaxed text-white/55">
+            Step 4에서 업종에 맞는 칩으로 고르면 1순위 채널 문구·매주 글감·밀착코치에 그대로
+            반영돼요.
           </p>
         </div>
         <button
           type="button"
-          onClick={() => openPaywall("7일 무료 체험 쿠폰을 입력하면 내 가게로 100점 정밀 진단을 받을 수 있어요.")}
+          onClick={() => openPaywall("초대 쿠폰을 입력하면 내 가게로 100점 정밀 진단을 받을 수 있어요.")}
           className="mt-4 h-12 w-full rounded-xl bg-navy text-[15px] font-bold text-white shadow-sm"
         >
-          7일 무료 체험으로 내 가게 진단하기 →
+          초대 쿠폰으로 내 가게 진단하기 →
         </button>
       </section>
     </div>
@@ -562,24 +686,43 @@ export default function CheckupView() {
   const [store, setStore] = useState<CheckupStoreInfo>({ ...EMPTY_STORE });
   const [storeError, setStoreError] = useState("");
   const [dna, setDna] = useState<CheckupDnaAnswers>({ ...DEFAULT_DNA_ANSWERS });
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [leanCanvas, setLeanCanvas] = useState<CheckupLeanCanvas>({ ...EMPTY_LEAN_CANVAS });
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [inflowType, setInflowType] = useState("");
   const [strengthType, setStrengthType] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [recheckNotice, setRecheckNotice] = useState("");
   const topRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let alive = true;
     const local = readLocalCheckups();
-    const initialTab: "form" | "result" = local.length > 0 ? "result" : "form";
+    const draft = readCheckupDraft();
+    const initialTab: "form" | "result" = draft ? "form" : local.length > 0 ? "result" : "form";
     Promise.resolve().then(() => {
       if (!alive) return;
       setRecords(local);
       setLoaded(true);
       setTab(initialTab);
-      setSelectedId(local[0]?.id ?? null);
-      setTiming(latestOf(local, "before") ? "after" : "before");
+      setSelectedId(draft ? null : (local[0]?.id ?? null));
+      if (draft) {
+        // 이탈 전 입력 상태를 그대로 이어서 작성합니다.
+        setStep(draft.step);
+        setTiming(draft.timing);
+        setScores(draft.scores);
+        setWeeklyInquiries(draft.weeklyInquiries);
+        setMemo(draft.memo);
+        setStore(draft.store);
+        setDna(draft.dna);
+        setLeanCanvas(draft.leanCanvas);
+        setInflowType(draft.inflowType);
+        setStrengthType(draft.strengthType);
+        setDraftRestored(true);
+      } else {
+        setTiming(latestOf(local, "before") ? "after" : "before");
+      }
     });
     (async () => {
       try {
@@ -596,11 +739,11 @@ export default function CheckupView() {
         writeLocalCheckups(merged);
         if (!alive) return;
         setRecords(merged);
-        if (local.length === 0 && merged.length > 0) {
+        if (local.length === 0 && !draft && merged.length > 0) {
           setTab("result");
           setSelectedId(merged[0].id);
         }
-        setTiming(latestOf(merged, "before") ? "after" : "before");
+        if (!draft) setTiming(latestOf(merged, "before") ? "after" : "before");
         setLoaded(true);
       } catch {
         // DB를 못 읽어도 이 기기 기록으로 화면은 그대로
@@ -611,20 +754,86 @@ export default function CheckupView() {
     };
   }, []);
 
+  // 4단계 입력 중간 상태를 localStorage 에 자동 저장합니다(이탈해도 이어서 작성).
+  useEffect(() => {
+    if (tab !== "form" || !loaded) return;
+    writeCheckupDraft({
+      step,
+      timing,
+      scores,
+      weeklyInquiries,
+      memo,
+      store,
+      dna,
+      leanCanvas,
+      inflowType,
+      strengthType,
+    });
+  }, [tab, loaded, step, timing, scores, weeklyInquiries, memo, store, dna, leanCanvas, inflowType, strengthType]);
+
   const liveAreas = areaScores(scores);
   const liveTotal = liveAreas.inflow + liveAreas.trust + liveAreas.conversion;
   const industry = storeIndustry(store);
+  const leanIndustry = leanCanvasIndustryOf(store);
+  const leanQuestions = leanCanvasQuestions(leanIndustry);
+  const cap = planCapability(ent.plan);
+  const monthOf = (iso: string) =>
+    new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" }).slice(0, 7);
+  // 이번 달 키는 브라우저에서 마운트된 뒤에 계산합니다(정적 prerender 중 new Date() 금지).
+  const [thisMonthKey, setThisMonthKey] = useState("");
+  useEffect(() => {
+    Promise.resolve().then(() =>
+      setThisMonthKey(
+        new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" }).slice(0, 7),
+      ),
+    );
+  }, []);
+  const recheckBlocked =
+    cap.recheckPerMonth === 1 &&
+    !!thisMonthKey &&
+    records.some((r) => monthOf(r.createdAt) === thisMonthKey);
 
   function setStoreField<K extends keyof CheckupStoreInfo>(
     k: K,
     v: CheckupStoreInfo[K],
   ) {
     setStore((prev) => ({ ...prev, [k]: v }));
+    if (k === "industryKey") {
+      // 업종을 바꾸면 새 업종 칩에 없는 비즈니스 캔버스 선택은 비워(맞지 않는 칩이 남지 않게).
+      const nextStore = { ...store, [k]: v } as CheckupStoreInfo;
+      const nextQs = leanCanvasQuestions(leanCanvasIndustryOf(nextStore));
+      setLeanCanvas((lc) => {
+        let changed = false;
+        const out = { ...lc };
+        for (const q of nextQs) {
+          const cur = out[q.key];
+          if (cur.choice && !q.chips.includes(cur.choice)) {
+            out[q.key] = { ...cur, choice: "" };
+            changed = true;
+          }
+        }
+        return changed ? out : lc;
+      });
+    }
     setStoreError("");
   }
 
   function setDnaAnswer(id: CheckupDnaKey, value: number) {
     setDna((prev) => ({ ...prev, [id]: value }));
+  }
+
+  function setLeanChoice(key: CheckupLeanCanvasKey, choice: string) {
+    setLeanCanvas((prev) => ({
+      ...prev,
+      [key]: { ...prev[key], choice: prev[key].choice === choice ? "" : choice },
+    }));
+  }
+
+  function setLeanCustom(key: CheckupLeanCanvasKey, custom: string) {
+    setLeanCanvas((prev) => ({
+      ...prev,
+      [key]: { ...prev[key], custom: custom.slice(0, 160) },
+    }));
   }
 
   function goNextFromStep1() {
@@ -648,14 +857,19 @@ export default function CheckupView() {
     setScores({ ...DEFAULT_CHECKUP_SCORES });
     setWeeklyInquiries("");
     setMemo("");
-    // 같은 가게이므로 지난 가게 정보·DNA·유입·강점은 그대로 이어받습니다.
+    // 같은 가게이므로 지난 가게 정보·밀착 DNA·비즈니스 캔버스·유입·강점은 그대로 이어받습니다.
     const prev = records[0]?.profile;
     setStore(prev?.store ? { ...EMPTY_STORE, ...prev.store } : { ...EMPTY_STORE });
     setDna(prev?.dna ? { ...DEFAULT_DNA_ANSWERS, ...prev.dna } : { ...DEFAULT_DNA_ANSWERS });
+    setLeanCanvas(
+      prev?.leanCanvas ? { ...EMPTY_LEAN_CANVAS, ...prev.leanCanvas } : { ...EMPTY_LEAN_CANVAS },
+    );
     setStoreError("");
     setInflowType(prev?.inflowType ?? inflowType);
     setStrengthType(prev?.strengthType ?? strengthType);
     setStep(1);
+    setDraftRestored(false);
+    setRecheckNotice("");
     setTab("form");
     setSaving(false);
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -663,6 +877,13 @@ export default function CheckupView() {
 
   async function submit() {
     if (saving) return;
+    if (recheckBlocked) {
+      setRecheckNotice(
+        "라이트 플랜은 밀착 나침반 재진단이 월 1회예요. 프로·VIP에서는 수시 무제한 재진단 + 매장 관리가 열려요.",
+      );
+      openPaywall("라이트 플랜은 나침반 재진단이 월 1회예요. 프로는 수시 무제한 재진단 + 매장 2곳 관리.");
+      return;
+    }
     const problem = storeProblem(store);
     if (problem) {
       setStoreError(problem);
@@ -674,6 +895,7 @@ export default function CheckupView() {
     const createdAt = new Date().toISOString();
     const inquiries =
       weeklyInquiries.trim() === "" ? null : Number(weeklyInquiries);
+    const leanToSave = hasLeanCanvasSignal(leanCanvas) ? leanCanvas : null;
     const rec = buildCheckup({
       id: `local-${createdAt}-${Math.random().toString(36).slice(2, 8)}`,
       timing,
@@ -681,10 +903,13 @@ export default function CheckupView() {
       weeklyInquiries: Number.isFinite(inquiries) ? inquiries : null,
       memo,
       createdAt,
-      profile: { industry, inflowType, strengthType, dna, store },
+      profile: { industry, inflowType, strengthType, dna, store, leanCanvas: leanToSave },
     });
-    // 4방향 고객 나침반 위치를 저장 → 채널 최적화·콘텐츠 스튜디오 추천 주력 채널로 연결
+    // 4방향 고객 나침반 위치·비즈니스 캔버스를 저장 → 채널 최적화·콘텐츠 스튜디오 추천 주력 채널로 연결
     saveCompass(resolveCompassFromAnswers(rec.profile, rec.scores), "checkup");
+    saveLeanCanvas(leanToSave);
+    clearCheckupDraft();
+    setDraftRestored(false);
     const next = mergeRecords([rec, ...records], []);
     writeLocalCheckups(next);
     setRecords(next);
@@ -724,7 +949,7 @@ export default function CheckupView() {
 
   // 보고 있는 진단 기록의 나침반 위치를 최신 추천으로 저장합니다.
   const selectedProfileKey = selected
-    ? `${selected.id}|${selected.profile?.inflowType ?? ""}|${selected.profile?.strengthType ?? ""}|${selected.profile?.industry ?? ""}|${JSON.stringify(selected.profile?.dna ?? null)}`
+    ? `${selected.id}|${selected.profile?.inflowType ?? ""}|${selected.profile?.strengthType ?? ""}|${selected.profile?.industry ?? ""}|${JSON.stringify(selected.profile?.dna ?? null)}|${JSON.stringify(selected.profile?.leanCanvas ?? null)}`
     : "";
   useEffect(() => {
     if (!selected) return;
@@ -733,10 +958,14 @@ export default function CheckupView() {
   }, [selectedProfileKey]);
 
   const previewCompass = resolveCompassFromAnswers(
-    { industry, inflowType, strengthType, dna, store },
+    { industry, inflowType, strengthType, dna, store, leanCanvas },
     scores,
   );
   const previewDnaType = dnaTypeForAngle(previewCompass.angle);
+  const previewLeanPrescription = leanCanvasPrescription(
+    leanCanvas,
+    previewCompass.primaryChannel ?? previewCompass.channels[0],
+  );
 
   if (ent.status === "locked") return <CheckupPreview />;
 
@@ -789,7 +1018,7 @@ export default function CheckupView() {
           className="flex flex-col gap-5"
         >
                     <nav aria-label="진단 단계" className="rounded-2xl border border-line bg-white p-2 shadow-sm">
-                      <ol className="grid grid-cols-3 gap-1.5">
+                      <ol className="grid grid-cols-4 gap-1">
                         {CHECKUP_STEPS.map((st) => {
                           const on = step === st.n;
                           const done = step > st.n;
@@ -802,7 +1031,7 @@ export default function CheckupView() {
                                   topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
                                 }}
                                 aria-current={on ? "step" : undefined}
-                                className={`flex w-full flex-col items-center rounded-xl px-1.5 py-2 text-center transition ${
+                                className={`flex w-full flex-col items-center rounded-xl px-0.5 py-2 text-center transition ${
                                   on
                                     ? "bg-navy text-white shadow-sm"
                                     : done
@@ -810,11 +1039,11 @@ export default function CheckupView() {
                                       : "bg-bg text-ink/50"
                                 }`}
                               >
-                                <span className={`text-[10.5px] font-bold tracking-wide ${on ? "text-mint" : ""}`}>
+                                <span className={`text-[9.5px] font-bold tracking-tight sm:text-[10.5px] ${on ? "text-mint" : ""}`}>
                                   {done ? "✓ " : ""}
                                   {st.sub}
                                 </span>
-                                <span className="mt-0.5 text-[12px] leading-tight font-bold sm:text-[13px]">
+                                <span className="mt-0.5 text-[10.5px] leading-tight font-bold tracking-tight whitespace-nowrap sm:text-[13px]">
                                   {st.label}
                                 </span>
                               </button>
@@ -825,10 +1054,45 @@ export default function CheckupView() {
                       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
                         <div
                           className="h-full rounded-full bg-mint transition-[width] duration-300"
-                          style={{ width: `${(step / 3) * 100}%` }}
+                          style={{ width: `${(step / 4) * 100}%` }}
                         />
                       </div>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-1 px-1">
+                        <span className="text-[11.5px] leading-snug font-semibold text-mint-strong" role="status">
+                          {draftRestored
+                            ? "✓ 작성 중이던 내용을 불러왔어요 · 자동 저장 중"
+                            : "입력 중인 내용은 이 기기에 자동 저장돼요"}
+                        </span>
+                        <span className="text-[11px] font-semibold text-ink/40 tabular-nums">{step} / 4 단계</span>
+                      </div>
                     </nav>
+                    {recheckBlocked && (
+                      <section
+                        role="status"
+                        className="flex flex-col gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] leading-relaxed text-amber-900 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <p>
+                          <b>라이트 플랜 · 이번 달 밀착 나침반 재진단 1회를 사용했어요.</b> 프로는
+                          수시 무제한 재진단 + 매장 2곳 관리가 열려요.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openPaywall(
+                              "라이트 플랜은 나침반 재진단이 월 1회예요. 프로는 수시 무제한 재진단 + 매장 2곳 관리.",
+                            )
+                          }
+                          className="h-9 shrink-0 rounded-xl bg-navy px-3 text-[12.5px] font-bold text-white"
+                        >
+                          프로로 무제한 재진단 →
+                        </button>
+                      </section>
+                    )}
+                    {recheckNotice && !recheckBlocked && (
+                      <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-[13px] font-semibold text-red-700">
+                        {recheckNotice}
+                      </p>
+                    )}
 
                     {step === 1 && (
                       <>
@@ -1240,7 +1504,7 @@ export default function CheckupView() {
                             }}
                             className="h-14 rounded-2xl bg-navy px-4 text-[16px] font-bold text-white shadow-sm hover:bg-slate-800"
                           >
-                            다음 · 비즈니스 DNA 정밀 나침반 →
+                            다음 · 비즈니스 DNA 나침반 →
                           </button>
                         </div>
                       </>
@@ -1250,16 +1514,17 @@ export default function CheckupView() {
                         <section className={card}>
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="rounded-full bg-navy px-2.5 py-1 text-[11.5px] font-bold text-mint">Step 3</span>
-                            <h2 className="text-[18px] font-bold">🧬 우리 가게 비즈니스 DNA 정밀 분석</h2>
+                            <h2 className="text-[18px] font-bold">🧬 비즈니스 DNA 16문항 · 밀착 나침반</h2>
                           </div>
                           <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
-                            12문항 · 1~5점. 가로축(동네 상권 ↔ 온라인 확장) 6문항과 세로축(실력·검증 ↔ 분위기·감성)
-                            6문항으로 0°~359° 연속 각도를 계산하고, 22.5° 간격 16방위로 16가지 비즈니스 DNA 유형
+                            16문항 · 1~5점. 가로축(동네 상권 ↔ 온라인 확장) 8문항과 세로축(실력·검증 ↔ 분위기·감성)
+                            8문항으로 0°~359° 연속 각도를 계산하고, 22.5° 간격 16방위로 16가지 비즈니스 DNA 유형
                             이름표를 붙여 드려요.
                           </p>
                           <div className="mt-4 flex flex-col gap-5">
                             {(["scope", "style"] as const).map((axis) => {
                               const qs = CHECKUP_DNA_QUESTIONS.filter((q) => q.axis === axis);
+                              const offset = axis === "scope" ? 0 : 8;
                               return (
                                 <div key={axis} className="flex flex-col gap-3">
                                   <h3 className="flex flex-wrap items-center gap-2 text-[13.5px] font-bold">
@@ -1273,8 +1538,8 @@ export default function CheckupView() {
                                       {axis === "scope" ? "가로축" : "세로축"}
                                     </span>
                                     {axis === "scope"
-                                      ? "동네 상권 ↔ 온라인 확장 (6문항)"
-                                      : "실력·검증 ↔ 분위기·감성 (6문항)"}
+                                      ? "동네 상권 ↔ 온라인 확장 (8문항)"
+                                      : "실력·검증 ↔ 분위기·감성 (8문항)"}
                                   </h3>
                                   {qs.map((q, qi) => {
                                     const v = dna[q.id];
@@ -1285,7 +1550,7 @@ export default function CheckupView() {
                                           <div className="min-w-0 flex-1">
                                             <p className="text-[15px] leading-snug font-bold">
                                               <span className="mr-1.5 text-[12px] font-bold text-mint-strong tabular-nums">
-                                                {qi + 1}.
+                                                {offset + qi + 1}.
                                               </span>
                                               {q.title}
                                             </p>
@@ -1338,7 +1603,7 @@ export default function CheckupView() {
                               보조 응답 (선택) · 손님이 주로 어떻게 찾아오나요 / 강점 표현
                             </summary>
                             <p className="mt-1 text-[12.5px] leading-relaxed text-ink/55">
-                              DNA 12문항을 모두 3점(가운데)으로 두고 저장하면 이 응답과 100점 점수로 각도를
+                              DNA 16문항을 모두 3점(가운데)으로 두고 저장하면 이 응답과 100점 점수로 각도를
                               추정해요.
                             </p>
                             <div className="mt-3 flex flex-col gap-4">
@@ -1443,13 +1708,156 @@ export default function CheckupView() {
                           </button>
                           <button
                             type="button"
+                            onClick={() => {
+                              setStep(4);
+                              topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            }}
+                            className="h-14 rounded-2xl bg-navy px-4 text-[16px] font-bold text-white shadow-sm hover:bg-slate-800"
+                          >
+                            다음 · 비즈니스 캔버스 →
+                          </button>
+                        </div>
+                      </>
+                    )}
+                    {step === 4 && (
+                      <>
+                        <section className={card}>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-full bg-navy px-2.5 py-1 text-[11.5px] font-bold text-mint">Step 4</span>
+                            <h2 className="text-[18px] font-bold">🧩 비즈니스 캔버스 · 고객 가치 설계</h2>
+                          </div>
+                          <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
+                            Step 1에서 고른 업종(<b>{leanCanvasIndustryLabel(leanIndustry)}</b>)에 맞춰 보기가
+                            자동으로 바뀌었어요. ① 고객의 가장 아픈 고민 ② 고객이 진짜 원하는 결과 ③ 우리만의
+                            한 끗 차별점 ④ 재방문·객단가 장치(CR)를 고르거나 직접 적어 주세요. 칩 선택과
+                            기타(직접 입력)는 둘 다 저장돼요.
+                          </p>
+                          <div className="mt-4 flex flex-col gap-3.5">
+                            {leanQuestions.map((q) => {
+                              const ans = leanCanvas[q.key];
+                              return (
+                                <fieldset key={q.key} className="rounded-xl border border-line p-3.5 sm:p-4">
+                                  <legend className="sr-only">{q.title}</legend>
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-[15px] leading-snug font-bold">
+                                        <span className="mr-1.5 text-mint-strong">{q.no}</span>
+                                        {q.title}
+                                      </p>
+                                      <p className="mt-0.5 text-[12.5px] leading-snug text-ink/55">{q.hint}</p>
+                                    </div>
+                                    {ans.choice && (
+                                      <span className="shrink-0 rounded-full bg-mint-soft px-2 py-0.5 text-[11px] font-bold text-mint-strong">
+                                        선택됨
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div
+                                    role="group"
+                                    aria-label={`${q.title} 객관식 보기`}
+                                    className="mt-2.5 flex flex-wrap gap-1.5"
+                                  >
+                                    {q.chips.map((chip) => {
+                                      const on = ans.choice === chip;
+                                      return (
+                                        <button
+                                          key={chip}
+                                          type="button"
+                                          aria-pressed={on}
+                                          onClick={() => setLeanChoice(q.key, chip)}
+                                          className={`min-h-9 rounded-lg border px-2.5 py-1.5 text-left text-[12.5px] leading-snug font-semibold transition ${
+                                            on
+                                              ? "border-mint bg-mint-soft text-ink ring-2 ring-mint/30"
+                                              : "border-line bg-white text-ink/70 hover:bg-bg"
+                                          }`}
+                                        >
+                                          {on ? "✓ " : ""}
+                                          {chip}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                  <label htmlFor={`lean-${q.key}-custom`} className="mt-2.5 block">
+                                    <span className="mb-1 block text-[12.5px] font-bold text-ink/65">
+                                      기타(직접 입력)
+                                    </span>
+                                    <input
+                                      id={`lean-${q.key}-custom`}
+                                      type="text"
+                                      value={ans.custom}
+                                      maxLength={160}
+                                      placeholder={q.placeholder}
+                                      onChange={(e) => setLeanCustom(q.key, e.target.value)}
+                                      className="h-11 w-full rounded-xl border border-line bg-white px-3 text-[15px] focus:border-navy focus:outline-none"
+                                    />
+                                  </label>
+                                </fieldset>
+                              );
+                            })}
+                          </div>
+
+                          <div className="mt-4 rounded-2xl bg-navy px-4 py-3.5 text-white">
+                            <p className="text-[12px] font-bold text-mint">
+                              🧩 비즈니스 캔버스 미리보기 · {leanCanvasIndustryLabel(leanIndustry)} 기준
+                            </p>
+                            {hasLeanCanvasSignal(leanCanvas) ? (
+                              <dl className="mt-2 flex flex-col gap-1.5">
+                                {LEAN_CANVAS_KEYS.map((k) => {
+                                  const q = leanQuestions.find((x) => x.key === k);
+                                  const t = [leanCanvas[k].choice, leanCanvas[k].custom]
+                                    .filter(Boolean)
+                                    .join(" / ");
+                                  if (!t) return null;
+                                  return (
+                                    <div key={k} className="flex gap-2 text-[12.5px] leading-snug">
+                                      <dt className="shrink-0 font-bold text-mint/90">{q?.no}</dt>
+                                      <dd className="text-white/85">
+                                        <b className="font-semibold text-white">{q?.title}</b> · {t}
+                                      </dd>
+                                    </div>
+                                  );
+                                })}
+                              </dl>
+                            ) : (
+                              <p className="mt-1 text-[12.5px] leading-relaxed text-white/70">
+                                칩을 고르거나 기타(직접 입력)에 적으면 여기에 정리되고, 1순위 채널 문구·매주
+                                글감·밀착코치에 그대로 반영돼요. 비워 두고 건너뛰어도 진단 결과는 볼 수 있어요.
+                              </p>
+                            )}
+                            {previewLeanPrescription && (
+                              <p className="mt-2 border-t border-white/10 pt-2 text-[12px] leading-relaxed text-mint">
+                                💡 {previewLeanPrescription}
+                              </p>
+                            )}
+                            <p className="mt-1.5 text-[11.5px] leading-relaxed text-white/55">
+                              현재 밀착 나침반 좌표 {previewCompass.angle}° · 1순위{" "}
+                              {previewCompass.primaryChannel ?? previewCompass.channels[0]}
+                            </p>
+                          </div>
+                        </section>
+
+                        <div className="grid grid-cols-[auto_1fr] gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStep(3);
+                              topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            }}
+                            className="h-14 rounded-2xl border border-line bg-white px-4 text-[15px] font-semibold"
+                          >
+                            ← 이전
+                          </button>
+                          <button
+                            type="button"
                             onClick={submit}
-                            disabled={saving}
+                            disabled={saving || recheckBlocked}
                             className="h-14 rounded-2xl bg-navy px-4 text-[16px] font-bold text-white shadow-sm hover:bg-slate-800 disabled:opacity-60"
                           >
-                            {saving
-                              ? "결과를 정리하는 중…"
-                              : `${timing === "before" ? "1주차 Before" : "4주차 After"} 진단 결과 보기 (${liveTotal}점)`}
+                            {recheckBlocked
+                              ? "이번 달 재진단 완료 · 프로에서 무제한"
+                              : saving
+                                ? "결과를 정리하는 중…"
+                                : `${timing === "before" ? "1주차 Before" : "4주차 After"} 진단 결과 보기 (${liveTotal}점)`}
                           </button>
                         </div>
                         <p className="text-center text-[13px] text-ink/50">
@@ -1472,7 +1880,7 @@ export default function CheckupView() {
             <section className={`${card} text-center`}>
               <p className="text-[18px] font-bold">아직 진단 기록이 없어요.</p>
               <p className="mt-1 text-[15px] text-ink/60">
-                가게 정보와 22문항(100점 진단 10 + 비즈니스 DNA 12)에 답하면 100점 점수·병목 유형·비즈니스 DNA 유형을 바로 보여 드려요.
+                가게 정보와 26문항(100점 진단 10 + 비즈니스 DNA 16) · 비즈니스 캔버스에 답하면 100점 점수·병목 유형·비즈니스 DNA 유형을 바로 보여 드려요.
               </p>
               <button
                 type="button"

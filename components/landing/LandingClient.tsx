@@ -45,7 +45,7 @@ export function HomeRedirectIfActive() {
                 onClick={() => openPaywall()}
                 className="rounded-full bg-mint px-3 py-1 text-[12px] font-bold text-night"
               >
-                7일 무료 체험 시작
+                초대 쿠폰 체험
               </button>
               <button
                 type="button"
@@ -82,7 +82,7 @@ export function CompassDemo() {
             <p className="text-[11px] font-bold tracking-wide text-mint-strong">
               MILCHAK COMPASS
             </p>
-            <p className="text-[15px] leading-tight font-bold text-ink">고객 나침반 데모</p>
+            <p className="text-[15px] leading-tight font-bold text-ink">밀착 나침반 데모</p>
           </div>
           <span className="inline-flex items-center gap-1 rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong tabular-nums">
             <span className="h-1.5 w-1.5 rounded-full bg-mint" aria-hidden />
@@ -127,7 +127,7 @@ export function CompassDemo() {
 /** 맛보기 [복사] 버튼 — 누르면 쿠폰/요금제 모달 */
 export function LockedCopyButton({
   label = "복사",
-  reason = "복사는 무료 체험 쿠폰을 받은 계정(또는 유료 구독자)만 쓸 수 있어요.",
+  reason = "복사는 초대 쿠폰으로 체험 중인 계정(또는 유료 구독자)만 쓸 수 있어요.",
   className = "",
 }: {
   label?: string;

@@ -10,7 +10,7 @@ import {
 import { dnaTypeForAngle } from "@/lib/dna";
 import type { CompassPoint } from "@/types";
 
-// 동그란 원형 고객 나침반 (밀착 채널 매트릭스) — 명품 시계(크로노그래프) 스타일 3D 입체 SVG
+// 동그란 원형 밀착 나침반 (밀착 채널 매트릭스) — 명품 시계(크로노그래프) 스타일 3D 입체 SVG
 // — 베젤: 금속성 3D 그라데이션 림 + 좌상단 하이라이트 / 우하단 셰이드 아크
 // — 글래스: 오목한 이너 섀도우(rehaut) + 은은한 사파이어 글래스 사선 광택
 // — 4개 사분면: 민트(동네×실력) · 코발트(온라인×실력) · 바이올렛(온라인×감성) · 앰버-로즈(동네×감성)
@@ -141,7 +141,7 @@ function Dial({ angle, activeSector }: { angle: number; activeSector: string }) 
       viewBox="0 0 420 420"
       className="h-full w-full drop-shadow-[0_10px_18px_rgba(15,23,42,0.10)]"
       role="img"
-      aria-label={`고객 나침반 ${angle}도 위치`}
+      aria-label={`밀착 나침반 ${angle}도 위치`}
     >
       <defs>
         <radialGradient id={id("bg")} cx="50%" cy="33%" r="80%">
@@ -425,19 +425,19 @@ export default function CustomerCompass({
   // 정밀 각도(0~359°) 기준: 세부 구역·채널·처방은 point 값을 우선 사용합니다.
   const primaryChannel = point.primaryChannel ?? active.primaryChannel;
   const secondChannel = point.channels?.[1] ?? active.channels[1];
-  const prescription = point.prescription ?? active.prescription;
   const zoneLabel = point.zoneLabel ?? "";
   const axisShare = point.axisShare;
   const rad = (angle * Math.PI) / 180;
   const scopeWord = Math.sin(rad) >= 0 ? "온라인 확장" : "동네 상권";
   const styleWord = Math.cos(rad) >= 0 ? "실력·검증" : "분위기·감성";
   const dnaType = dnaTypeForAngle(angle);
+  const actions = (point.actions?.length ? point.actions : active.checklist).slice(0, 3);
 
   return (
     <figure
       className={className}
       role="group"
-      aria-label={`동그란 고객 나침반 — ${point.bearing} (${point.label}) ${highlightLabel}`}
+      aria-label={`동그란 밀착 나침반 — ${point.bearing} (${point.label}) ${highlightLabel}`}
     >
       <div className="flex flex-col items-center">
         {/* 상단 세로축 라벨 (원 바깥) */}
@@ -478,33 +478,28 @@ export default function CustomerCompass({
         </span>
       </div>
 
-      {/* 한 줄 요약 */}
-      <div
-        className="mt-3 rounded-xl border border-line px-3.5 py-2.5"
-        style={{
-          background: `linear-gradient(135deg, ${activeTint.soft}, #F8FAFC)`,
-        }}
-      >
+      {/* 위 박스: 비즈니스 DNA 결과 — 진한 다크 네이비(#0F172A) 바탕 + 밝은 글씨 */}
+      <div className="mt-3 rounded-xl bg-[#0F172A] px-3.5 py-3 text-white shadow-[0_10px_24px_-16px_rgba(15,23,42,0.8)]">
         <div className="flex items-center justify-between gap-2">
-          <p className="min-w-0 text-[11.5px] leading-snug font-bold text-mint-strong">
+          <p className="min-w-0 text-[11.5px] leading-snug font-bold text-mint">
             🧬 비즈니스 DNA · {dnaType.emoji} {dnaType.name}
           </p>
-          <span className="shrink-0 rounded-full bg-navy px-2.5 py-1 text-[11px] font-bold text-white tabular-nums">
+          <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-mint tabular-nums ring-1 ring-white/15">
             {point.bearing ?? `${angle}°`}
           </span>
         </div>
-        <div className="mt-1 flex items-start gap-2 text-[13px] leading-snug text-ink">
+        <div className="mt-1.5 flex items-start gap-2 text-[13px] leading-snug">
           <span
             className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full"
             style={{ background: activeTint.dot }}
             aria-hidden
           />
           <span className="min-w-0">
-            <span className="block">
+            <span className="block font-semibold text-white">
               <b className="font-bold">{active.shortLabel}</b> 포지션 · {active.summary}
             </span>
             {(zoneLabel || axisShare) && (
-              <span className="mt-0.5 block text-[11.5px] leading-snug font-semibold text-ink/55">
+              <span className="mt-0.5 block text-[11.5px] leading-snug font-semibold text-white/55">
                 {zoneLabel}
                 {axisShare
                   ? ` · ${scopeWord} ${axisShare.scope}% · ${styleWord} ${axisShare.style}%`
@@ -515,22 +510,31 @@ export default function CustomerCompass({
         </div>
       </div>
 
-      {/* 1순위 주력 채널 + 처방 */}
-      <div className="mt-2.5 rounded-xl border border-mint/40 bg-mint-soft px-3.5 py-3">
+      {/* 아래 박스: 이 각도의 1순위 주력 채널 처방 — 깔끔한 화이트 바탕 + 얇은 보더 + 짧은 실행 불릿 */}
+      <div className="mt-2.5 rounded-xl border border-line bg-white px-3.5 py-3 shadow-sm">
         <p className="flex items-center gap-1.5 text-[12px] font-bold text-mint-strong">
           <span aria-hidden>🧭</span> 이 각도의 1순위 주력 채널
         </p>
-        <p className="mt-0.5 text-[16px] leading-snug font-bold text-ink">
-          {primaryChannel}
-          <span className="ml-1.5 text-[12px] font-semibold text-ink/50">
-            2순위 {secondChannel}
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-navy px-2.5 py-1 text-[12.5px] leading-none font-bold text-white">
+            <span className="text-[10px] font-bold text-mint">1순위</span>
+            {primaryChannel}
           </span>
-        </p>
-        {prescription && (
-          <p className="mt-1.5 text-[13px] leading-relaxed text-ink/70">
-            {prescription}
-          </p>
-        )}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-slate-50 px-2.5 py-1 text-[12px] leading-none font-semibold text-ink/75">
+            <span className="text-[10px] font-semibold text-ink/40">2순위</span>
+            {secondChannel}
+          </span>
+        </div>
+        <ul className="mt-2.5 flex flex-col gap-1">
+          {actions.map((a) => (
+            <li key={a} className="flex gap-1.5 text-[12.5px] leading-snug text-ink/75">
+              <span className="font-bold text-mint-strong" aria-hidden>
+                ✓
+              </span>
+              <span>{a}</span>
+            </li>
+          ))}
+        </ul>
       </div>
 
       {showLegend && (

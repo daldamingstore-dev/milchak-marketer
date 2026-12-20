@@ -1,34 +1,62 @@
 import "server-only";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getUserFromRequest } from "@/lib/supabase/auth";
-import { PLAN_FEATURES, TRIAL_LOCK_MESSAGE } from "@/lib/plans";
+import {
+  PLAN_CARDS,
+  TRIAL_LOCK_MESSAGE,
+  planTitle,
+  type PlanKey,
+} from "@/lib/plans";
 
 // 이용권(유료 구독 · 7일 무료 체험) 확인.
 // - 대표 계정(ADMIN_EMAILS)은 항상 통과합니다.
 // - 011_entitlements_coupons.sql 을 아직 실행하지 않았어도 크래시 없이 locked + dbReady:false 로 폴백합니다.
 // - 화면 검사만 믿지 않도록 AI·원고·복사·코치 API 가 이 함수로 서버에서 다시 확인합니다.
 
-export type PlanKey = "light" | "pro";
+export type { PlanKey };
 
 export const PLANS: Record<
   PlanKey,
-  { key: PlanKey; label: string; price: number; priceLabel: string; desc: string; features: string[] }
+  {
+    key: PlanKey;
+    label: string;
+    badge: string;
+    recommended: boolean;
+    price: number;
+    priceLabel: string;
+    desc: string;
+    features: string[];
+  }
 > = {
   light: {
     key: "light",
-    label: "라이트",
-    price: 29000,
-    priceLabel: "월 29,000원",
-    desc: "처음 시작하는 사장님",
-    features: [...PLAN_FEATURES.light],
+    label: PLAN_CARDS.light.label,
+    badge: PLAN_CARDS.light.badge,
+    recommended: PLAN_CARDS.light.recommended,
+    price: PLAN_CARDS.light.priceNumber,
+    priceLabel: PLAN_CARDS.light.price,
+    desc: PLAN_CARDS.light.desc,
+    features: [...PLAN_CARDS.light.items],
   },
   pro: {
     key: "pro",
-    label: "프로",
-    price: 59000,
-    priceLabel: "월 59,000원",
-    desc: "매주 꾸준히 발행하는 사장님",
-    features: [...PLAN_FEATURES.pro],
+    label: PLAN_CARDS.pro.label,
+    badge: PLAN_CARDS.pro.badge,
+    recommended: PLAN_CARDS.pro.recommended,
+    price: PLAN_CARDS.pro.priceNumber,
+    priceLabel: PLAN_CARDS.pro.price,
+    desc: PLAN_CARDS.pro.desc,
+    features: [...PLAN_CARDS.pro.items],
+  },
+  vip: {
+    key: "vip",
+    label: PLAN_CARDS.vip.label,
+    badge: PLAN_CARDS.vip.badge,
+    recommended: PLAN_CARDS.vip.recommended,
+    price: PLAN_CARDS.vip.priceNumber,
+    priceLabel: PLAN_CARDS.vip.price,
+    desc: PLAN_CARDS.vip.desc,
+    features: [...PLAN_CARDS.vip.items],
   },
 };
 
@@ -36,7 +64,7 @@ export const LOCK_MESSAGE = TRIAL_LOCK_MESSAGE;
 
 export interface EntitlementInfo {
   status: "active" | "locked";
-  plan: "coupon" | "light" | "pro" | "admin" | null;
+  plan: "coupon" | "light" | "pro" | "vip" | "admin" | null;
   planLabel: string;
   expiresAt: string | null;
   /** 이용권이 시작된 시각(무료 체험 AI 15회를 세는 기준). 대표·잠김은 null */
@@ -60,10 +88,11 @@ export function adminEmails(): Set<string> {
 }
 
 export function planLabel(plan: string | null): string {
-  if (plan === "admin") return "대표 계정 · 전체 열림";
-  if (plan === "light") return "라이트 구독";
-  if (plan === "pro") return "프로 구독";
-  if (plan === "coupon") return "무료 체험 이용권";
+  if (plan === "admin") return planTitle("admin");
+  if (plan === "light") return `라이트 구독 · ${PLAN_CARDS.light.badge}`;
+  if (plan === "pro") return `프로 구독 · ${PLAN_CARDS.pro.badge}`;
+  if (plan === "vip") return `VIP 올인원 구독 · ${PLAN_CARDS.vip.badge}`;
+  if (plan === "coupon") return `무료 체험 이용권 · ${PLAN_CARDS.pro.badge}`;
   return "이용권 없음";
 }
 
@@ -148,7 +177,14 @@ export async function getEntitlementForUser(
 }
 
 export type GateResult =
-  | { ok: true; userId: string; email: string | null; entitlement: EntitlementInfo }
+  | {
+      ok: true;
+      userId: string;
+      email: string | null;
+      /** 요청에 담긴 로그인 토큰 (사용자 본인 권한으로 checkups 등 읽을 때) */
+      token: string;
+      entitlement: EntitlementInfo;
+    }
   | { ok: false; response: Response };
 
 /** AI·원고·코치 API 앞에 세우는 서버 잠금문. 통과하면 이용권을 함께 돌려줍니다. */
@@ -179,7 +215,7 @@ export async function gateActiveUser(request: Request): Promise<GateResult> {
       ),
     };
   }
-  return { ok: true, userId: user.id, email, entitlement };
+  return { ok: true, userId: user.id, email, token: user.token, entitlement };
 }
 
 /** 쿠폰 사용 시 만료 시각: 정확히 days 일 뒤(한국 시간 기준). */

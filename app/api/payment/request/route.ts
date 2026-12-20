@@ -1,11 +1,12 @@
 import { connection } from "next/server";
 import { PLANS, type PlanKey } from "@/lib/entitlement";
+import { isPaidPlan } from "@/lib/plans";
 import { tossConfigured } from "@/lib/billing/toss";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getUserFromRequest } from "@/lib/supabase/auth";
 
-// 요금제 결제 신청(라이트 월 29,000원 / 프로 월 59,000원).
-// POST { plan: "light" | "pro", note? } → { ok, message, dbReady?, id? }
+// 요금제 결제 신청 (라이트 월 29,000원 · 프로 월 59,000원 · VIP 올인원 월 129,000원).
+// POST { plan: "light" | "pro" | "vip", note? } → { ok, message, dbReady?, id? }
 // 지금은 신청 → /admin 1클릭 승인으로 이용권이 열립니다.
 // 토스 정기결제(빌링키) 연동 루트는 lib/billing/toss.ts 뼈대를 그대로 이어서 붙이면 됩니다.
 // 결제·카드 등록은 일어나지 않습니다(자동 결제 0원). 승인 전까지 비용이 나가지 않아요.
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
   } catch {
     // 아래에서 400
   }
-  const plan = body.plan === "light" || body.plan === "pro" ? (body.plan as PlanKey) : null;
+  const plan = isPaidPlan(body.plan) ? (body.plan as PlanKey) : null;
   if (!plan) return json({ ok: false, message: "요금제를 먼저 골라 주세요." }, 400);
   const note =
     typeof body.note === "string"

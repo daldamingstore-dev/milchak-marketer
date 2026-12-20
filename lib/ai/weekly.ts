@@ -4,6 +4,7 @@ import type {
   CardSlide,
   ChannelPost,
   StatementBrand,
+  WeeklyFeedback,
   WeeklyTopic,
 } from "@/types";
 import { brandFactLines, FACT_RULES } from "./brandFacts";
@@ -113,6 +114,10 @@ export interface WeeklyOptions {
   photo?: LlmImage | null;
   /** 이미 받은 글감 제목(겹치지 않게) */
   exclude?: string[];
+  /** /checkup 결과(비즈니스 캔버스 · 가게 정보 · 비즈니스 DNA) 프롬프트 블록 */
+  context?: string;
+  /** 기록 탭 '이번 주 문의·저장·방문 변화 10초 체크' — 다음 주 추천에 반영 */
+  feedback?: WeeklyFeedback | null;
 }
 
 export interface WeeklyRun {
@@ -144,6 +149,37 @@ export function buildWeeklyUser(
     `[이 글감의 각도] ${angle}`,
     "세 글감은 서로 다른 각도로 동시에 만들어집니다. 제목에 다른 각도의 핵심 소재를 쓰지 말고, 이 각도만의 소재로 제목을 정하세요.",
   ];
+  if (opts.context) {
+    lines.push("", opts.context);
+    lines.push(
+      "→ 비즈니스 캔버스의 고객의 아픈 고민·원하는 결과·한 끗 차별점·재방문 장치를 손님의 언어로 녹여 글감을 만드세요.",
+    );
+  }
+  if (opts.feedback) {
+    const fb = opts.feedback;
+    const trendWord = fb.trend === "up" ? "증가" : fb.trend === "down" ? "감소" : "유지";
+    lines.push(
+      "",
+      `[지난주 성과 체크] 이번 주 문의·저장·방문 흐름: ${trendWord}${fb.bestTopic ? ` · 잘된 글감: "${fb.bestTopic}"` : ""}`,
+    );
+    if (fb.trend === "up") {
+      lines.push(
+        fb.bestTopic
+          ? `→ 반응이 좋았어요. 잘된 글감 "${fb.bestTopic}"과 같은 결의 후속·심화 글감을 3개 중 최소 1개에 넣으세요.`
+          : "→ 반응이 좋았어요. 이번 주에도 손님이 저장·문의할 만한 실용 글감을 우선하세요.",
+      );
+    } else if (fb.trend === "down") {
+      lines.push(
+        "→ 흐름이 줄었어요. 이전과 다른 손님·다른 상황을 소재로 삼아 3개 글감을 모두 새롭게 쓰세요.",
+      );
+    } else {
+      lines.push(
+        fb.bestTopic
+          ? `→ 유지 중이에요. 잘된 글감 "${fb.bestTopic}"의 각도를 바꿔 한 단계 더 깊게 들어간 글감을 추천하세요.`
+          : "→ 유지 중이에요. 잘된 일상 글감을 한 단계 더 구체적으로 확장해 보세요.",
+      );
+    }
+  }
   if (opts.exclude?.length) {
     lines.push(
       `[겹치면 안 되는 기존 글감] ${opts.exclude.map((t) => `"${t}"`).join(", ")} — 주제와 제목이 겹치지 않는 새 글감으로 써 주세요.`,

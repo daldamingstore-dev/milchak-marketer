@@ -1,4 +1,5 @@
 import { normalizeDnaAnswers } from "@/lib/dna";
+import { normalizeLeanCanvas } from "@/lib/leanCanvas";
 import { normalizeStoreInfo, storeIndustry } from "@/lib/storeInfo";
 import type {
   BottleneckType,
@@ -288,13 +289,14 @@ export function lowestQuestion(scores: CheckupScores): CheckupQuestionId {
   );
 }
 
-/** 업종·유입 방식·강점 3칸을 안전하게 정리합니다(비었으면 null). */
+/** 업종·유입 방식·강점·DNA·가게 정보·린 캔버스를 안전하게 정리합니다(전부 비었으면 null). */
 export function normalizeCheckupProfile(raw: unknown): CheckupProfileAnswers | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 40) : "");
   const dna = normalizeDnaAnswers(o.dna);
   const store = normalizeStoreInfo(o.store);
+  const leanCanvas = normalizeLeanCanvas(o.leanCanvas);
   const industry = str(o.industry) || storeIndustry(store);
   const profile: CheckupProfileAnswers = {
     industry,
@@ -302,8 +304,14 @@ export function normalizeCheckupProfile(raw: unknown): CheckupProfileAnswers | n
     strengthType: str(o.strengthType),
     ...(dna ? { dna } : {}),
     ...(store ? { store } : {}),
+    ...(leanCanvas ? { leanCanvas } : {}),
   };
-  return profile.industry || profile.inflowType || profile.strengthType || dna || store
+  return profile.industry ||
+    profile.inflowType ||
+    profile.strengthType ||
+    dna ||
+    store ||
+    leanCanvas
     ? profile
     : null;
 }

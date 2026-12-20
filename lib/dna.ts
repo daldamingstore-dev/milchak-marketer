@@ -1,10 +1,11 @@
 import type { CheckupDnaAnswers, CheckupDnaKey } from "@/types";
 
-// 비즈니스 DNA 정밀 나침반 12문항 (각 1~5점 객관식)
-// - 가로축 d1~d6: 1점 = 동네 상권, 5점 = 온라인 확장
-// - 세로축 d7~d12: 1점 = 실력·검증, 5점 = 분위기·감성
-// 12문항 점수를 X/Y 좌표로 바꿔 Math.atan2 로 0°~359° 연속 각도를 계산하고,
+// 비즈니스 DNA 정밀 나침반 16문항 (각 1~5점 객관식)
+// - 가로축 d1~d6·d13·d14 (8문항): 1점 = 동네 상권, 5점 = 온라인 확장
+// - 세로축 d7~d12·d15·d16 (8문항): 1점 = 실력·검증, 5점 = 분위기·감성
+// 16문항 점수를 X/Y 좌표로 바꿔 Math.atan2 로 0°~359° 연속 각도를 계산하고,
 // 22.5° 간격 16방위로 16가지 '비즈니스 DNA 유형' 이름표를 붙입니다.
+// (기존 12문항 기록의 d1~d12 는 같은 문항·같은 의미를 유지하고 새 4문항은 d13~d16 로 붙였습니다.)
 
 export interface DnaQuestion {
   id: CheckupDnaKey;
@@ -117,6 +118,40 @@ export const CHECKUP_DNA_QUESTIONS: DnaQuestion[] = [
     lowLabel: "친절한 해결사·전문가",
     highLabel: "취향·감각 큐레이터",
   },
+  // ── 가로축 추가 2문항 (d13·d14) — 동네 상권(1) ↔ 온라인 확장(5)
+  {
+    id: "d13",
+    axis: "scope",
+    title: "주 고객이 사는 거리",
+    hint: "가장 자주 오는 단골은 어디에서 오나요?",
+    lowLabel: "반경 3km 이내 동네 이웃",
+    highLabel: "전국 각지·해외",
+  },
+  {
+    id: "d14",
+    axis: "scope",
+    title: "새 소식을 알리는 통로",
+    hint: "새 메뉴·행사를 알릴 때 가장 효과가 큰 방법",
+    lowLabel: "매장 앞 배너·현수막·방문 안내",
+    highLabel: "온라인 검색·릴스·블로그 콘텐츠",
+  },
+  // ── 세로축 추가 2문항 (d15·d16) — 실력·검증(1) ↔ 분위기·감성(5)
+  {
+    id: "d15",
+    axis: "style",
+    title: "사진·글의 주인공",
+    hint: "콘텐츠에서 가장 크게 보여 주고 싶은 것",
+    lowLabel: "결과물·솔루션·데이터",
+    highLabel: "공간·사람·분위기",
+  },
+  {
+    id: "d16",
+    axis: "style",
+    title: "손님이 친구에게 추천할 때 하는 말",
+    hint: "단골이 소개하는 한 문장에 가까운 쪽",
+    lowLabel: "\u201c여기 실력 장난 아니야, 확실해\u201d",
+    highLabel: "\u201c여기 분위기 미쳤어, 사진 찍어\u201d",
+  },
 ];
 
 export const DNA_SCOPE_KEYS: CheckupDnaKey[] = [
@@ -126,6 +161,8 @@ export const DNA_SCOPE_KEYS: CheckupDnaKey[] = [
   "d4",
   "d5",
   "d6",
+  "d13",
+  "d14",
 ];
 export const DNA_STYLE_KEYS: CheckupDnaKey[] = [
   "d7",
@@ -134,6 +171,8 @@ export const DNA_STYLE_KEYS: CheckupDnaKey[] = [
   "d10",
   "d11",
   "d12",
+  "d15",
+  "d16",
 ];
 export const DNA_KEYS: CheckupDnaKey[] = [
   "d1",
@@ -148,6 +187,10 @@ export const DNA_KEYS: CheckupDnaKey[] = [
   "d10",
   "d11",
   "d12",
+  "d13",
+  "d14",
+  "d15",
+  "d16",
 ];
 
 /** 아직 답하지 않은 기본값 = 3점(가운데) */
@@ -164,6 +207,10 @@ export const DEFAULT_DNA_ANSWERS: CheckupDnaAnswers = {
   d10: 3,
   d11: 3,
   d12: 3,
+  d13: 3,
+  d14: 3,
+  d15: 3,
+  d16: 3,
 };
 
 const clampDna = (v: unknown, fallback = 3): number => {
@@ -172,7 +219,7 @@ const clampDna = (v: unknown, fallback = 3): number => {
   return Math.min(5, Math.max(1, Math.round(n)));
 };
 
-/** 저장·입력값을 1~5 정수 12칸으로 안전하게 정리합니다. 객체가 아니면 null. */
+/** 저장·입력값을 1~5 정수 16칸으로 안전하게 정리합니다. 객체가 아니면 null. */
 export function normalizeDnaAnswers(raw: unknown): CheckupDnaAnswers | null {
   if (!raw || typeof raw !== "object") return null;
   const src = raw as Record<string, unknown>;
@@ -189,7 +236,7 @@ export function hasDnaSignal(dna: CheckupDnaAnswers | null | undefined): boolean
 }
 
 /**
- * 12문항 점수 → X/Y 좌표.
+ * 16문항 점수 → X/Y 좌표.
  * X: -1(동네 상권) ~ +1(온라인 확장), Y: -1(분위기·감성) ~ +1(실력·검증)
  */
 export function dnaXy(dna: CheckupDnaAnswers): { x: number; y: number } {
@@ -205,9 +252,9 @@ export function dnaXy(dna: CheckupDnaAnswers): { x: number; y: number } {
 const normalizeDeg = (deg: number): number => ((Math.round(deg) % 360) + 360) % 360;
 
 /**
- * 비즈니스 DNA 12문항으로 0°~359° 연속 각도를 계산합니다.
+ * 비즈니스 DNA 16문항으로 0°~359° 연속 각도를 계산합니다.
  * - 0° = 위(실력·검증), 시계 방향. 90° = 온라인 확장, 180° = 분위기·감성, 270° = 동네 상권.
- * - 12문항이 모두 3점(가운데)이면 null → 호출한 쪽에서 기존 점수·응답 기준으로 대체합니다.
+ * - 16문항이 모두 3점(가운데)이면 null → 호출한 쪽에서 기존 점수·응답 기준으로 대체합니다.
  */
 export function dnaAngle(
   dna: CheckupDnaAnswers | null | undefined,

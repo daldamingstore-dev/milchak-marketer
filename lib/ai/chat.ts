@@ -43,6 +43,7 @@ const CHAT_SYSTEM_PROMPT = `당신은 동네 가게 사장님을 돕는 '밀착 
 6) [1] 같은 글 번호를 답에 쓰지 않는다.
 7) 말투는 사장님께 말하듯 정중하고 담백하게.
 8) [우리 가게 채널 처방]이 있으면 채널·홍보·글 올리기 질문에 그 1·2·3순위와 처방을 우선 반영한다. 순위를 바꾸거나 없는 채널을 권하지 않는다.
+9) [우리 가게 비즈니스 캔버스]가 있으면 고객의 아픈 고민·원하는 결과·한 끗 차별점·재방문 장치를 우선 반영한다. 캔버스에 없는 사실은 만들지 않는다.
 
 [참고]
 - 질문하는 사람은 이 가게 사장님이다. 손님에게 하듯 "매장으로 문의해 주세요"라고 하지 않는다.
@@ -183,7 +184,7 @@ function buildUserPrompt(
     .join("\n\n");
   return [
     plan
-      ? `[우리 가게 채널 처방] (최근 진단의 4방향 고객 나침반 · 밀착 채널 매트릭스)\n${plan}\n`
+      ? `[우리 가게 채널 처방 · 비즈니스 캔버스] (최근 진단의 4방향 밀착 나침반 · 밀착 채널 매트릭스 · 비즈니스 캔버스)\n${plan}\n`
       : "",
     hits.length
       ? `[근거 글] (질문과 비슷한 글 ${hits.length}건만 뽑은 것입니다)`
@@ -240,10 +241,11 @@ export interface CoachRun {
   ms: number;
 }
 
-/** brandId: 로그인한 사용자의 가게. 그 가게 글 + 익명 사례에서만 찾습니다. */
+/** brandId: 로그인한 사용자의 가게. 그 가게 글 + 익명 사례에서만 찾습니다. extraPlan: 비즈니스 캔버스 프롬프트(선택) */
 export async function askCoach(
   question: string,
   brandId: string,
+  extraPlan = "",
 ): Promise<CoachRun> {
   const startedAt = Date.now();
   const ms = { embed: 0, search: 0, generate: 0 };
@@ -276,7 +278,7 @@ export async function askCoach(
     hits = await search(vector, brandId);
     ms.search = Date.now() - t;
 
-    const plan = await planPromise;
+    const plan = [await planPromise, extraPlan].filter(Boolean).join("\n\n");
     if (!hits.length && !plan) {
       // 근거 0건: AI를 부르지 않습니다(원가 방어).
       outcome = "no_hits";

@@ -75,7 +75,7 @@ function Answer({ turn, onRetry }: { turn: Turn; onRetry: (q: string) => void })
             onClick={() => openPaywall(turn.data.answer)}
             className="mt-3 h-10 rounded-xl bg-mint px-4 text-[13px] font-bold text-night"
           >
-            7일 무료 체험 시작하기
+            초대 쿠폰으로 체험 시작하기
           </button>
         ) : (
           <button
@@ -150,7 +150,7 @@ export default function Coach() {
 
   function send(raw: string) {
     if (locked) {
-      openPaywall("밀착코치 질문은 무료 체험 쿠폰을 받은 계정(또는 유료 구독자)만 실행할 수 있어요.");
+      openPaywall("밀착코치 질문은 초대 쿠폰으로 체험 중인 계정(또는 유료 구독자)만 실행할 수 있어요.");
       return;
     }
     const question = raw.trim();
@@ -195,10 +195,10 @@ export default function Coach() {
         </div>
         <button
           type="button"
-          onClick={() => openPaywall("7일 무료 체험 쿠폰을 입력하면 내 가게 기록을 근거로 밀착코치에게 바로 물어볼 수 있어요.")}
+          onClick={() => openPaywall("초대 쿠폰을 입력하면 내 가게 기록을 근거로 밀착코치에게 바로 물어볼 수 있어요.")}
           className="h-13 min-h-[52px] w-full rounded-xl bg-navy text-[15px] font-bold text-white shadow-sm"
         >
-          7일 무료 체험으로 밀착코치에게 묻기 →
+          초대 쿠폰으로 밀착코치에게 묻기 →
         </button>
       </div>
     );

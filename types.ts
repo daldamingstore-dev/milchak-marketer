@@ -349,10 +349,25 @@ export type CheckupDnaKey =
   | "d9"
   | "d10"
   | "d11"
-  | "d12";
+  | "d12"
+  | "d13"
+  | "d14"
+  | "d15"
+  | "d16";
 
-/** 비즈니스 DNA 정밀 나침반 12문항 — 각 1~5점 (가로 d1~d6: 동네↔온라인, 세로 d7~d12: 실력↔감성) */
+/** 비즈니스 DNA 정밀 나침반 16문항 — 각 1~5점 (가로 d1~d6·d13·d14: 동네↔온라인, 세로 d7~d12·d15·d16: 실력↔감성) */
 export type CheckupDnaAnswers = Record<CheckupDnaKey, number>;
+
+// ── /checkup Step 4: 업종별 린 캔버스 · 고객 가치 설계 ─────────────────
+export type CheckupLeanCanvasKey = "pain" | "outcome" | "edge" | "retention";
+
+/** 항목마다 객관식 칩(choice)과 기타 직접 입력(custom)을 함께 저장합니다. */
+export interface CheckupLeanCanvasAnswer {
+  choice: string;
+  custom: string;
+}
+
+export type CheckupLeanCanvas = Record<CheckupLeanCanvasKey, CheckupLeanCanvasAnswer>;
 
 /** 진단 Step 1 — 가게 기본 정보 (1주차 설문과 동일 항목) */
 export interface CheckupStoreInfo {
@@ -379,10 +394,12 @@ export interface CheckupProfileAnswers {
   inflowType: string;
   /** 강점 표시 방식 key (proof · mood · unsure) */
   strengthType: string;
-  /** 비즈니스 DNA 12문항 응답(1~5점). 예전 기록에는 없을 수 있음 */
+  /** 비즈니스 DNA 16문항 응답(1~5점). 예전 기록에는 없을 수 있음 */
   dna?: CheckupDnaAnswers | null;
   /** 가게 기본 정보 (Step 1). 예전 기록에는 없을 수 있음 */
   store?: CheckupStoreInfo | null;
+  /** 린 캔버스 · 고객 가치 설계 (Step 4). 예전 기록에는 없을 수 있음 */
+  leanCanvas?: CheckupLeanCanvas | null;
 }
 
 // ── 4방향 고객 나침반 (밀착 채널 매트릭스) ─────────────────────────
@@ -421,6 +438,8 @@ export interface CompassPoint {
   zoneLabel?: string;
   /** 가로(동네↔온라인) · 세로(실력↔감성) 축 비중(합 100) */
   axisShare?: { scope: number; style: number };
+  /** 이 각도에 맞는 핵심 실행 액션 2~3줄(짧은 불릿) */
+  actions?: string[];
 }
 
 export interface SavedCompass extends CompassPoint {
@@ -452,6 +471,8 @@ export interface ChannelKitInput {
   proof: string;
   brandName: string;
   area: string;
+  /** /checkup Step 4 린 캔버스(있으면 프롬프트에 반영) */
+  leanCanvas?: CheckupLeanCanvas | null;
 }
 export interface ChannelKitResult {
   /** 3초 소개글 */
@@ -572,4 +593,16 @@ export interface BoardState {
   weeks: Record<string, BoardWeekNumbers>;
   reviews: BoardReview[];
   updatedAt: string;
+}
+
+// ── 기록 탭: 이번 주 문의·저장·방문 변화 10초 체크 (성과 피드백 루프) ──
+export type WeeklyTrend = "up" | "same" | "down";
+export interface WeeklyFeedback {
+  /** 그 주 월요일(YYYY-MM-DD) */
+  weekOf: string;
+  /** 문의·저장·방문 변화: 증가 / 유지 / 감소 */
+  trend: WeeklyTrend;
+  /** 잘된 글감 1줄 */
+  bestTopic: string;
+  savedAt: string;
 }

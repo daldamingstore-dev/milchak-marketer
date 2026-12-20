@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { BeginnerKitGuide } from "@/components/BeginnerGuide";
 import { PreviewBanner } from "@/components/Paywall";
 import { STORAGE_KEYS } from "@/lib/brand";
 import {
@@ -15,6 +16,13 @@ import {
 import { copyText } from "@/lib/clipboard";
 import { readSavedCompass, sectorInfoFor } from "@/lib/compass";
 import { dnaTypeForAngle } from "@/lib/dna";
+import {
+  hasLeanCanvasSignal,
+  leanCanvasAnswerText,
+  leanCanvasRows,
+} from "@/lib/leanCanvas";
+import { readSavedLeanCanvas } from "@/lib/leanCanvasStore";
+import { planCapability } from "@/lib/plans";
 import { normalizeBrand } from "@/lib/questions";
 import { SAMPLE_BRAND, sampleKit } from "@/lib/sample";
 import { authHeader } from "@/lib/supabase/client";
@@ -23,6 +31,7 @@ import { openPaywall, useEntitlement } from "@/lib/useEntitlement";
 import type {
   ChannelKitInput,
   ChannelKitResult,
+  CheckupLeanCanvas,
   KitChannelKey,
   SavedCompass,
 } from "@/types";
@@ -129,7 +138,7 @@ function KitCopyButton({
         type="button"
         onClick={async () => {
           if (locked) {
-            openPaywall("복사는 무료 체험 쿠폰을 받은 계정(또는 유료 구독자)만 쓸 수 있어요.");
+            openPaywall("복사는 초대 쿠폰으로 체험 중인 계정(또는 유료 구독자)만 쓸 수 있어요.");
             return;
           }
           setDone((await copyText(text)) ? "ok" : "fail");
@@ -223,7 +232,13 @@ export default function ChannelKitView() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [compass, setCompass] = useState<SavedCompass | null>(null);
+  const [leanCanvas, setLeanCanvas] = useState<CheckupLeanCanvas | null>(null);
   const [done, setDone] = useState<DoneMap>({});
+
+  const cap = planCapability(ent.plan);
+  const primaryKit: KitChannelKey = compass?.kitChannels[0] ?? "place";
+  const restricted = !locked && cap.channels === "primary" && channel !== primaryKit;
+  const isLightPlan = !locked && ent.plan === "light";
 
   const spec = KIT_CHANNEL_MAP[channel];
   const guides = KIT_FIELD_GUIDES[channel];
@@ -262,11 +277,15 @@ export default function ChannelKitView() {
     const saved = readSaved();
     const cm = readSavedCompass();
     const d = readDone();
+    const lc = readSavedLeanCanvas();
+    const leanPain = lc ? leanCanvasAnswerText(lc.pain) : "";
+    const leanEdge = lc ? leanCanvasAnswerText(lc.edge) : "";
     let alive = true;
     Promise.resolve().then(() => {
       if (!alive) return;
       setCompass(cm);
       setDone(d);
+      setLeanCanvas(lc);
       const startChannel: KitChannelKey = cm?.kitChannels[0] ?? "place";
       setChannel(startChannel);
       setBrandName(p.brandName);
@@ -280,6 +299,10 @@ export default function ChannelKitView() {
         if (s.input.area) setArea(s.input.area);
         setResult(s.result);
         setFallback(!!s.fallback);
+      } else {
+        // 비즈니스 캔버스의 '아픈 고민'과 '한 끗 차별점'을 재료 칸에 미리 채워 둡니다(수정 가능).
+        if (leanPain) setPain((v) => v || leanPain);
+        if (leanEdge) setProof((v) => v || leanEdge);
       }
     });
     return () => {
@@ -291,6 +314,11 @@ export default function ChannelKitView() {
     setChannel(next);
     setNotice("");
     if (locked) return;
+    if (planCapability(ent.plan).channels === "primary" && next !== primaryKit) {
+      setResult(null);
+      setFallback(false);
+      return;
+    }
     const s = readSaved()[next];
     if (s && s.result) {
       setWho(s.input.who);
@@ -308,7 +336,7 @@ export default function ChannelKitView() {
 
   async function run() {
     if (locked) {
-      openPaywall("7일 무료 체험으로 내 가게 세팅 폼을 만들 수 있어요.");
+      openPaywall("초대 쿠폰으로 내 가게 세팅 폼을 만들 수 있어요.");
       return;
     }
     const canRun = who.trim().length > 0 && pain.trim().length > 0 && proof.trim().length > 0;
@@ -322,6 +350,7 @@ export default function ChannelKitView() {
       proof: proof.trim(),
       brandName: brandName.trim(),
       area: area.trim(),
+      leanCanvas: leanCanvas && hasLeanCanvasSignal(leanCanvas) ? leanCanvas : null,
     };
     try {
       const res = await fetch("/api/channel-kit", {
@@ -340,7 +369,7 @@ export default function ChannelKitView() {
       };
       announceRemaining(d.remaining);
       if (d.locked) {
-        setNotice(d.message || "7일 무료 체험 쿠폰을 입력하면 바로 만들 수 있어요.");
+        setNotice(d.message || "초대 쿠폰을 입력하면 바로 만들 수 있어요.");
         openPaywall(d.message);
         return;
       }
@@ -463,6 +492,71 @@ export default function ChannelKitView() {
         </section>
       )}
 
+      {/* 라이트 vs 프로/VIP 플랜 안내 */}
+      {!locked && ent.status === "active" && (
+        <section
+          aria-label="플랜 안내"
+          className="flex flex-col gap-2 rounded-2xl border border-line bg-white px-4 py-3 text-[12.5px] leading-snug shadow-sm sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="text-ink/70">
+            <b className="text-ink">
+              {ent.plan === "light"
+                ? "라이트 · 주력 채널 1곳 집중 최적화"
+                : ent.plan === "vip"
+                  ? "VIP 올인원 · 4대 채널 올(ALL) 최적화"
+                  : ent.plan === "pro"
+                    ? "프로 · 4대 채널 올(ALL) 최적화"
+                    : "초대 쿠폰 체험 · 4대 채널 올(ALL) 최적화"}
+            </b>
+            {" · "}1순위 주력 채널{" "}
+            <b className="text-mint-strong">{KIT_CHANNEL_MAP[primaryKit].label}</b>
+          </p>
+          {isLightPlan ? (
+            <button
+              type="button"
+              onClick={() =>
+                openPaywall(
+                  "프로는 4대 채널 올(ALL) 최적화로 4곳을 동시에 최적화해요. 지금은 라이트(주력 채널 1곳 집중)로 1순위 채널에 집중하고 있어요.",
+                )
+              }
+              className="h-9 shrink-0 rounded-xl bg-navy px-3 text-[12px] font-bold text-white shadow-sm hover:bg-slate-800"
+            >
+              프로에서 4대 채널 올(ALL) 최적화 →
+            </button>
+          ) : (
+            <span className="shrink-0 rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong">
+              4대 채널 전체 최적화 중
+            </span>
+          )}
+        </section>
+      )}
+
+      {/* 비즈니스 캔버스(Step 4) 반영 카드 */}
+      {leanCanvas && hasLeanCanvasSignal(leanCanvas) && (
+        <section aria-label="비즈니스 캔버스 반영" className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[13px] font-bold text-ink">🧩 비즈니스 캔버스 · 고객 가치 설계 반영 중</p>
+            <Link href="/checkup" className="text-[12px] font-bold text-mint-strong hover:underline">
+              다시 설계 →
+            </Link>
+          </div>
+          <dl className="mt-2 grid gap-1.5 sm:grid-cols-2">
+            {leanCanvasRows(leanCanvas).map((r) => (
+              <div key={r.key} className="rounded-xl bg-slate-50 px-3 py-2 text-[12px] leading-snug">
+                <dt className="font-bold text-mint-strong">
+                  {r.no} {r.label}
+                </dt>
+                <dd className="mt-0.5 font-semibold text-ink/80">{r.text}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-[12px] leading-relaxed text-ink/55">
+            비즈니스 캔버스의 ‘고객의 아픈 고민’과 ‘한 끗 차별점’은 아래 재료 칸에 미리 채워 두었어요.
+            문구를 만들 때도 함께 반영돼요.
+          </p>
+        </section>
+      )}
+
       {/* 1. 채널 선택 2×2 */}
       <section aria-label="채널 선택" className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
@@ -495,6 +589,10 @@ export default function ChannelKitView() {
                     <span className="rounded-full bg-mint-soft px-2 py-0.5 text-[10px] font-bold text-mint-strong">
                       추천 {rank + 1}순위
                     </span>
+                  ) : isLightPlan ? (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-ink/50">
+                      프로 전용
+                    </span>
                   ) : (
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-ink/50">
                       {c.key === "place" ? "동네 검색" : c.key === "daangn" ? "동네 단골" : c.key === "instagram" ? "브랜딩" : "지도·검색"}
@@ -511,6 +609,48 @@ export default function ChannelKitView() {
         </div>
       </section>
 
+      {restricted ? (
+        <section
+          className="mil-card flex flex-col items-center gap-3 p-6 text-center"
+          aria-label="프로·VIP 전용 채널"
+        >
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-night text-[24px] text-mint">
+            🔒
+          </span>
+          <div>
+            <p className="text-[12px] font-bold text-mint-strong">라이트 · 주력 채널 1곳 집중 최적화</p>
+            <h2 className="mt-1 text-[19px] leading-snug font-bold">
+              {spec.emoji} {spec.label} 최적화는 프로의 ‘4대 채널 올(ALL) 최적화’에서 열려요
+            </h2>
+            <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink/60">
+              라이트 플랜은 1순위 주력 채널{" "}
+              <b className="text-ink">{KIT_CHANNEL_MAP[primaryKit].label}</b> 1곳에 집중해요. 나머지 3개
+              채널을 동시에 최적화하고 채널별로 돌아가며 글을 쓰시려면 프로로 올려 주세요.
+            </p>
+          </div>
+          <div className="flex w-full flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={() =>
+                openPaywall(
+                  `라이트 플랜은 1순위 주력 채널 1곳 집중이에요. 프로는 ${spec.label}을 포함한 4대 채널 올(ALL) 최적화가 열려요.`,
+                )
+              }
+              className="h-12 flex-1 rounded-xl bg-navy text-[15px] font-bold text-white shadow-sm hover:bg-slate-800"
+            >
+              프로 요금제 보기 →
+            </button>
+            <button
+              type="button"
+              onClick={() => pickChannel(primaryKit)}
+              className="h-12 flex-1 rounded-xl border border-line bg-white text-[14px] font-semibold text-ink hover:bg-slate-50"
+            >
+              1순위 {KIT_CHANNEL_MAP[primaryKit].label}로 돌아가기
+            </button>
+          </div>
+        </section>
+      ) : (
+        <>
       {/* 2. 가게 재료 입력 */}
       <section className="mil-card flex flex-col gap-3 p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -619,7 +759,7 @@ export default function ChannelKitView() {
           className="h-13 min-h-[52px] w-full rounded-xl bg-navy text-[15px] font-bold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.99] disabled:bg-ink/15 disabled:text-ink/45"
         >
           {locked
-            ? "7일 무료 체험으로 내 가게 세팅 폼 만들기 →"
+            ? "초대 쿠폰으로 내 가게 세팅 폼 만들기 →"
             : busy
               ? `${spec.label} 문구 만드는 중…`
               : `✨ ${spec.label} 맞춤 세팅 문구 만들기`}
@@ -745,6 +885,9 @@ export default function ChannelKitView() {
         </section>
       )}
 
+      {/* 초보용 1-2-3 복붙 안내 — 각 채널 결과 아래 */}
+      {shownResult && <BeginnerKitGuide channel={channel} />}
+
       {/* 채널 팁 */}
       <section className="mil-card p-5">
         <h2 className="text-[15px] font-bold">
@@ -759,6 +902,8 @@ export default function ChannelKitView() {
           ))}
         </ul>
       </section>
+        </>
+      )}
     </div>
   );
 }

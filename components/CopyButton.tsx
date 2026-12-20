@@ -38,7 +38,7 @@ export default function CopyButton({
         type="button"
         onClick={async () => {
           if (locked) {
-            openPaywall("복사는 무료 체험 쿠폰을 받은 계정(또는 유료 구독자)만 쓸 수 있어요.");
+            openPaywall("복사는 초대 쿠폰으로 체험 중인 계정(또는 유료 구독자)만 쓸 수 있어요.");
             return;
           }
           setResult((await copyText(text)) ? "done" : "fail");

@@ -9,6 +9,7 @@ import {
   RateDonut,
 } from "@/components/Charts";
 import PhotoButton from "@/components/PhotoButton";
+import WeeklyFeedbackForm from "@/components/WeeklyFeedbackForm";
 import {
   CHANNEL_KEYS,
   CHANNEL_LABELS,
@@ -233,6 +234,9 @@ export default function TrackerView() {
               ? "지금은 이 기기에만 저장돼요. (운영자가 008 SQL을 실행하면 계정에 저장돼요)"
               : "서버에 연결하지 못해 이 기기에 먼저 저장했어요."}
       </p>
+
+      {/* 이번 주 문의·저장·방문 변화 10초 체크 — 다음 콘텐츠 추천에 반영 */}
+      <WeeklyFeedbackForm />
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {/* 기록 입력 */}

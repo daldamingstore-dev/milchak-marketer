@@ -154,7 +154,7 @@ function EntitlementChip() {
       onClick={() => openPaywall()}
       className="w-full rounded-xl bg-night px-3 py-2.5 text-left text-white shadow-sm transition hover:brightness-110"
     >
-      <p className="text-[11px] font-bold text-mint">7일 무료 체험 · 자동 결제 0원</p>
+      <p className="text-[11px] font-bold text-mint">초대 쿠폰 체험 · 자동 결제 0원</p>
       <p className="text-[13px] leading-snug font-bold">이용권 열고 시작하기 →</p>
     </button>
   );
