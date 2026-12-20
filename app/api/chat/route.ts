@@ -8,10 +8,10 @@ import {
 } from "@/lib/ai/chat";
 import { gateActiveUser } from "@/lib/entitlement";
 import { getUserBrandId } from "@/lib/supabase/auth";
-import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
+import { getRemaining, limitMessageFor, logUsage } from "@/lib/usage";
 import type { ChatResponse } from "@/types";
 
-// 로그인 확인 → 질문 길이 → 가게 확인 → 오늘 남은 횟수 → askCoach → usage_logs 1행.
+// 로그인 확인 → 질문 길이 → 가게 확인 → 플랜별 남은 횟수 → askCoach → usage_logs 1행.
 // 실패해도 200 + fallback:true 로 화면이 열립니다.
 
 function reply(body: ChatResponse, status = 200) {
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     const msg =
       gate.response.status === 401
         ? "로그인이 필요해요."
-        : "30일 무료 쿠폰을 입력하거나 요금제를 시작하면 밀착코치에게 바로 물어볼 수 있어요.";
+        : "7일 무료 체험 쿠폰을 입력하거나 요금제를 신청하면 밀착코치에게 바로 물어볼 수 있어요.";
     return reply({ ...noticeResponse(msg), locked: true, fallback: true }, gate.response.status);
   }
 
@@ -58,10 +58,14 @@ export async function POST(request: Request) {
   }
   if (!brandId) return reply(noticeResponse(ANSWER_NO_BRAND));
 
-  const { remaining } = await getRemaining(gate.userId);
+  const { remaining } = await getRemaining(gate.userId, gate.entitlement);
   if (remaining <= 0) {
     console.log(`[chat] tokens_in=0 tokens_out=0 ms=0 result=limit_reached`);
-    return reply({ ...noticeResponse(LIMIT_MESSAGE), limitReached: true, remaining: 0 });
+    return reply({
+      ...noticeResponse(limitMessageFor(gate.entitlement)),
+      limitReached: true,
+      remaining: 0,
+    });
   }
 
   // 질문 임베딩부터 AI 호출이므로, 근거 0건이어도 1회로 셉니다.

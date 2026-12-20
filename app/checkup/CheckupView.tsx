@@ -450,10 +450,10 @@ function CheckupPreview() {
         </div>
         <button
           type="button"
-          onClick={() => openPaywall("30일 무료 쿠폰을 입력하면 내 가게로 100점 정밀 진단을 받을 수 있어요.")}
+          onClick={() => openPaywall("7일 무료 체험 쿠폰을 입력하면 내 가게로 100점 정밀 진단을 받을 수 있어요.")}
           className="mt-4 h-12 w-full rounded-xl bg-navy text-[15px] font-bold text-white shadow-sm"
         >
-          30일 무료 쿠폰으로 내 가게 진단하기 →
+          7일 무료 체험으로 내 가게 진단하기 →
         </button>
       </section>
     </div>

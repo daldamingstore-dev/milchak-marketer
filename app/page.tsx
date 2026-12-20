@@ -8,11 +8,12 @@ import {
   StartCta,
 } from "@/components/landing/LandingClient";
 import { KIT_CHANNELS, textLength } from "@/lib/channelKit";
+import { AI_TRIAL_LIMIT, PLAN_FEATURES, TRIAL_NOTE } from "@/lib/plans";
 import { SAMPLE_BRAND, SAMPLE_COACH_EXAMPLES, sampleKit } from "@/lib/sample";
 
 // 밀착마케터 쇼룸형 하이브리드 랜딩 (/)
 // 상단 다크 매거진 히어로 + 토스 스타일 클린 본문. 비로그인·미인증 사용자는
-// 샘플 가게 '온기제과' 기준 맛보기 미리보기만 보고, [30일 무료 쿠폰으로 시작하기]로 가입합니다.
+// 샘플 가게 '온기제과' 기준 맛보기 미리보기만 보고, [7일 무료 체험으로 시작하기]로 가입합니다.
 
 const CARD_SWATCHES: {
   name: string;
@@ -72,7 +73,7 @@ export default function LandingPage() {
       <header className="mil-hero-grid relative overflow-hidden bg-night text-white">
         <div className="relative mx-auto w-full max-w-6xl px-5 pt-5 pb-14 lg:px-10 lg:pt-7 lg:pb-20">
           <nav className="flex items-center justify-between gap-3">
-            <BrandLogo href="/" tone="light" />
+            <BrandLogo href="/" tone="light" showTagline={false} />
             <div className="flex items-center gap-2">
               <a
                 href="#pricing"
@@ -86,8 +87,8 @@ export default function LandingPage() {
               >
                 로그인
               </Link>
-              <StartCta className="inline-flex h-9 items-center rounded-full bg-mint px-4 text-[13px] font-bold text-night shadow-[0_0_24px_-4px_rgba(16,185,129,0.7)] transition hover:brightness-105">
-                30일 무료 쿠폰
+              <StartCta className="inline-flex h-9 shrink-0 items-center rounded-full bg-mint px-3.5 text-[13px] font-bold whitespace-nowrap text-night shadow-[0_0_24px_-4px_rgba(16,185,129,0.7)] transition hover:brightness-105">
+                7일 무료 체험
               </StartCta>
             </div>
           </nav>
@@ -98,25 +99,25 @@ export default function LandingPage() {
                 <span className="h-1.5 w-1.5 rounded-full bg-mint" aria-hidden />
                 소상공인 AI 마케팅 비서 · BETA
               </p>
-              <h1 className="mt-5 text-[32px] leading-[1.22] font-extrabold tracking-[-0.03em] text-white sm:text-[44px] lg:text-[52px]">
-                혼자 홍보가 막막한
+              <h1 className="mt-5 text-[30px] leading-[1.24] font-extrabold tracking-[-0.03em] text-white sm:text-[42px] lg:text-[48px]">
+                혼자 막막한 가게 홍보,
                 <br />
-                사장님 대신,
+                <span className="text-mint">5분 만에 세팅부터</span>
                 <br />
-                <span className="text-mint">5분 만에 나침반</span>을
+                오늘 올릴 글까지
                 <br />
-                그려 드려요.
+                끝내 드려요.
               </h1>
               <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-white/70 sm:text-[17px]">
-                고객 나침반으로 우리 가게의 방향을 잡고, 4대 채널 세팅 폼·카드뉴스
-                200종·SEO·GEO·AEO 최적화 원고·밀착코치까지. 글은 다른 AI가 쓰더라도
-                <b className="text-white"> 무엇을 왜 해야 하는지</b>는 밀착마케터가
-                잡아 드립니다.
+                나침반 진단 → 4대 채널 세팅 → 200종 카드뉴스·원고까지 한 번에 끝내 드려요.
+                5분이면 오늘 바로 올릴 글까지 준비됩니다. 글은 다른 AI가 쓰더라도
+                <b className="text-white"> 무엇을 왜 해야 하는지</b>는 밀착마케터가 잡아
+                드려요.
               </p>
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <StartCta className="inline-flex h-14 items-center justify-center rounded-2xl bg-mint px-6 text-[16px] font-extrabold text-night shadow-[0_16px_40px_-14px_rgba(16,185,129,0.8)] transition hover:brightness-105 active:scale-[0.99]">
-                  30일 무료 쿠폰으로 시작하기 →
+                  7일 무료 체험으로 시작하기 →
                 </StartCta>
                 <Link
                   href="/login"
@@ -126,8 +127,7 @@ export default function LandingPage() {
                 </Link>
               </div>
               <p className="mt-3 text-[12.5px] text-white/45">
-                카드 등록 없이 30일 무료 · 등록일부터 정확히 30일 뒤 자동 만료 · 자동 결제
-                0원
+                {TRIAL_NOTE} · 체험 기간 AI {AI_TRIAL_LIMIT}회
               </p>
 
               <dl className="mt-8 grid max-w-xl grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -465,7 +465,7 @@ export default function LandingPage() {
                   <LockedCopyButton
                     key={q}
                     label={q}
-                    reason="밀착코치 질문은 30일 무료 쿠폰을 받은 계정에서 바로 실행돼요."
+                    reason="밀착코치 질문은 7일 무료 체험 쿠폰을 받은 계정에서 바로 실행돼요."
                     className="!h-8 !rounded-full !px-3 !text-[12px]"
                   />
                 ))}
@@ -474,20 +474,21 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* ⑥ 요금제 · 30일 무료 쿠폰 */}
+        {/* ⑥ 요금제 · 7일 무료 체험 */}
         <section id="pricing" className="border-t border-line bg-night text-white">
           <div className="mx-auto max-w-6xl px-5 py-14 lg:px-10 lg:py-20">
             <div className="mb-8 text-center">
               <span className="inline-flex items-center gap-2 rounded-full border border-mint/35 bg-mint/10 px-3 py-1 text-[12px] font-bold text-mint">
-                30일 무료 쿠폰 · 자동 결제 0원
+                7일 무료 체험 · 자동 결제 0원
               </span>
               <h2 className="mt-4 text-[26px] leading-snug font-extrabold sm:text-[34px]">
-                먼저 30일 무료 쿠폰으로 써 보고,
+                먼저 7일 무료 체험으로 써 보고,
                 <br className="hidden sm:block" /> 마음에 들면 요금제로 이어가세요.
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-[14px] leading-relaxed text-white/60">
-                쿠폰 코드를 넣으면 카드 등록 없이 정확히 30일간 열리고, 만료일이 지나면
-                자동으로 잠깁니다. 유료 구독은 신청 후 대표 확인(1클릭)으로 열려요.
+                쿠폰 코드를 넣으면 카드 등록·자동 결제 0원으로 정확히 7일간 열리고, 체험
+                기간 AI {AI_TRIAL_LIMIT}회를 쓸 수 있어요. 7일 뒤 자동으로 잠깁니다. 유료
+                구독은 신청 후 대표 확인(1클릭)으로 열려요.
               </p>
             </div>
             <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
@@ -498,12 +499,7 @@ export default function LandingPage() {
                 </p>
                 <p className="mt-1.5 text-[13px] text-white/55">처음 시작하는 사장님</p>
                 <ul className="mt-4 flex flex-col gap-2 text-[13.5px] text-white/80">
-                  {[
-                    "100점 정밀 진단 · 원형 나침반 처방",
-                    "4대 채널 세팅 폼 (플레이스·당근·인스타·구글)",
-                    "카드뉴스 200종 템플릿 · PNG 저장",
-                    "하루 AI 호출 100회",
-                  ].map((f) => (
+                  {[...PLAN_FEATURES.light].map((f) => (
                     <li key={f} className="flex gap-2">
                       <span className="text-mint">✓</span>
                       {f}
@@ -525,12 +521,7 @@ export default function LandingPage() {
                   매주 꾸준히 발행하는 사장님
                 </p>
                 <ul className="mt-4 flex flex-col gap-2 text-[13.5px] text-white/85">
-                  {[
-                    "라이트의 모든 기능",
-                    "사진 1장 → 4채널 원고 (블로그 1,200자+)",
-                    "밀착코치 · 주간 글감 무제한",
-                    "SEO · GEO · AEO 최적화 우선 적용",
-                  ].map((f) => (
+                  {[...PLAN_FEATURES.pro].map((f) => (
                     <li key={f} className="flex gap-2">
                       <span className="text-mint">✓</span>
                       {f}
@@ -541,7 +532,7 @@ export default function LandingPage() {
             </div>
             <div className="mt-8 flex flex-col items-center gap-3">
               <StartCta className="inline-flex h-14 items-center justify-center rounded-2xl bg-mint px-7 text-[16px] font-extrabold text-night shadow-[0_16px_40px_-14px_rgba(16,185,129,0.8)] transition hover:brightness-105">
-                30일 무료 쿠폰으로 시작하기 →
+                7일 무료 체험으로 시작하기 →
               </StartCta>
               <p className="text-[12px] text-white/40">
                 이미 계정이 있다면{" "}

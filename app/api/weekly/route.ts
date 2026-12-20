@@ -4,7 +4,7 @@ import { readImage } from "@/lib/ai/image";
 import { visionAvailable } from "@/lib/ai/vision";
 import { exampleTopics, generateWeekly } from "@/lib/ai/weekly";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
+import { getRemaining, limitMessageFor, logUsage } from "@/lib/usage";
 import type { StatementBrand, WeeklyTopic } from "@/types";
 
 // 콘텐츠 스튜디오: 새 글감 3개 × 5대 채널 원고(+ 카드뉴스 문구).
@@ -12,7 +12,7 @@ import type { StatementBrand, WeeklyTopic } from "@/types";
 // → { ok, topics, example, remaining, limitReached, message }
 // - 가게 정보: 화면이 보낸 인터뷰 답(brand)이 있으면 그것을, 없으면 DB brands 의 내 행을 씁니다.
 // - 사진이 있으면 Gemini 가 사진 속 제품·분위기를 원고에 반영합니다.
-// - 하루 한도에서 1회로 셉니다. AI가 모두 실패하면 예시 글감으로 화면을 엽니다.
+// - 플랜 한도(체험 15 / 라이트 월 100 / 프로 월 300)에서 1회로 셉니다. AI가 모두 실패하면 예시 글감으로 화면을 엽니다.
 
 const FIELDS: (keyof StatementBrand)[] = [
   "name",
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
         ok: false,
         topics: [],
         locked: true,
-        message: "30일 무료 쿠폰을 입력하거나 요금제를 시작하면 바로 사용할 수 있어요.",
+        message: "7일 무료 체험 쿠폰을 입력하거나 요금제를 신청하면 바로 사용할 수 있어요.",
       },
       403,
     );
@@ -124,7 +124,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { remaining } = await getRemaining(gate.userId);
+  const { remaining } = await getRemaining(gate.userId, gate.entitlement);
   if (remaining <= 0) {
     console.log(`[weekly] tokens_in=0 tokens_out=0 ms=0 result=limit_reached`);
     return json({
@@ -132,7 +132,7 @@ export async function POST(request: Request) {
       topics: [],
       limitReached: true,
       remaining: 0,
-      message: LIMIT_MESSAGE,
+      message: limitMessageFor(gate.entitlement),
     });
   }
 

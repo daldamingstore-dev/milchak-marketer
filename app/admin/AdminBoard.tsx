@@ -183,13 +183,13 @@ export default function AdminBoard() {
       <section aria-labelledby="billing">
         <div className="mb-3">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-night px-3 py-1 text-[12px] font-semibold text-mint">
-            유료 잠금 · 30일 무료 쿠폰
+            유료 잠금 · 7일 무료 체험
           </span>
           <h2 id="billing" className="mt-2 text-[20px] font-bold">
             회원 이용권 · 결제 승인 · 쿠폰
           </h2>
           <p className="mt-1 text-[13.5px] text-ink/55">
-            회원 이용권을 켜고 끄거나 만료일을 늘리고, 30일 무료 쿠폰을 발급합니다. 결제 신청은
+            회원 이용권을 켜고 끄거나 만료일을 늘리고, 무료 체험 쿠폰(기본 7일, 14·30일 등 선택)을 발급합니다. 결제 신청은
             1클릭으로 승인해 30일 이용권을 열어 줍니다.
           </p>
         </div>

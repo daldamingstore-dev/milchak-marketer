@@ -5,11 +5,11 @@ import { readImage } from "@/lib/ai/image";
 import type { LlmImage } from "@/lib/ai/llm";
 import { visionAvailable } from "@/lib/ai/vision";
 import { saveDiagnosis } from "@/lib/diagnosisStore";
-import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
+import { getRemaining, limitMessageFor, logUsage } from "@/lib/usage";
 import type { StatementBrand, StatementResponse } from "@/types";
 
-// 로그인 확인 → 오늘 남은 횟수 확인 → 진단(AI 3번 동시: 한 문장·리포트·글감) → usage_logs 1행 + (성공이면) diagnoses 1행.
-// 한 번 진단은 하루 한도에서 1회로 셉니다(토큰은 세 호출의 합).
+// 로그인 확인 → 플랜별 남은 횟수 확인 → 진단(AI 3번 동시: 한 문장·리포트·글감) → usage_logs 1행 + (성공이면) diagnoses 1행.
+// 한 번 진단은 플랜 한도(체험 15 / 라이트 월 100 / 프로 월 300)에서 1회로 셉니다(토큰은 세 호출의 합).
 // 응답 모양(StatementResponse)은 그대로이고 report 가 덧붙습니다.
 // AI가 실패한 칸은 '예시'로 채우고 report.examples / fallback 으로 표시합니다(예시는 진단 기록에 저장하지 않음).
 const FIELDS: (keyof StatementBrand)[] = [
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
   if (!gate.ok) {
     const msg = gate.response.status === 401
       ? "로그인이 필요해요."
-      : "30일 무료 쿠폰을 입력하거나 요금제를 시작하면 바로 사용할 수 있어요.";
+      : "7일 무료 체험 쿠폰을 입력하거나 요금제를 신청하면 바로 사용할 수 있어요.";
     return reply({ ...emptyStatements(), message: msg }, gate.response.status);
   }
 
@@ -95,8 +95,9 @@ export async function POST(request: Request) {
   const brand = toBrand(body);
   if (!brand) return reply(emptyStatements(), 400);
 
-  const { remaining } = await getRemaining(gate.userId);
+  const { remaining } = await getRemaining(gate.userId, gate.entitlement);
   if (remaining <= 0) {
+    const limitMsg = limitMessageFor(gate.entitlement);
     console.log(
       `[statement] tokens_in=0 tokens_out=0 ms=0 result=limit_reached`,
     );
@@ -105,7 +106,7 @@ export async function POST(request: Request) {
       fallback: false,
       limitReached: true,
       remaining: 0,
-      message: LIMIT_MESSAGE,
+      message: limitMsg,
     });
   }
 

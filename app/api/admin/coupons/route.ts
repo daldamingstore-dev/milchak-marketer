@@ -63,7 +63,7 @@ export async function GET(request: Request) {
         c.active === false ? "off" : expired ? "expired" : usedUp ? "used_up" : "active";
       return {
         code: String(c.code ?? ""),
-        days: Number(c.days) || 30,
+        days: Number(c.days) || 7,
         maxUses: Number(c.max_uses) || 1,
         usedCount: Number(c.used_count) || 0,
         active: c.active !== false,
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
     // 400
   }
   const daysRaw = Number(body.days);
-  const days = Number.isFinite(daysRaw) && daysRaw > 0 ? Math.min(365, Math.round(daysRaw)) : 30;
+  const days = Number.isFinite(daysRaw) && daysRaw > 0 ? Math.min(365, Math.round(daysRaw)) : 7;
   const maxRaw = Number(body.maxUses);
   const maxUses = Number.isFinite(maxRaw) && maxRaw > 0 ? Math.min(100000, Math.round(maxRaw)) : 1;
   const note =
@@ -120,7 +120,7 @@ export async function POST(request: Request) {
           used_count: 0,
           active: true,
           expires_at: expiresAt,
-          note: note || `${days}일 무료 쿠폰`,
+          note: note || `${days}일 무료 체험 쿠폰`,
         })
         .select("code")
         .abortSignal(AbortSignal.timeout(5_000))

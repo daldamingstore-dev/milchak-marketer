@@ -15,6 +15,7 @@ export interface Entitlement {
   plan: "coupon" | "light" | "pro" | "admin" | null;
   planLabel: string;
   expiresAt: string | null;
+  startedAt?: string | null;
   daysLeft: number | null;
   isAdmin: boolean;
   dbReady: boolean;
@@ -101,7 +102,7 @@ export function useEntitlement(): Entitlement & { refresh: () => Promise<Entitle
 }
 
 /** 쿠폰·요금제 안내 모달을 엽니다. reason 은 모달 위 짧은 안내 문구. */
-export function openPaywall(reason = "이 기능은 유료 구독자 또는 30일 무료 쿠폰을 받은 계정에서 열려요."): void {
+export function openPaywall(reason = "이 기능은 유료 구독자 또는 무료 체험 쿠폰을 받은 계정에서 열려요."): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(PAYWALL_EVENT, { detail: { reason } }));
 }

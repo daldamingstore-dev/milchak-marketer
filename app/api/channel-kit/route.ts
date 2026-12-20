@@ -5,7 +5,7 @@ import {
   cleanText,
   isKitChannel,
 } from "@/lib/channelKit";
-import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
+import { getRemaining, limitMessageFor, logUsage } from "@/lib/usage";
 import type { ChannelKitInput, ChannelKitResponse } from "@/types";
 
 // 4대 채널 3초 최적화: 재료 3칸(누구·불편·해결 숫자) → 소개글·키워드·소식글·예약 안내.
@@ -44,16 +44,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const { remaining } = await getRemaining(gate.userId);
+  const { remaining } = await getRemaining(gate.userId, gate.entitlement);
   if (remaining <= 0) {
     console.log(`[channel] tokens_in=0 tokens_out=0 ms=0 result=limit_reached`);
+    const limitMsg = limitMessageFor(gate.entitlement);
     return json({
       ok: true,
       result: buildFallbackKit(input),
       fallback: true,
       limitReached: true,
       remaining: 0,
-      message: `${LIMIT_MESSAGE} 지금은 기본 문구 틀로 대신 만들었어요.`,
+      message: `${limitMsg} 지금은 기본 문구 틀로 대신 만들었어요.`,
     });
   }
 

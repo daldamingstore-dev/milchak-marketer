@@ -38,7 +38,7 @@ export default function LoginPage() {
         <div className="mx-auto w-full max-w-xl">
           <BrandLogo href="/" tone="light" />
           <p className="mt-7 inline-block rounded-full border border-mint/40 bg-mint/10 px-3 py-1 text-[12.5px] font-semibold text-mint">
-            소상공인 AI 마케팅 비서 · 30일 무료 쿠폰
+            소상공인 AI 마케팅 비서 · 7일 무료 체험
           </p>
           <h1
             id="hero"
@@ -49,8 +49,8 @@ export default function LoginPage() {
             <span className="text-mint">1:1 밀착 마케팅 비서</span>
           </h1>
           <p className="mt-3 text-[14px] leading-relaxed text-white/65">
-            로그인하면 내 마케팅 나침반 홈으로 이동해요. 30일 무료 쿠폰이 있으면 로그인 직후
-            쿠폰 입력 창이 열립니다. 카드 등록·자동 결제 0원.
+            로그인하면 내 마케팅 나침반 홈으로 이동해요. 7일 무료 체험 쿠폰이 있으면 로그인
+            직후 쿠폰 입력 창이 열립니다. 카드 등록·자동 결제 0원.
           </p>
           <a
             href="#account"

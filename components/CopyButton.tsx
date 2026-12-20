@@ -5,7 +5,7 @@ import { copyText } from "@/lib/clipboard";
 import { openPaywall } from "@/lib/useEntitlement";
 
 // [복사] 버튼. 서버가 준 글을 그대로 복사합니다(다듬지 않음).
-// locked=true(맛보기)이면 복사하지 않고 30일 무료 쿠폰 모달을 엽니다.
+// locked=true(맛보기)이면 복사하지 않고 7일 무료 체험 모달을 엽니다.
 export default function CopyButton({
   text,
   label,
@@ -38,7 +38,7 @@ export default function CopyButton({
         type="button"
         onClick={async () => {
           if (locked) {
-            openPaywall("복사는 30일 무료 쿠폰을 받은 계정(또는 유료 구독자)만 쓸 수 있어요.");
+            openPaywall("복사는 무료 체험 쿠폰을 받은 계정(또는 유료 구독자)만 쓸 수 있어요.");
             return;
           }
           setResult((await copyText(text)) ? "done" : "fail");

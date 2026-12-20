@@ -1,14 +1,14 @@
 import { gateActiveUser } from "@/lib/entitlement";
 import { readImage } from "@/lib/ai/image";
 import { readCapture, visionAvailable } from "@/lib/ai/vision";
-import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
+import { getRemaining, limitMessageFor, logUsage } from "@/lib/usage";
 
 // 캡처 사진 자동 입력(Gemini 멀티모달).
 // POST { kind: "stats" | "profile", image: dataURL }
 // → stats:   { ok, reading: { channel, views, inquiries, period } }
 // → profile: { ok, reading: { channel, value, businessName } }
 // → onboard: { ok, reading: { uploadsWeek, views30, inquiries30, profileText } }
-// 하루 한도에서 1회로 셉니다. 읽지 못하면 ok:false 와 안내 문구(화면은 직접 입력으로 계속).
+// 플랜 한도에서 1회로 셉니다. 읽지 못하면 ok:false 와 안내 문구(화면은 직접 입력으로 계속).
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -41,9 +41,9 @@ export async function POST(request: Request) {
     });
   }
 
-  const { remaining } = await getRemaining(gate.userId);
+  const { remaining } = await getRemaining(gate.userId, gate.entitlement);
   if (remaining <= 0)
-    return json({ ok: false, limitReached: true, message: LIMIT_MESSAGE });
+    return json({ ok: false, limitReached: true, message: limitMessageFor(gate.entitlement) });
 
   const run =
     kind === "stats"

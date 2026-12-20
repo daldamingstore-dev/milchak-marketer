@@ -9,10 +9,11 @@ import {
 } from "@/lib/entitlement";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getUserFromRequest } from "@/lib/supabase/auth";
+import { AI_TRIAL_LIMIT } from "@/lib/plans";
 
-// 30일 무료 쿠폰 등록. 카드 등록·자동 결제 0원.
+// 무료 체험 쿠폰 등록(기본 7일). 카드 등록·자동 결제 0원.
 // POST { code } → { ok, entitlement?, message, dbReady? }
-// - 쿠폰 표(coupons)의 기간(기본 30일)만큼 정확히 이용권을 열고 만료일이 지나면 자동 잠금.
+// - 쿠폰 표(coupons)의 기간(기본 7일, /admin 에서 1~365일 설정)만큼 정확히 이용권을 열고 만료일이 지나면 자동 잠금.
 // - 같은 회원이 같은 쿠폰을 두 번 쓰지 못합니다(coupon_redemptions unique).
 // - 011 SQL 전이면 dbReady:false 와 준비 중 안내로 우아하게 폴백합니다.
 
@@ -96,7 +97,7 @@ export async function POST(request: Request) {
     }
 
     // 기존 이용권이 아직 살아 있으면 그 만료일 뒤로 연장, 아니면 지금부터 정확히 days 일
-    const days = Math.min(365, Math.max(1, Number(coupon.days) || 30));
+    const days = Math.min(365, Math.max(1, Number(coupon.days) || 7));
     let base = new Date();
     try {
       const { data: cur } = await db
@@ -159,7 +160,7 @@ export async function POST(request: Request) {
     return json({
       ok: true,
       dbReady: true,
-      message: `${days}일 무료 이용권이 열렸어요. ${
+      message: `${days}일 무료 체험 이용권이 열렸어요. AI ${AI_TRIAL_LIMIT}회가 함께 열립니다. ${
         info.expiresAt
           ? new Date(info.expiresAt).toLocaleDateString("ko-KR", {
               timeZone: "Asia/Seoul",

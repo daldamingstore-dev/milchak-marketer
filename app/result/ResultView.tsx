@@ -105,7 +105,7 @@ function requestDiagnosis(
       if (json.limitReached) {
         return {
           status: "limit",
-          message: json.message ?? "오늘 쓸 수 있는 횟수를 모두 썼어요.",
+          message: json.message ?? "AI 호출 한도를 모두 썼어요.",
         };
       }
       if (!isFull(json)) return { status: "error" };

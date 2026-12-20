@@ -8,7 +8,7 @@ import {
   buildFallbackPhotoCopy,
   cleanPhotoInput,
 } from "@/lib/photoCopy";
-import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
+import { getRemaining, limitMessageFor, logUsage } from "@/lib/usage";
 import type { PhotoCopyResponse } from "@/types";
 
 // 사진 1장(또는 한 줄 메모) → 인스타·블로그(1,200자+)·플레이스 소식·당근 소식 + 카드뉴스 문구.
@@ -59,9 +59,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const { remaining } = await getRemaining(gate.userId);
+  const { remaining } = await getRemaining(gate.userId, gate.entitlement);
   if (remaining <= 0) {
     console.log(`[photo] tokens_in=0 tokens_out=0 ms=0 result=limit_reached`);
+    const limitMsg = limitMessageFor(gate.entitlement);
     return json({
       ok: true,
       copy: buildFallbackPhotoCopy(input),
@@ -69,12 +70,12 @@ export async function POST(request: Request) {
       imagePrompt: buildFallbackImagePrompt(input),
       fallback: true,
       notices: [
-        `${LIMIT_MESSAGE} 지금은 기본 틀로 대신 만들었어요.`,
+        `${limitMsg} 지금은 기본 틀로 대신 만들었어요.`,
         ...fallbackNotices,
       ],
       limitReached: true,
       remaining: 0,
-      message: LIMIT_MESSAGE,
+      message: limitMsg,
     });
   }
 

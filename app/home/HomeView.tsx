@@ -53,7 +53,7 @@ export default function HomeView() {
     try {
       if (new URLSearchParams(window.location.search).get("coupon") === "1") {
         openedCoupon.current = true;
-        openPaywall("30일 무료 쿠폰 코드를 입력하면 내 가게로 모든 기능이 열려요.");
+        openPaywall("무료 체험 쿠폰 코드를 입력하면 내 가게로 모든 기능이 열려요.");
       }
     } catch {
       // ignore
@@ -166,7 +166,7 @@ export default function HomeView() {
               type="button"
               onClick={() =>
                 openPaywall(
-                  "30일 무료 쿠폰을 입력하면 내 가게 정보로 세팅 폼과 원고를 바로 만들 수 있어요.",
+                  "7일 무료 체험 쿠폰을 입력하면 내 가게 정보로 세팅 폼과 원고를 바로 만들 수 있어요.",
                 )
               }
               className="flex h-12 flex-1 items-center justify-center rounded-xl bg-navy text-[15px] font-bold text-white shadow-sm transition active:scale-[0.99]"

@@ -5,7 +5,7 @@ import {
   detectQuickChannel,
   quickChannelLabel,
 } from "@/lib/quick";
-import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
+import { getRemaining, limitMessageFor, logUsage } from "@/lib/usage";
 import type { QuickResponse } from "@/types";
 
 // 가게 링크 30초 진단: 네이버 플레이스·인스타·구글 주소(또는 붙여넣은 글)로
@@ -79,9 +79,10 @@ export async function POST(request: Request) {
     });
   }
 
-  const { remaining } = await getRemaining(gate.userId);
+  const { remaining } = await getRemaining(gate.userId, gate.entitlement);
   if (remaining <= 0) {
     console.log(`[quick] tokens_in=0 tokens_out=0 ms=0 result=limit_reached`);
+    const limitMsg = limitMessageFor(gate.entitlement);
     const result = analyzeQuickByRules(readableText, channel, {
       hasUrl: !!url,
       urlRead: !!preview?.ok,
@@ -94,8 +95,8 @@ export async function POST(request: Request) {
       channelLabel,
       limitReached: true,
       remaining: 0,
-      notice: LIMIT_MESSAGE,
-      message: `${LIMIT_MESSAGE} 지금은 기본 점검표로 대신 짚었어요.`,
+      notice: limitMsg,
+      message: `${limitMsg} 지금은 기본 점검표로 대신 짚었어요.`,
     });
   }
 

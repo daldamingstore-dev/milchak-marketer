@@ -77,7 +77,7 @@ export default function BillingAdmin() {
   const [busyKey, setBusyKey] = useState("");
 
   // 쿠폰 발급 폼
-  const [cDays, setCDays] = useState("30");
+  const [cDays, setCDays] = useState("7");
   const [cMax, setCMax] = useState("1");
   const [cExpires, setCExpires] = useState("");
   const [cNote, setCNote] = useState("");
@@ -132,7 +132,7 @@ export default function BillingAdmin() {
         method: "POST",
         headers: { "content-type": "application/json", ...(await authHeader()) },
         body: JSON.stringify({
-          days: Number(cDays) || 30,
+          days: Number(cDays) || 7,
           maxUses: Number(cMax) || 1,
           expiresAt: cExpires || null,
           note: cNote,
@@ -356,7 +356,7 @@ export default function BillingAdmin() {
       {/* 3) 쿠폰 발급·현황 */}
       <section className={`${card} p-5`} aria-labelledby="coupons">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="coupons" className="text-[17px] font-bold">30일 무료 쿠폰 발급 · 현황</h2>
+          <h2 id="coupons" className="text-[17px] font-bold">무료 체험 쿠폰 발급 · 현황</h2>
           <span className="text-[12px] text-ink/45">카드 등록·자동 결제 0원 · 등록일부터 정확히 N일</span>
         </div>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-5">
@@ -370,6 +370,22 @@ export default function BillingAdmin() {
               onChange={(e) => setCDays(e.target.value)}
               className="mil-input !py-2 !text-[13px]"
             />
+            <span className="mt-1 flex gap-1">
+              {[7, 14, 30].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setCDays(String(d))}
+                  className={`h-6 rounded-md border px-1.5 text-[11px] font-semibold tabular-nums ${
+                    Number(cDays) === d
+                      ? "border-navy bg-navy text-white"
+                      : "border-line bg-white text-ink/60 hover:bg-slate-50"
+                  }`}
+                >
+                  {d}일
+                </button>
+              ))}
+            </span>
           </label>
           <label className="block">
             <span className="mb-1 block text-[11.5px] font-semibold text-ink/60">사용 가능 횟수</span>

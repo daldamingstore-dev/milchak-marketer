@@ -233,7 +233,7 @@ export default function CardSetMaker({
 
   const save = (i: number) => {
     if (locked) {
-      openPaywall("카드뉴스 PNG 저장은 30일 무료 쿠폰을 받은 계정(또는 유료 구독자)만 쓸 수 있어요.");
+      openPaywall("카드뉴스 PNG 저장은 무료 체험 쿠폰을 받은 계정(또는 유료 구독자)만 쓸 수 있어요.");
       return;
     }
     download(
@@ -244,7 +244,7 @@ export default function CardSetMaker({
   };
   const saveAll = () => {
     if (locked) {
-      openPaywall("카드뉴스 PNG 4장 일괄 저장은 30일 무료 쿠폰을 받은 계정만 쓸 수 있어요.");
+      openPaywall("카드뉴스 PNG 4장 일괄 저장은 무료 체험 쿠폰을 받은 계정만 쓸 수 있어요.");
       return;
     }
     setFailed(false);
@@ -281,7 +281,7 @@ export default function CardSetMaker({
       {locked && (
         <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] leading-relaxed text-amber-900">
           맛보기 · 샘플 가게 문구로 미리 보는 중이에요. 내 문구로 편집하고 PNG 로 저장하려면
-          30일 무료 쿠폰을 입력하세요.
+          7일 무료 체험 쿠폰을 입력하세요.
         </p>
       )}
 
@@ -608,7 +608,7 @@ export default function CardSetMaker({
         className="mt-4 h-12 w-full rounded-xl bg-navy text-[15px] font-bold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.99]"
       >
         {locked
-          ? "🔒 30일 무료 쿠폰으로 4장 PNG 저장하기"
+          ? "🔒 7일 무료 체험으로 4장 PNG 저장하기"
           : `4장 모두 PNG 저장 (${CARD_RATIOS[ratio].label})`}
       </button>
       {savedFlash && (

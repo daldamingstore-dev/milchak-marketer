@@ -200,7 +200,7 @@ export default function LoginForm() {
       </p>
       {startCoupon && (
         <p className="mt-3 rounded-xl border border-mint/40 bg-mint-soft px-4 py-3 text-[13px] leading-relaxed text-mint-strong">
-          <b>30일 무료 쿠폰</b>으로 시작하시나요? 로그인하면 쿠폰 번호를 넣는 창이 바로
+          <b>7일 무료 체험</b>으로 시작하시나요? 로그인하면 쿠폰 번호를 넣는 창이 바로
           열려요. (카드 등록·자동 결제 0원)
         </p>
       )}

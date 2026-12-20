@@ -1,8 +1,9 @@
 import "server-only";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getUserFromRequest } from "@/lib/supabase/auth";
+import { PLAN_FEATURES, TRIAL_LOCK_MESSAGE } from "@/lib/plans";
 
-// 이용권(유료 구독 · 30일 무료 쿠폰) 확인.
+// 이용권(유료 구독 · 7일 무료 체험) 확인.
 // - 대표 계정(ADMIN_EMAILS)은 항상 통과합니다.
 // - 011_entitlements_coupons.sql 을 아직 실행하지 않았어도 크래시 없이 locked + dbReady:false 로 폴백합니다.
 // - 화면 검사만 믿지 않도록 AI·원고·복사·코치 API 가 이 함수로 서버에서 다시 확인합니다.
@@ -19,12 +20,7 @@ export const PLANS: Record<
     price: 29000,
     priceLabel: "월 29,000원",
     desc: "처음 시작하는 사장님",
-    features: [
-      "100점 정밀 진단 · 원형 나침반 처방",
-      "4대 채널 세팅 폼 (플레이스·당근·인스타·구글)",
-      "카드뉴스 200종 템플릿 · PNG 저장",
-      "하루 AI 호출 100회",
-    ],
+    features: [...PLAN_FEATURES.light],
   },
   pro: {
     key: "pro",
@@ -32,23 +28,19 @@ export const PLANS: Record<
     price: 59000,
     priceLabel: "월 59,000원",
     desc: "매주 꾸준히 발행하는 사장님",
-    features: [
-      "라이트의 모든 기능",
-      "사진 1장 → 4채널 원고 (블로그 1,200자+)",
-      "밀착코치 무제한 질문 · 주간 글감",
-      "SEO · GEO · AEO 최적화 우선 적용",
-    ],
+    features: [...PLAN_FEATURES.pro],
   },
 };
 
-export const LOCK_MESSAGE =
-  "30일 무료 쿠폰을 입력하거나 요금제를 시작하면 바로 사용할 수 있어요.";
+export const LOCK_MESSAGE = TRIAL_LOCK_MESSAGE;
 
 export interface EntitlementInfo {
   status: "active" | "locked";
   plan: "coupon" | "light" | "pro" | "admin" | null;
   planLabel: string;
   expiresAt: string | null;
+  /** 이용권이 시작된 시각(무료 체험 AI 15회를 세는 기준). 대표·잠김은 null */
+  startedAt: string | null;
   /** 남은 일수(올림). 무기한·대표는 null */
   daysLeft: number | null;
   isAdmin: boolean;
@@ -71,7 +63,7 @@ export function planLabel(plan: string | null): string {
   if (plan === "admin") return "대표 계정 · 전체 열림";
   if (plan === "light") return "라이트 구독";
   if (plan === "pro") return "프로 구독";
-  if (plan === "coupon") return "30일 무료 이용권";
+  if (plan === "coupon") return "무료 체험 이용권";
   return "이용권 없음";
 }
 
@@ -88,6 +80,7 @@ function adminInfo(): EntitlementInfo {
     plan: "admin",
     planLabel: planLabel("admin"),
     expiresAt: null,
+    startedAt: null,
     daysLeft: null,
     isAdmin: true,
     dbReady: true,
@@ -100,6 +93,7 @@ function lockedInfo(dbReady = true): EntitlementInfo {
     plan: null,
     planLabel: planLabel(null),
     expiresAt: null,
+    startedAt: null,
     daysLeft: null,
     isAdmin: false,
     dbReady,
@@ -117,7 +111,7 @@ export async function getEntitlementForUser(
   try {
     const { data, error } = await createServerSupabase()
       .from("member_entitlements")
-      .select("plan, status, expires_at")
+      .select("plan, status, expires_at, started_at")
       .eq("user_id", userId)
       .abortSignal(AbortSignal.timeout(5_000))
       .maybeSingle();
@@ -131,6 +125,7 @@ export async function getEntitlementForUser(
     }
     if (!data || data.status !== "active") return lockedInfo(true);
     const expiresAt = typeof data.expires_at === "string" ? data.expires_at : null;
+    const startedAt = typeof data.started_at === "string" ? data.started_at : null;
     const left = daysLeftUntil(expiresAt);
     if (expiresAt && (left === null || left <= 0)) return lockedInfo(true);
     const plan = (data.plan as EntitlementInfo["plan"]) ?? "coupon";
@@ -139,6 +134,7 @@ export async function getEntitlementForUser(
       plan,
       planLabel: planLabel(plan),
       expiresAt,
+      startedAt,
       daysLeft: left,
       isAdmin: false,
       dbReady: true,

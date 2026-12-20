@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import CustomerCompass from "@/components/CustomerCompass";
+import CustomerCompass, { COMPASS_TINTS } from "@/components/CustomerCompass";
 import { compassPointAtAngle, COMPASS_SECTORS } from "@/lib/compass";
 import { useAuth } from "@/lib/supabase/useAuth";
 import { openPaywall, useEntitlement } from "@/lib/useEntitlement";
@@ -45,7 +45,7 @@ export function HomeRedirectIfActive() {
                 onClick={() => openPaywall()}
                 className="rounded-full bg-mint px-3 py-1 text-[12px] font-bold text-night"
               >
-                30일 무료 쿠폰 입력
+                7일 무료 체험 시작
               </button>
               <button
                 type="button"
@@ -94,6 +94,7 @@ export function CompassDemo() {
             point={point}
             highlightLabel="샘플 위치"
             showLegend={false}
+            showAngleBadge={false}
           />
         </div>
         <div className="mt-3 grid grid-cols-2 gap-1.5" role="tablist" aria-label="업종별 나침반 예시">
@@ -126,7 +127,7 @@ export function CompassDemo() {
 /** 맛보기 [복사] 버튼 — 누르면 쿠폰/요금제 모달 */
 export function LockedCopyButton({
   label = "복사",
-  reason = "복사는 30일 무료 쿠폰을 받은 계정(또는 유료 구독자)만 쓸 수 있어요.",
+  reason = "복사는 무료 체험 쿠폰을 받은 계정(또는 유료 구독자)만 쓸 수 있어요.",
   className = "",
 }: {
   label?: string;
@@ -190,10 +191,24 @@ export function LandingSectorCards() {
     <div className="grid gap-3 sm:grid-cols-2">
       {keys.map((k) => {
         const s = COMPASS_SECTORS[k];
+        const t = COMPASS_TINTS[k];
         return (
-          <article key={k} className="mil-card flex flex-col p-5">
+          <article key={k} className="mil-card relative flex flex-col overflow-hidden p-5">
+            <span
+              className="absolute inset-x-0 top-0 h-1"
+              style={{ background: `linear-gradient(90deg, ${t.from}, ${t.to})` }}
+              aria-hidden
+            />
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-bold text-mint-strong tabular-nums">
+              <span
+                className="inline-flex items-center gap-1.5 text-[12px] font-bold tabular-nums"
+                style={{ color: t.stroke }}
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ background: t.dot }}
+                  aria-hidden
+                />
                 {s.center}° · {s.shortLabel}
               </span>
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-ink/60">

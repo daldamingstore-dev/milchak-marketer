@@ -128,7 +128,7 @@ function KitCopyButton({
         type="button"
         onClick={async () => {
           if (locked) {
-            openPaywall("복사는 30일 무료 쿠폰을 받은 계정(또는 유료 구독자)만 쓸 수 있어요.");
+            openPaywall("복사는 무료 체험 쿠폰을 받은 계정(또는 유료 구독자)만 쓸 수 있어요.");
             return;
           }
           setDone((await copyText(text)) ? "ok" : "fail");
@@ -307,7 +307,7 @@ export default function ChannelKitView() {
 
   async function run() {
     if (locked) {
-      openPaywall("30일 무료 쿠폰으로 내 가게 세팅 폼을 만들 수 있어요.");
+      openPaywall("7일 무료 체험으로 내 가게 세팅 폼을 만들 수 있어요.");
       return;
     }
     const canRun = who.trim().length > 0 && pain.trim().length > 0 && proof.trim().length > 0;
@@ -339,7 +339,7 @@ export default function ChannelKitView() {
       };
       announceRemaining(d.remaining);
       if (d.locked) {
-        setNotice(d.message || "30일 무료 쿠폰을 입력하면 바로 만들 수 있어요.");
+        setNotice(d.message || "7일 무료 체험 쿠폰을 입력하면 바로 만들 수 있어요.");
         openPaywall(d.message);
         return;
       }
@@ -605,7 +605,7 @@ export default function ChannelKitView() {
           className="h-13 min-h-[52px] w-full rounded-xl bg-navy text-[15px] font-bold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.99] disabled:bg-ink/15 disabled:text-ink/45"
         >
           {locked
-            ? "30일 무료 쿠폰으로 내 가게 세팅 폼 만들기 →"
+            ? "7일 무료 체험으로 내 가게 세팅 폼 만들기 →"
             : busy
               ? `${spec.label} 문구 만드는 중…`
               : `✨ ${spec.label} 맞춤 세팅 문구 만들기`}
