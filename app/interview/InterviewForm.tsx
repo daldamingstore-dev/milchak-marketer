@@ -237,8 +237,8 @@ export default function InterviewForm() {
               role="status"
               className="mt-3 rounded-xl bg-point-soft px-4 py-3 text-[16px] leading-relaxed text-ink/80"
             >
-              가게 정보를 먼저 만들어 주세요. 진단을 마치면 대시보드와 밀착 코치
-              챗봇을 쓸 수 있어요.
+              가게 정보를 먼저 만들어 주세요. 진단을 마치면 대시보드와 밀착코치를
+              쓸 수 있어요.
             </p>
           )}
           <p className="mt-3 text-[17px] leading-relaxed text-ink/75">
@@ -323,8 +323,8 @@ export default function InterviewForm() {
                 role="status"
                 className="mt-3 rounded-xl bg-point-soft px-4 py-3 text-[16px] leading-relaxed text-ink/80"
               >
-                가게 정보를 먼저 만들어 주세요. 인터뷰를 마치면 대시보드와 밀착
-                코치 챗봇을 쓸 수 있어요.
+                가게 정보를 먼저 만들어 주세요. 인터뷰를 마치면 대시보드와
+                밀착코치를 쓸 수 있어요.
               </p>
             )}
             <p className="mt-2 text-[17px] text-ink/60">

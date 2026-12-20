@@ -294,3 +294,43 @@ export function validateKitResult(
 export function textLength(s: string): number {
   return Array.from(s).length;
 }
+
+// 4대 채널 세팅 폼: 각 플랫폼의 실제 입력 칸 위치를 한 줄로 안내합니다.
+export interface KitFieldGuides {
+  intro: string;
+  keywords: string;
+  news: string;
+  booking: string;
+}
+
+export const KIT_FIELD_GUIDES: Record<KitChannelKey, KitFieldGuides> = {
+  place: {
+    intro: "스마트플레이스 > 업체정보 > 소개글 칸에 붙여넣으세요",
+    keywords: "스마트플레이스 > 업체정보 > 대표 키워드 5개 입력 슬롯에 순서대로 넣으세요",
+    news: "스마트플레이스 > 소식 > 새 소식 쓰기 본문에 붙여넣으세요",
+    booking: "스마트플레이스 > 예약 > 예약 안내 문구 · 톡톡 자동응답에 붙여넣으세요",
+  },
+  daangn: {
+    intro: "당근 비즈프로필 > 가게 관리 > 한 줄 소개 칸에 붙여넣으세요",
+    keywords: "당근 비즈프로필 > 키워드 설정 · 카테고리에 순서대로 넣으세요",
+    news: "당근 비즈프로필 > 소식 > 새 소식 쓰기 본문에 붙여넣으세요",
+    booking: "당근 비즈프로필 > 채팅 > 자동 응답 메시지에 붙여넣으세요",
+  },
+  instagram: {
+    intro: "프로필 편집 > 소개글(바이오) 칸에 붙여넣고, 이름 칸에는 대표 키워드를 넣으세요",
+    keywords: "게시물 캡션 맨 아래 또는 첫 댓글에 붙여넣으세요",
+    news: "새 게시물 > 캡션 칸에 붙여넣으세요 (첫 줄이 후킹)",
+    booking: "프로필 링크(리틀리 등) 상단 안내 · 자동 DM 문구에 붙여넣으세요",
+  },
+  google: {
+    intro: "구글 비즈니스 프로필 > 정보 > 업체 설명 칸에 붙여넣으세요",
+    keywords: "구글 비즈니스 프로필 > 정보 > 서비스·상품 / 카테고리·검색어로 등록하세요",
+    news: "구글 비즈니스 프로필 > 새 소식(게시물) 작성 본문에 붙여넣으세요",
+    booking: "구글 비즈니스 프로필 > 예약 링크 · 전화 안내 문구에 붙여넣으세요",
+  },
+};
+
+/** SEO · GEO · AEO 최적화가 반영되는 이유 한 줄 */
+export const SEO_GEO_AEO_NOTE =
+  "SEO(네이버 검색) · GEO(AI 검색 추천) · AEO(답변 엔진 최적화)에 맞춰 키워드·질문형 문장·숫자 근거를 자동으로 반영했어요.";
+

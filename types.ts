@@ -144,6 +144,8 @@ export interface ChatResponse {
   tokens: { input: number; output: number };
   /** 오늘 한도를 다 써서 AI를 부르지 않았음 */
   limitReached?: boolean;
+  /** 30일 무료 쿠폰·구독 전이라 잠겨 있음 */
+  locked?: boolean;
   /** 오늘 남은 AI 호출 횟수 */
   remaining?: number;
 }
@@ -366,6 +368,14 @@ export interface CompassPoint {
   kitChannels: [KitChannelKey, KitChannelKey];
   /** 콘텐츠 스튜디오에서 먼저 보여 줄 채널 */
   studioChannels: [PostChannel, PostChannel];
+  /** 1순위 주력 채널 key (4대 채널) — 동적 각도 처방 */
+  primaryKey?: KitChannelKey;
+  /** 1순위 주력 채널 이름 (예: 네이버 플레이스) */
+  primaryChannel?: string;
+  /** 이 각도에 맞는 맞춤 마케팅 처방 */
+  prescription?: string;
+  /** 사분면 키 (local-proof · national-proof · local-mood · national-mood) */
+  sector?: string;
 }
 
 export interface SavedCompass extends CompassPoint {

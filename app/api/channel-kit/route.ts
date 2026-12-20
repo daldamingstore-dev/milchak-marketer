@@ -1,10 +1,10 @@
+import { gateActiveUser } from "@/lib/entitlement";
 import { generateChannelKit } from "@/lib/ai/channelKit";
 import {
   buildFallbackKit,
   cleanText,
   isKitChannel,
 } from "@/lib/channelKit";
-import { getUserFromRequest } from "@/lib/supabase/auth";
 import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
 import type { ChannelKitInput, ChannelKitResponse } from "@/types";
 
@@ -17,8 +17,8 @@ const json = (body: ChannelKitResponse, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
 export async function POST(request: Request) {
-  const user = await getUserFromRequest(request);
-  if (!user) return json({ ok: false, message: "로그인이 필요해요." }, 401);
+  const gate = await gateActiveUser(request);
+  if (!gate.ok) return gate.response;
 
   let body: Record<string, unknown> = {};
   try {
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { remaining } = await getRemaining(user.id);
+  const { remaining } = await getRemaining(gate.userId);
   if (remaining <= 0) {
     console.log(`[channel] tokens_in=0 tokens_out=0 ms=0 result=limit_reached`);
     return json({
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
 
   const run = await generateChannelKit(input);
   await logUsage({
-    userId: user.id,
+    userId: gate.userId,
     kind: "channel",
     model: run.model,
     inputTokens: run.usage.input,

@@ -16,10 +16,14 @@ import {
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/useAuth";
 
-// 로그인 뒤 돌아갈 곳. 앱 안 경로만 허용합니다.
+// 로그인 뒤 돌아갈 곳. 앱 안 경로만 허용합니다. 기본은 새 홈(/home)이고,
+// ?start=coupon 이면 홈에서 쿠폰 입력 모달이 바로 열립니다.
 function nextPath(): string {
-  const next = new URLSearchParams(window.location.search).get("next") ?? "";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/history";
+  const params = new URLSearchParams(window.location.search);
+  const next = params.get("next") ?? "";
+  if (next.startsWith("/") && !next.startsWith("//")) return next;
+  if (params.get("start") === "coupon") return "/home?coupon=1";
+  return "/home";
 }
 
 // Supabase 오류를 그대로 보여 주지 않습니다(이메일·내부 메시지 노출 방지).
@@ -76,6 +80,15 @@ export default function LoginForm() {
   const [profile, setProfile] = useState<SignupProfile>(EMPTY_PROFILE);
   // 막 가입한 사람은 가게 인터뷰부터 시작합니다.
   const justSignedUp = useRef(false);
+  const [startCoupon, setStartCoupon] = useState(false);
+
+  useEffect(() => {
+    try {
+      setStartCoupon(new URLSearchParams(window.location.search).get("start") === "coupon");
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // 이미 로그인했거나, 메일 확인 링크로 막 돌아온 경우 바로 이동
   useEffect(() => {
@@ -180,11 +193,17 @@ export default function LoginForm() {
       <h2 className="text-[24px] leading-snug font-bold">
         {mode === "login" ? "로그인" : "간편 회원가입"}
       </h2>
-      <p className="mt-2 text-[17px] text-ink/60">
+      <p className="mt-2 text-[15px] text-ink/60">
         {mode === "login"
-          ? "진단 결과와 가게 기록은 로그인한 뒤에 볼 수 있어요."
+          ? "로그인하면 내 마케팅 나침반 홈으로 이동해요."
           : "메일 확인 없이 바로 시작해요. 네 칸만 더 적어 주세요."}
       </p>
+      {startCoupon && (
+        <p className="mt-3 rounded-xl border border-mint/40 bg-mint-soft px-4 py-3 text-[13px] leading-relaxed text-mint-strong">
+          <b>30일 무료 쿠폰</b>으로 시작하시나요? 로그인하면 쿠폰 번호를 넣는 창이 바로
+          열려요. (카드 등록·자동 결제 0원)
+        </p>
+      )}
 
       <form
         className="mt-8 flex flex-col gap-5"

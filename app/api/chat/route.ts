@@ -6,7 +6,8 @@ import {
   QUESTION_MAX_LENGTH,
   tooLongResponse,
 } from "@/lib/ai/chat";
-import { getUserBrandId, getUserFromRequest } from "@/lib/supabase/auth";
+import { gateActiveUser } from "@/lib/entitlement";
+import { getUserBrandId } from "@/lib/supabase/auth";
 import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
 import type { ChatResponse } from "@/types";
 
@@ -24,8 +25,14 @@ function reply(body: ChatResponse, status = 200) {
 }
 
 export async function POST(request: Request) {
-  const user = await getUserFromRequest(request);
-  if (!user) return reply(noticeResponse("로그인이 필요해요."), 401);
+  const gate = await gateActiveUser(request);
+  if (!gate.ok) {
+    const msg =
+      gate.response.status === 401
+        ? "로그인이 필요해요."
+        : "30일 무료 쿠폰을 입력하거나 요금제를 시작하면 밀착코치에게 바로 물어볼 수 있어요.";
+    return reply({ ...noticeResponse(msg), locked: true, fallback: true }, gate.response.status);
+  }
 
   let question = "";
   try {
@@ -44,14 +51,14 @@ export async function POST(request: Request) {
 
   let brandId: string | null = null;
   try {
-    brandId = await getUserBrandId(user.id);
+    brandId = await getUserBrandId(gate.userId);
   } catch (e) {
     console.log(`[chat] 가게 확인 실패 reason="${e instanceof Error ? e.message : String(e)}"`);
     return reply({ ...noticeResponse("지금은 답을 만들지 못했어요. 잠시 뒤 다시 물어봐 주세요."), fallback: true });
   }
   if (!brandId) return reply(noticeResponse(ANSWER_NO_BRAND));
 
-  const { remaining } = await getRemaining(user.id);
+  const { remaining } = await getRemaining(gate.userId);
   if (remaining <= 0) {
     console.log(`[chat] tokens_in=0 tokens_out=0 ms=0 result=limit_reached`);
     return reply({ ...noticeResponse(LIMIT_MESSAGE), limitReached: true, remaining: 0 });
@@ -60,7 +67,7 @@ export async function POST(request: Request) {
   // 질문 임베딩부터 AI 호출이므로, 근거 0건이어도 1회로 셉니다.
   const { response, model, ms } = await askCoach(question, brandId);
   await logUsage({
-    userId: user.id,
+    userId: gate.userId,
     kind: "chat",
     model,
     inputTokens: response.tokens.input,

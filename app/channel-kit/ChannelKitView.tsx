@@ -2,18 +2,23 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import CopyButton from "@/components/CopyButton";
+import { PreviewBanner } from "@/components/Paywall";
 import { STORAGE_KEYS } from "@/lib/brand";
 import {
   KIT_CHANNELS,
   KIT_CHANNEL_MAP,
+  KIT_FIELD_GUIDES,
+  SEO_GEO_AEO_NOTE,
   buildFallbackKit,
   textLength,
 } from "@/lib/channelKit";
-import { readSavedCompass } from "@/lib/compass";
+import { copyText } from "@/lib/clipboard";
+import { readSavedCompass, sectorInfoFor } from "@/lib/compass";
 import { normalizeBrand } from "@/lib/questions";
+import { SAMPLE_BRAND, sampleKit } from "@/lib/sample";
 import { authHeader } from "@/lib/supabase/client";
 import { announceRemaining } from "@/lib/usageEvents";
+import { openPaywall, useEntitlement } from "@/lib/useEntitlement";
 import type {
   ChannelKitInput,
   ChannelKitResult,
@@ -21,12 +26,12 @@ import type {
   SavedCompass,
 } from "@/types";
 
-// 채널을 고르고 재료 3칸(누구·불편·해결 숫자)을 넣으면,
-// 그 채널 규격에 맞는 3초 소개글·대표 키워드·소식글·예약 안내 문구를 만들어 1클릭으로 복사합니다.
+// 만들기 › 4대 채널 세팅 폼 (stitch _3)
+// 플랫폼별 실제 입력 칸(소개글·대표 키워드·소식·예약 안내)에 맞춘 복붙 박스 + [복사] +
+// 1줄 입력 위치 가이드 + 완료 체크박스. 모든 결과에 SEO · GEO · AEO 최적화를 반영합니다.
+// 이용권이 잠겨 있으면 샘플 가게 '온기제과' 기준 맛보기만 보여 주고, 복사 버튼은 쿠폰 모달을 엽니다.
 
-const card = "rounded-2xl border border-line bg-white p-5 shadow-sm lg:p-6";
-const inputClass =
-  "w-full rounded-xl border border-line bg-white px-3.5 py-3 text-[16px] leading-relaxed placeholder:text-ink/35 focus:border-navy focus:outline-none focus:ring-2 focus:ring-mint/30";
+const inputClass = "mil-input";
 
 interface SavedKit {
   input: Omit<ChannelKitInput, "channel">;
@@ -35,6 +40,9 @@ interface SavedKit {
   savedAt: string;
 }
 type SavedMap = Partial<Record<KitChannelKey, SavedKit>>;
+type DoneMap = Partial<Record<KitChannelKey, Partial<Record<"intro" | "keywords" | "news" | "booking", boolean>>>>;
+
+const DONE_KEY = "milchak:kit-done-v1";
 
 function readSaved(): SavedMap {
   try {
@@ -54,6 +62,24 @@ function writeSaved(map: SavedMap) {
   }
 }
 
+function readDone(): DoneMap {
+  try {
+    const raw = localStorage.getItem(DONE_KEY);
+    const obj = raw ? (JSON.parse(raw) as unknown) : {};
+    return obj && typeof obj === "object" ? (obj as DoneMap) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeDone(map: DoneMap) {
+  try {
+    localStorage.setItem(DONE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore
+  }
+}
+
 function prefill() {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.interviewDraft);
@@ -70,7 +96,7 @@ function CharCount({ text, max }: { text: string; max: number }) {
   const over = n > max;
   return (
     <span
-      className={`text-[12px] font-semibold tabular-nums ${over ? "text-red-700" : "text-ink/45"}`}
+      className={`text-[11.5px] font-semibold tabular-nums ${over ? "text-red-700" : "text-ink/45"}`}
     >
       {n.toLocaleString("ko-KR")} / {max.toLocaleString("ko-KR")}자
       {over ? " · 규격보다 길어요" : ""}
@@ -78,7 +104,113 @@ function CharCount({ text, max }: { text: string; max: number }) {
   );
 }
 
+function KitCopyButton({
+  text,
+  label,
+  locked,
+  block = false,
+}: {
+  text: string;
+  label: string;
+  locked: boolean;
+  block?: boolean;
+}) {
+  const [done, setDone] = useState<"idle" | "ok" | "fail">("idle");
+  useEffect(() => {
+    if (done === "idle") return;
+    const t = setTimeout(() => setDone("idle"), 1800);
+    return () => clearTimeout(t);
+  }, [done]);
+
+  return (
+    <span className={`inline-flex flex-col ${block ? "w-full" : ""}`}>
+      <button
+        type="button"
+        onClick={async () => {
+          if (locked) {
+            openPaywall("복사는 30일 무료 쿠폰을 받은 계정(또는 유료 구독자)만 쓸 수 있어요.");
+            return;
+          }
+          setDone((await copyText(text)) ? "ok" : "fail");
+        }}
+        aria-label={`${label} 복사`}
+        className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 text-[12px] font-semibold shadow-sm transition ${
+          done === "ok"
+            ? "border-mint bg-mint-soft text-mint-strong"
+            : "border-line bg-white text-ink hover:bg-slate-50"
+        } ${block ? "h-11 w-full text-[14px]" : "h-8"}`}
+      >
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+          <rect x="9" y="9" width="11" height="11" rx="2" />
+          <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+        </svg>
+        {done === "ok" ? "복사했어요" : done === "fail" ? "다시 눌러 주세요" : "복사"}
+      </button>
+      {done === "fail" && (
+        <span role="status" className="mt-1 text-[11px] text-red-700">
+          복사가 안 됐어요. 글을 길게 눌러 복사해 주세요.
+        </span>
+      )}
+    </span>
+  );
+}
+
+function FieldBlock({
+  title,
+  guide,
+  locked,
+  checked,
+  onToggle,
+  copyTextValue,
+  copyLabel,
+  charCount,
+  children,
+}: {
+  title: string;
+  guide: string;
+  locked: boolean;
+  checked: boolean;
+  onToggle: () => void;
+  copyTextValue: string;
+  copyLabel: string;
+  charCount?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <label className="text-[13.5px] font-bold text-ink">{title}</label>
+        <KitCopyButton text={copyTextValue} label={copyLabel} locked={locked} />
+      </div>
+      <p className="text-[12px] leading-snug text-mint-strong">{guide}</p>
+      <div className="rounded-xl border border-line bg-slate-50 px-3.5 py-3 text-[13.5px] leading-relaxed whitespace-pre-wrap text-ink/85">
+        {children}
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-ink/65">
+          <input
+            type="checkbox"
+            checked={checked}
+            onChange={() => {
+              if (locked) {
+                openPaywall();
+                return;
+              }
+              onToggle();
+            }}
+            className="h-4 w-4 accent-[#10B981]"
+          />
+          입력 칸에 붙여넣고 반영했어요
+        </label>
+        {charCount}
+      </div>
+    </div>
+  );
+}
+
 export default function ChannelKitView() {
+  const ent = useEntitlement();
+  const locked = ent.status === "locked";
   const [channel, setChannel] = useState<KitChannelKey>("place");
   const [who, setWho] = useState("");
   const [pain, setPain] = useState("");
@@ -90,9 +222,25 @@ export default function ChannelKitView() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [compass, setCompass] = useState<SavedCompass | null>(null);
+  const [done, setDone] = useState<DoneMap>({});
 
   const spec = KIT_CHANNEL_MAP[channel];
-  const canRun = who.trim().length > 0 && pain.trim().length > 0 && proof.trim().length > 0;
+  const guides = KIT_FIELD_GUIDES[channel];
+
+  // 잠금 상태면 샘플 가게의 재료·결과를 그대로 보여 줍니다(맛보기).
+  const sampleInput: Omit<ChannelKitInput, "channel"> = {
+    who: SAMPLE_BRAND.who,
+    pain: SAMPLE_BRAND.pain,
+    proof: SAMPLE_BRAND.proof,
+    brandName: SAMPLE_BRAND.name,
+    area: SAMPLE_BRAND.area,
+  };
+  const shownWho = locked ? sampleInput.who : who;
+  const shownPain = locked ? sampleInput.pain : pain;
+  const shownProof = locked ? sampleInput.proof : proof;
+  const shownBrand = locked ? sampleInput.brandName : brandName;
+  const shownArea = locked ? sampleInput.area : area;
+  const shownResult: ChannelKitResult | null = locked ? sampleKit(channel) : result;
 
   // 4방향 고객 나침반 추천 주력 채널을 먼저 보여 줍니다.
   const compassRank = (key: KitChannelKey): number => {
@@ -108,16 +256,17 @@ export default function ChannelKitView() {
       })
     : KIT_CHANNELS;
 
-  // 인터뷰 초안의 가게 이름·지역을 미리 채우고, 지난 결과·나침반 추천 채널이 있으면 보여 줍니다.
   useEffect(() => {
     const p = prefill();
     const saved = readSaved();
     const cm = readSavedCompass();
+    const d = readDone();
     let alive = true;
     Promise.resolve().then(() => {
       if (!alive) return;
       setCompass(cm);
-      const startChannel: KitChannelKey = cm?.kitChannels[0] ?? channel;
+      setDone(d);
+      const startChannel: KitChannelKey = cm?.kitChannels[0] ?? "place";
       setChannel(startChannel);
       setBrandName(p.brandName);
       setArea(p.area);
@@ -135,13 +284,12 @@ export default function ChannelKitView() {
     return () => {
       alive = false;
     };
-    // 첫 진입 때 한 번만 채웁니다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function pickChannel(next: KitChannelKey) {
     setChannel(next);
     setNotice("");
+    if (locked) return;
     const s = readSaved()[next];
     if (s && s.result) {
       setWho(s.input.who);
@@ -158,6 +306,11 @@ export default function ChannelKitView() {
   }
 
   async function run() {
+    if (locked) {
+      openPaywall("30일 무료 쿠폰으로 내 가게 세팅 폼을 만들 수 있어요.");
+      return;
+    }
+    const canRun = who.trim().length > 0 && pain.trim().length > 0 && proof.trim().length > 0;
     if (!canRun || busy) return;
     setBusy(true);
     setNotice("");
@@ -178,12 +331,18 @@ export default function ChannelKitView() {
       });
       const d = (await res.json()) as {
         ok?: boolean;
+        locked?: boolean;
         result?: ChannelKitResult;
         fallback?: boolean;
         message?: string;
         remaining?: number;
       };
       announceRemaining(d.remaining);
+      if (d.locked) {
+        setNotice(d.message || "30일 무료 쿠폰을 입력하면 바로 만들 수 있어요.");
+        openPaywall(d.message);
+        return;
+      }
       if (!d.ok || !d.result) {
         setNotice(d.message || "문구를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.");
         return;
@@ -192,9 +351,7 @@ export default function ChannelKitView() {
       setFallback(!!d.fallback);
       setNotice(
         d.message ||
-          (d.fallback
-            ? "기본 문구 틀로 만들었어요. 문장을 다듬어 보세요."
-            : ""),
+          (d.fallback ? "기본 문구 틀로 만들었어요. 문장을 다듬어 보세요." : ""),
       );
       const saved = readSaved();
       saved[channel] = {
@@ -211,72 +368,96 @@ export default function ChannelKitView() {
       };
       writeSaved(saved);
     } catch {
-      // 연결 실패해도 기본 틀로 화면이 열리게
       const fb = buildFallbackKit(input);
       setResult(fb);
       setFallback(true);
-      setNotice(
-        "연결이 원활하지 않아 기본 문구 틀로 만들었어요. 잠시 뒤 다시 시도해 주세요.",
-      );
+      setNotice("연결이 원활하지 않아 기본 문구 틀로 만들었어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }
   }
 
-  const keywordText = result
+  function toggleDone(field: "intro" | "keywords" | "news" | "booking") {
+    setDone((prev) => {
+      const cur = { ...(prev[channel] ?? {}) };
+      cur[field] = !cur[field];
+      const next: DoneMap = { ...prev, [channel]: cur };
+      writeDone(next);
+      return next;
+    });
+  }
+
+  const canRun = who.trim().length > 0 && pain.trim().length > 0 && proof.trim().length > 0;
+  const keywordText = shownResult
     ? channel === "instagram"
-      ? result.keywords.join(" ")
-      : result.keywords.join(", ")
+      ? shownResult.keywords.join(" ")
+      : shownResult.keywords.join(", ")
     : "";
-  const allText = result
+  const allText = shownResult
     ? [
         `[${spec.label}]`,
         `■ ${spec.introLabel}`,
-        result.intro,
+        shownResult.intro,
         "",
         `■ ${spec.keywordsLabel}`,
         keywordText,
         "",
         `■ ${spec.newsLabel}`,
-        result.news,
+        shownResult.news,
         "",
         "■ 예약 안내 문구",
-        result.booking,
+        shownResult.booking,
       ].join("\n")
     : "";
+  const doneCount = ["intro", "keywords", "news", "booking"].filter(
+    (k) => done[channel]?.[k as "intro"],
+  ).length;
+  const sector = compass ? sectorInfoFor(compass) : null;
 
   return (
-    <div className="flex flex-col gap-5">
-      {compass && (
-        <section className="rounded-2xl border border-navy bg-navy p-4 text-white shadow-sm">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-mint px-2.5 py-1 text-[11px] font-bold text-navy">
-              🧭 4방향 고객 나침반 추천
-            </span>
-            <span className="text-[12px] font-bold text-white/80 tabular-nums">
-              {compass.bearing}
-            </span>
+    <div className="flex flex-col gap-4">
+      {locked && <PreviewBanner sampleName={SAMPLE_BRAND.name} />}
+
+      {/* 나침반 추천 */}
+      {(compass || locked) && (
+        <section className="flex flex-col gap-2 rounded-2xl bg-night p-4 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-2 text-[11.5px] font-bold">
+              <span className="rounded-full bg-mint px-2.5 py-0.5 text-night">
+                🧭 4방향 고객 나침반 추천
+              </span>
+              <span className="text-white/70 tabular-nums">
+                {(compass?.angle ?? 315) + "° "}
+                {sector?.shortLabel ?? (locked ? "동네×실력 (샘플)" : "")}
+              </span>
+            </p>
+            <p className="mt-1.5 text-[16px] leading-snug font-bold">
+              추천 주력 채널: {sector?.primaryChannel ?? spec.label}{" "}
+              <span className="text-white/40">·</span>{" "}
+              {sector?.channels[1] ?? ""}
+            </p>
+            <p className="mt-0.5 text-[12.5px] leading-relaxed text-white/65">
+              {sector?.prescription ?? "샘플 나침반 기준으로 추천 채널을 먼저 보여 드려요."}
+            </p>
           </div>
-          <p className="mt-2 text-[17px] leading-snug font-bold">
-            추천 주력 채널: {compass.channels[0]}{" "}
-            <span className="text-white/40">·</span> {compass.channels[1]}
-          </p>
-          <p className="mt-1 text-[13px] leading-relaxed text-white/70">
-            {compass.summary}. 아래 채널 목록에서 추천 채널을 먼저 보여 드려요.
-          </p>
           <Link
             href="/checkup"
-            className="mt-3 inline-flex min-h-9 items-center rounded-xl border border-white/30 px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-white/10"
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-white/25 px-3 text-[12.5px] font-semibold text-white hover:bg-white/10"
           >
-            나침반 위치 다시 보기 →
+            나침반 보기 →
           </Link>
         </section>
       )}
 
-      {/* 1. 채널 고르기 */}
-      <section className={card}>
-        <h2 className="text-[17px] font-bold">1. 어느 채널을 고칠까요?</h2>
-        <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+      {/* 1. 채널 선택 2×2 */}
+      <section aria-label="채널 선택" className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[15px] font-bold">채널 선택</h2>
+          <span className="text-[12px] text-ink/50">
+            {(!locked || compass) ? "1순위부터 차례대로" : "1순위부터 차례대로"}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5">
           {orderedChannels.map((c) => {
             const on = c.key === channel;
             const rank = compassRank(c.key);
@@ -286,59 +467,63 @@ export default function ChannelKitView() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => pickChannel(c.key)}
-                className={`flex min-h-[92px] flex-col items-start gap-1 rounded-xl border p-3 text-left ${
+                className={`flex flex-col justify-between gap-2 rounded-2xl border p-4 text-left transition ${
                   on
-                    ? "border-mint bg-mint-soft ring-2 ring-mint/30"
-                    : "border-line bg-white hover:bg-bg"
+                    ? "border-2 border-navy bg-white shadow-sm"
+                    : "border-line bg-white hover:border-navy/40"
                 }`}
               >
                 <span className="flex w-full items-center justify-between gap-1">
-                  <span className="text-[22px] leading-none" aria-hidden>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-mint-soft text-[17px]">
                     {c.emoji}
                   </span>
-                  {rank >= 0 && (
-                    <span className="rounded-full bg-navy px-2 py-0.5 text-[10px] leading-tight font-bold text-white">
+                  {rank >= 0 ? (
+                    <span className="rounded-full bg-mint-soft px-2 py-0.5 text-[10px] font-bold text-mint-strong">
                       추천 {rank + 1}순위
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-ink/50">
+                      {c.key === "place" ? "동네 검색" : c.key === "daangn" ? "동네 단골" : c.key === "instagram" ? "브랜딩" : "지도·검색"}
                     </span>
                   )}
                 </span>
-                <span className="text-[15px] leading-snug font-bold">
-                  {c.label}
-                </span>
-                <span className="text-[12px] leading-snug text-ink/55">
-                  {c.tagline}
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-[14.5px] leading-snug font-bold">{c.label}</span>
+                  <span className="text-[11.5px] leading-snug text-ink/55">{c.tagline}</span>
                 </span>
               </button>
             );
           })}
         </div>
-        <div className="mt-3 rounded-xl bg-bg px-4 py-3 text-[13px] leading-relaxed text-ink/70">
-          <b className="text-ink">규격</b> · {spec.spec}
-          <br />
-          <b className="text-ink">붙여 넣는 곳</b> · {spec.where}
-        </div>
       </section>
 
-      {/* 2. 재료 3칸 */}
-      <section className={card}>
-        <h2 className="text-[17px] font-bold">2. 가게 핵심 재료 3칸</h2>
-        <p className="mt-1 text-[14px] text-ink/60">
-          세 칸만 채우면 됩니다. {spec.label}에 맞는 말투와 길이로 바꿔 드려요.
-        </p>
-        <div className="mt-4 flex flex-col gap-4">
+      {/* 2. 가게 재료 입력 */}
+      <section className="mil-card flex flex-col gap-3 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-[17px] font-bold">가게 핵심 재료 3칸</h2>
+            <p className="mt-0.5 text-[12.5px] text-ink/55">
+              {locked
+                ? `맛보기 · 샘플 가게 ${SAMPLE_BRAND.name}의 재료로 채워져 있어요`
+                : `세 칸만 채우면 ${spec.label}에 맞는 말투와 길이로 바꿔 드려요.`}
+            </p>
+          </div>
+          <span className="rounded-full border border-line bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-ink/55">
+            규격 · {spec.spec}
+          </span>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
           <label htmlFor="kit-who" className="block">
-            <span className="mb-1.5 flex flex-wrap items-baseline gap-2">
-              <b className="rounded-md bg-mint-soft px-2 py-0.5 text-[13px] text-mint-strong">
-                누구
-              </b>
-              <span className="text-[15px] font-semibold">
-                꼭 만나고 싶은 손님
-              </span>
+            <span className="mb-1 block text-[13px] font-bold">
+              <span className="mr-1 rounded-md bg-mint-soft px-1.5 py-0.5 text-[11px] text-mint-strong">누구</span>
+              꼭 만나고 싶은 손님
             </span>
             <input
               id="kit-who"
               type="text"
-              value={who}
+              value={shownWho}
+              readOnly={locked}
               maxLength={120}
               onChange={(e) => setWho(e.target.value)}
               placeholder={spec.placeholders.who}
@@ -346,18 +531,15 @@ export default function ChannelKitView() {
             />
           </label>
           <label htmlFor="kit-pain" className="block">
-            <span className="mb-1.5 flex flex-wrap items-baseline gap-2">
-              <b className="rounded-md bg-mint-soft px-2 py-0.5 text-[13px] text-mint-strong">
-                불편
-              </b>
-              <span className="text-[15px] font-semibold">
-                손님이 겪는 불편·고민
-              </span>
+            <span className="mb-1 block text-[13px] font-bold">
+              <span className="mr-1 rounded-md bg-mint-soft px-1.5 py-0.5 text-[11px] text-mint-strong">불편</span>
+              손님의 불안·고민
             </span>
             <input
               id="kit-pain"
               type="text"
-              value={pain}
+              value={shownPain}
+              readOnly={locked}
               maxLength={120}
               onChange={(e) => setPain(e.target.value)}
               placeholder={spec.placeholders.pain}
@@ -365,196 +547,198 @@ export default function ChannelKitView() {
             />
           </label>
           <label htmlFor="kit-proof" className="block">
-            <span className="mb-1.5 flex flex-wrap items-baseline gap-2">
-              <b className="rounded-md bg-mint-soft px-2 py-0.5 text-[13px] text-mint-strong">
-                해결 숫자
-              </b>
-              <span className="text-[15px] font-semibold">
-                우리 가게가 덜어 주는 방법·근거
-              </span>
+            <span className="mb-1 block text-[13px] font-bold">
+              <span className="mr-1 rounded-md bg-mint-soft px-1.5 py-0.5 text-[11px] text-mint-strong">해결 숫자</span>
+              우리 가게가 덜어 주는 방법·근거
             </span>
             <input
               id="kit-proof"
               type="text"
-              value={proof}
+              value={shownProof}
+              readOnly={locked}
               maxLength={120}
               onChange={(e) => setProof(e.target.value)}
               placeholder={spec.placeholders.proof}
               className={inputClass}
             />
           </label>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label htmlFor="kit-brand" className="block">
-              <span className="mb-1.5 block text-[15px] font-semibold">
-                가게 이름{" "}
-                <span className="font-normal text-ink/50">(선택)</span>
-              </span>
-              <input
-                id="kit-brand"
-                type="text"
-                value={brandName}
-                maxLength={40}
-                onChange={(e) => setBrandName(e.target.value)}
-                placeholder="예) 모퉁이 커피"
-                className={inputClass}
-              />
-            </label>
-            <label htmlFor="kit-area" className="block">
-              <span className="mb-1.5 block text-[15px] font-semibold">
-                지역{" "}
-                <span className="font-normal text-ink/50">(선택)</span>
-              </span>
-              <input
-                id="kit-area"
-                type="text"
-                value={area}
-                maxLength={30}
-                onChange={(e) => setArea(e.target.value)}
-                placeholder="예) 구미 신평동"
-                className={inputClass}
-              />
-            </label>
-          </div>
         </div>
-        <p className="mt-3 text-[13px] text-ink/50">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label htmlFor="kit-brand" className="block">
+            <span className="mb-1 block text-[13px] font-semibold">
+              가게 이름 <span className="font-normal text-ink/45">(선택)</span>
+            </span>
+            <input
+              id="kit-brand"
+              type="text"
+              value={shownBrand}
+              readOnly={locked}
+              maxLength={40}
+              onChange={(e) => setBrandName(e.target.value)}
+              placeholder="예) 온기제과"
+              className={inputClass}
+            />
+          </label>
+          <label htmlFor="kit-area" className="block">
+            <span className="mb-1 block text-[13px] font-semibold">
+              지역 <span className="font-normal text-ink/45">(선택)</span>
+            </span>
+            <input
+              id="kit-area"
+              type="text"
+              value={shownArea}
+              readOnly={locked}
+              maxLength={30}
+              onChange={(e) => setArea(e.target.value)}
+              placeholder="예) 성수동"
+              className={inputClass}
+            />
+          </label>
+        </div>
+        <p className="text-[12px] text-ink/50">
           없는 가격·후기·수상은 지어내지 않아요. 적어 주신 사실만 씁니다.
         </p>
         <button
           type="button"
           onClick={run}
-          disabled={!canRun || busy}
-          className="mt-4 h-14 w-full rounded-2xl bg-navy text-[17px] font-bold text-white shadow-sm hover:bg-slate-800 disabled:bg-ink/15 disabled:text-ink/45"
+          disabled={(!locked && !canRun) || busy}
+          className="h-13 min-h-[52px] w-full rounded-xl bg-navy text-[15px] font-bold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.99] disabled:bg-ink/15 disabled:text-ink/45"
         >
-          {busy
-            ? `${spec.label} 문구 만드는 중…`
-            : `✨ ${spec.label} 3초 최적화 문구 만들기`}
+          {locked
+            ? "30일 무료 쿠폰으로 내 가게 세팅 폼 만들기 →"
+            : busy
+              ? `${spec.label} 문구 만드는 중…`
+              : `✨ ${spec.label} 맞춤 세팅 문구 만들기`}
         </button>
-        {!canRun && (
-          <p className="mt-2 text-center text-[13px] text-ink/55">
+        {!locked && !canRun && (
+          <p className="text-center text-[12px] text-ink/50">
             누구 · 불편 · 해결 숫자 3칸을 모두 적으면 버튼이 열려요.
           </p>
         )}
       </section>
 
       {notice && (
-        <p
-          role="status"
-          className="rounded-xl bg-mint-soft px-4 py-3 text-[14px] leading-relaxed text-ink/80"
-        >
+        <p role="status" className="rounded-xl bg-mint-soft px-4 py-3 text-[13px] leading-relaxed text-ink/80">
           {notice}
         </p>
       )}
 
-      {/* 3. 결과 */}
-      {result && (
-        <div className="flex flex-col gap-5" aria-live="polite">
-          {fallback && (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] leading-relaxed text-amber-900">
-              지금은 기본 문구 틀로 만들었어요. 문장을 우리 가게 말투로 다듬어
-              쓰세요.
+      {/* 3. 플랫폼 맞춤 세팅 폼 결과 */}
+      {shownResult && (
+        <section
+          className="mil-card flex flex-col gap-5 p-5"
+          aria-label="플랫폼 맞춤 세팅 폼"
+          aria-live="polite"
+        >
+          <header className="flex flex-col items-start gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong">
+                ✓ SEO · GEO · AEO 최적화 반영
+              </span>
+              <span className="rounded-full border border-line bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-ink/55">
+                반영 완료 {doneCount}/4
+              </span>
+            </div>
+            <h2 className="text-[19px] leading-snug font-extrabold">
+              {spec.emoji} {spec.label} 맞춤 세팅 폼
+            </h2>
+            <p className="text-[12px] leading-relaxed text-ink/55">{SEO_GEO_AEO_NOTE}</p>
+          </header>
+
+          {fallback && !locked && (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12.5px] leading-relaxed text-amber-900">
+              지금은 기본 문구 틀로 만들었어요. 문장을 우리 가게 말투로 다듬어 쓰세요.
             </p>
           )}
 
-          <section className={card}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-[18px] font-bold">
-                {spec.emoji} {spec.introLabel}
-              </h2>
-              <CharCount text={result.intro} max={spec.introMax} />
-            </div>
-            <p className="mt-3 rounded-xl bg-bg px-4 py-4 text-[16px] leading-relaxed whitespace-pre-wrap">
-              {result.intro}
-            </p>
-            <CopyButton
-              text={result.intro}
-              label={spec.introLabel}
-              block
-              className="mt-3"
-            />
-          </section>
+          <FieldBlock
+            title={`${spec.introLabel}`}
+            guide={guides.intro}
+            locked={locked}
+            checked={!!done[channel]?.intro}
+            onToggle={() => toggleDone("intro")}
+            copyTextValue={shownResult.intro}
+            copyLabel={spec.introLabel}
+            charCount={<CharCount text={shownResult.intro} max={spec.introMax} />}
+          >
+            {shownResult.intro}
+          </FieldBlock>
 
-          <section className={card}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-[18px] font-bold">
-                {spec.keywordsLabel}{" "}
-                <span className="text-[13px] font-semibold text-ink/45">
-                  {result.keywords.length}개
-                </span>
-              </h2>
-            </div>
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {result.keywords.map((k) => (
+          <FieldBlock
+            title={`${spec.keywordsLabel} (${shownResult.keywords.length}개)`}
+            guide={guides.keywords}
+            locked={locked}
+            checked={!!done[channel]?.keywords}
+            onToggle={() => toggleDone("keywords")}
+            copyTextValue={keywordText}
+            copyLabel={spec.keywordsLabel}
+          >
+            <ul className="flex flex-wrap gap-1.5">
+              {shownResult.keywords.map((k) => (
                 <li
                   key={k}
-                  className="rounded-full border border-mint bg-mint-soft px-3 py-1.5 text-[14px] font-semibold text-mint-strong"
+                  className="rounded-full border border-line bg-white px-2.5 py-1 text-[12.5px] font-semibold text-ink"
                 >
                   {k}
                 </li>
               ))}
             </ul>
-            <CopyButton
-              text={keywordText}
-              label={spec.keywordsLabel}
-              block
-              className="mt-3"
-            />
-          </section>
+          </FieldBlock>
 
-          <section className={card}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-[18px] font-bold">{spec.newsLabel}</h2>
-              <CharCount text={result.news} max={spec.newsMax} />
-            </div>
-            <p className="mt-3 rounded-xl bg-bg px-4 py-4 text-[16px] leading-relaxed whitespace-pre-wrap">
-              {result.news}
-            </p>
-            <CopyButton
-              text={result.news}
-              label={spec.newsLabel}
-              block
-              className="mt-3"
-            />
-          </section>
-
-          <section className={card}>
-            <h2 className="text-[18px] font-bold">예약 안내 문구</h2>
-            <p className="mt-3 rounded-xl bg-bg px-4 py-4 text-[16px] leading-relaxed whitespace-pre-wrap">
-              {result.booking}
-            </p>
-            <CopyButton
-              text={result.booking}
-              label="예약 안내 문구"
-              block
-              className="mt-3"
-            />
-          </section>
-
-          <CopyButton
-            text={allText}
-            label={`${spec.label} 전체 문구`}
-            block
-            className=""
-          />
-          <button
-            type="button"
-            onClick={run}
-            disabled={busy || !canRun}
-            className="h-12 w-full rounded-2xl border border-line bg-white text-[15px] font-semibold shadow-sm hover:bg-bg disabled:opacity-50"
+          <FieldBlock
+            title={spec.newsLabel}
+            guide={guides.news}
+            locked={locked}
+            checked={!!done[channel]?.news}
+            onToggle={() => toggleDone("news")}
+            copyTextValue={shownResult.news}
+            copyLabel={spec.newsLabel}
+            charCount={<CharCount text={shownResult.news} max={spec.newsMax} />}
           >
-            {busy ? "다시 만드는 중…" : "같은 재료로 다시 만들기"}
-          </button>
-        </div>
+            {shownResult.news}
+          </FieldBlock>
+
+          <FieldBlock
+            title="예약 안내 문구"
+            guide={guides.booking}
+            locked={locked}
+            checked={!!done[channel]?.booking}
+            onToggle={() => toggleDone("booking")}
+            copyTextValue={shownResult.booking}
+            copyLabel="예약 안내 문구"
+          >
+            {shownResult.booking}
+          </FieldBlock>
+
+          <div className="flex flex-col gap-2 border-t border-line pt-4">
+            <KitCopyButton
+              text={allText}
+              label={`${spec.label} 전체 문구`}
+              locked={locked}
+              block
+            />
+            {!locked && (
+              <button
+                type="button"
+                onClick={run}
+                disabled={busy || !canRun}
+                className="h-11 w-full rounded-xl border border-line bg-white text-[13.5px] font-semibold shadow-sm hover:bg-slate-50 disabled:opacity-50"
+              >
+                {busy ? "다시 만드는 중…" : "같은 재료로 다시 만들기"}
+              </button>
+            )}
+          </div>
+        </section>
       )}
 
       {/* 채널 팁 */}
-      <section className={card}>
-        <h2 className="text-[17px] font-bold">
+      <section className="mil-card p-5">
+        <h2 className="text-[15px] font-bold">
           {spec.emoji} {spec.label}에 꼭 맞추는 팁
         </h2>
-        <ul className="mt-3 flex flex-col gap-2">
+        <ul className="mt-2.5 flex flex-col gap-2">
           {spec.tips.map((t, i) => (
-            <li key={t} className="flex gap-2 text-[14px] leading-relaxed text-ink/75">
+            <li key={t} className="flex gap-2 text-[13px] leading-relaxed text-ink/75">
               <span className="font-bold text-mint-strong">{i + 1}</span>
               <span>{t}</span>
             </li>

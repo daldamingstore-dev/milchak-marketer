@@ -8,6 +8,8 @@ export interface AuthUser {
   id: string;
   /** 사용자 본인 권한으로 DB를 읽을 때 씁니다(RLS 적용). */
   token: string;
+  /** 로그인 이메일(대표 계정 ADMIN_EMAILS 확인용). */
+  email: string | null;
 }
 
 export async function getUserFromRequest(request: Request): Promise<AuthUser | null> {
@@ -17,7 +19,7 @@ export async function getUserFromRequest(request: Request): Promise<AuthUser | n
   try {
     const { data, error } = await createServerSupabase().auth.getUser(token);
     if (error || !data.user) return null;
-    return { id: data.user.id, token };
+    return { id: data.user.id, token, email: data.user.email ?? null };
   } catch {
     return null;
   }

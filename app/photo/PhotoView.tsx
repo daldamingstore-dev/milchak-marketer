@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import CopyButton from "@/components/CopyButton";
+import { PreviewBanner } from "@/components/Paywall";
 import PhotoButton from "@/components/PhotoButton";
 import { STORAGE_KEYS } from "@/lib/brand";
 import type { CardSetContent } from "@/lib/cardTemplates";
@@ -15,6 +16,13 @@ import {
   type PhotoCopyInput,
 } from "@/lib/photoCopy";
 import { normalizeBrand } from "@/lib/questions";
+import {
+  SAMPLE_BRAND,
+  SAMPLE_PHOTO_CARDS,
+  SAMPLE_PHOTO_COPY,
+  SAMPLE_PHOTO_INPUT,
+} from "@/lib/sample";
+import { openPaywall, useEntitlement } from "@/lib/useEntitlement";
 import { authHeader } from "@/lib/supabase/client";
 import { announceRemaining } from "@/lib/usageEvents";
 import type { PhotoCardCopy, PhotoChannelCopy } from "@/types";
@@ -92,6 +100,8 @@ function BlogCount({ text }: { text: string }) {
 }
 
 export default function PhotoView() {
+  const ent = useEntitlement();
+  const locked = ent.status === "locked";
   const [photo, setPhoto] = useState<string | null>(null);
   const [memo, setMemo] = useState("");
   const [brandName, setBrandName] = useState("");
@@ -148,6 +158,10 @@ export default function PhotoView() {
   const canRun = (!!photo || memo.trim().length >= 2) && !busy;
 
   async function run() {
+    if (locked) {
+      openPaywall("30일 무료 쿠폰을 입력하면 내 사진으로 4채널 원고와 카드뉴스를 만들 수 있어요.");
+      return;
+    }
     if (!canRun) return;
     setBusy(true);
     setError("");
@@ -225,12 +239,24 @@ export default function PhotoView() {
     setCards((c) => (c ? { ...c, ...patch } : c));
   }
 
-  const copy = result?.copy;
+  const shownResult: PhotoResult | null = locked
+    ? {
+        copy: SAMPLE_PHOTO_COPY,
+        cards: SAMPLE_PHOTO_CARDS,
+        imagePrompt: buildFallbackImagePrompt(SAMPLE_PHOTO_INPUT),
+        fallback: false,
+        notices: [],
+      }
+    : result;
+  const shownCards: CardSetContent = locked
+    ? toCardContent(SAMPLE_PHOTO_CARDS, SAMPLE_BRAND.name)
+    : (cards ?? toCardContent(SAMPLE_PHOTO_CARDS, SAMPLE_BRAND.name));
+  const copy = shownResult?.copy;
   const instaFull = copy
     ? `${copy.instagram}${copy.hashtags.length ? `\n\n${copy.hashtags.join(" ")}` : ""}`
     : "";
   const allCopy =
-    result && copy && cards
+    shownResult && copy && shownCards
       ? [
           "■ 인스타그램 캡션",
           instaFull,
@@ -251,6 +277,8 @@ export default function PhotoView() {
 
   return (
     <div className="flex flex-col gap-5">
+      {locked && <PreviewBanner sampleName={SAMPLE_BRAND.name} />}
+
       {/* 1. 사진·메모 입력 */}
       <section className={card}>
         <h2 className="text-[17px] font-bold">1. 사진 1장 또는 한 줄 메모</h2>
@@ -266,12 +294,19 @@ export default function PhotoView() {
           )}
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex flex-wrap gap-2">
-              <PhotoButton
-                label={photo ? "사진 바꾸기" : "사진 1장 올리기"}
-                busyLabel="사진 준비 중…"
-                onPick={pickPhoto}
-              />
-              {photo && (
+              {!locked && (
+                <PhotoButton
+                  label={photo ? "사진 바꾸기" : "사진 1장 올리기"}
+                  busyLabel="사진 준비 중…"
+                  onPick={pickPhoto}
+                />
+              )}
+              {locked && (
+                <span className="inline-flex h-11 items-center rounded-xl border border-dashed border-line bg-slate-50 px-3 text-[13px] font-semibold text-ink/55">
+                  🔒 맛보기 · 샘플({SAMPLE_BRAND.name})로 미리 보는 중
+                </span>
+              )}
+              {photo && !locked && (
                 <button
                   type="button"
                   onClick={() => setPhoto(null)}
@@ -298,7 +333,8 @@ export default function PhotoView() {
           <textarea
             id="photo-memo"
             rows={2}
-            value={memo}
+            value={locked ? SAMPLE_PHOTO_INPUT.memo : memo}
+            readOnly={locked}
             maxLength={500}
             onChange={(e) => setMemo(e.target.value)}
             placeholder="예) 오늘 나온 딸기 라떼, 국내산 생딸기 듬뿍 / 주말 한정 20잔"
@@ -315,7 +351,8 @@ export default function PhotoView() {
             <input
               id="photo-brand"
               type="text"
-              value={brandName}
+              value={locked ? SAMPLE_BRAND.name : brandName}
+              readOnly={locked}
               maxLength={40}
               onChange={(e) => setBrandName(e.target.value)}
               placeholder="예) 모퉁이 커피"
@@ -330,7 +367,8 @@ export default function PhotoView() {
             <input
               id="photo-place"
               type="text"
-              value={place}
+              value={locked ? "성수동 · 베이커리·카페" : place}
+              readOnly={locked}
               maxLength={60}
               onChange={(e) => setPlace(e.target.value)}
               placeholder="예) 구미 신평동 · 카페"
@@ -345,7 +383,8 @@ export default function PhotoView() {
             <input
               id="photo-contact"
               type="text"
-              value={contact}
+              value={locked ? SAMPLE_BRAND.contact : contact}
+              readOnly={locked}
               maxLength={60}
               onChange={(e) => setContact(e.target.value)}
               placeholder="예) DM @morning_coffee / 054-000-0000"
@@ -360,15 +399,21 @@ export default function PhotoView() {
           disabled={!canRun}
           className="mt-4 h-14 w-full rounded-2xl bg-navy text-[17px] font-bold text-white shadow-sm hover:bg-slate-800 disabled:bg-ink/15 disabled:text-ink/45"
         >
-          {busy
-            ? "사진과 메모를 읽고 4채널 원고를 쓰는 중… (최대 1분)"
-            : "📸 4채널 원고 + 카드 문구 만들기"}
+          {locked
+            ? "30일 무료 쿠폰으로 내 사진 4채널 원고 만들기 →"
+            : busy
+              ? "사진과 메모를 읽고 4채널 원고를 쓰는 중… (최대 1분)"
+              : "📸 4채널 원고 + 카드 문구 만들기"}
         </button>
-        {!canRun && !busy && (
+        {!locked && !canRun && !busy && (
           <p className="mt-2 text-center text-[13px] text-ink/55">
             사진 1장을 올리거나, 한 줄 메모를 2자 이상 적으면 버튼이 열려요.
           </p>
         )}
+        <p className="mt-2 text-center text-[12px] leading-relaxed text-ink/55">
+          <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-mint-soft px-2 py-0.5 text-[11px] font-bold text-mint-strong">✓ SEO · GEO · AEO 최적화 반영</span>
+          플랫폼별 글 내용·글자 수·말투를 완전히 분리해 씁니다 (블로그 1,200자+ · 인스타 · 플레이스 · 당근)
+        </p>
         <p className="mt-2 text-center text-[13px] text-ink/50">
           인스타그램 · 블로그(1,200자+) · 네이버 플레이스 소식 · 당근 비즈 소식글
         </p>
@@ -383,15 +428,15 @@ export default function PhotoView() {
         </p>
       )}
 
-      {result && copy && cards && (
+      {shownResult && copy && shownCards && (
         <div
           id="photo-result"
           className="flex scroll-mt-20 flex-col gap-5"
           aria-live="polite"
         >
-          {result.notices.length > 0 && (
+          {shownResult.notices.length > 0 && (
             <ul className="flex flex-col gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-              {result.notices.map((n) => (
+              {shownResult.notices.map((n) => (
                 <li key={n} className="text-[13px] leading-relaxed text-amber-900">
                   · {n}
                 </li>
@@ -400,10 +445,16 @@ export default function PhotoView() {
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[20px] font-bold">4채널 원고가 나왔어요</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-[20px] font-extrabold">4채널 원고가 나왔어요</h2>
+              <span className="inline-flex items-center gap-1 rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong">
+                ✓ SEO · GEO · AEO 최적화 반영
+              </span>
+            </div>
             <CopyButton
               text={allCopy}
               label="4채널 원고 전체"
+              locked={locked}
               className=""
             />
           </div>
@@ -432,6 +483,7 @@ export default function PhotoView() {
               </ul>
             )}
             <CopyButton
+              locked={locked}
               text={instaFull}
               label="인스타그램 캡션"
               block
@@ -453,6 +505,7 @@ export default function PhotoView() {
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <CopyButton
+                locked={locked}
                 text={`${copy.blogTitle}\n\n${copy.blog}`}
                 label="블로그 제목과 본문"
                 block
@@ -473,6 +526,7 @@ export default function PhotoView() {
               {copy.place}
             </p>
             <CopyButton
+              locked={locked}
               text={copy.place}
               label="네이버 플레이스 소식"
               block
@@ -492,6 +546,7 @@ export default function PhotoView() {
               {copy.daangn}
             </p>
             <CopyButton
+              locked={locked}
               text={copy.daangn}
               label="당근 비즈 소식글"
               block
@@ -509,10 +564,11 @@ export default function PhotoView() {
               있어요. (선택)
             </p>
             <p className="mt-3 rounded-xl bg-bg px-4 py-3 text-[15px] leading-relaxed">
-              {result.imagePrompt}
+              {shownResult.imagePrompt}
             </p>
             <CopyButton
-              text={result.imagePrompt}
+              locked={locked}
+              text={shownResult.imagePrompt}
               label="보조 이미지 생성 프롬프트"
               block
               className="mt-3"
@@ -521,9 +577,10 @@ export default function PhotoView() {
 
           {/* 카드 이미지 4장 */}
           <CardSetMaker
-            value={cards}
+            value={shownCards}
             onChange={patchCards}
-            photo={photo}
+            photo={locked ? null : photo}
+            locked={locked}
             className={card}
           />
 
@@ -531,7 +588,7 @@ export default function PhotoView() {
             <button
               type="button"
               onClick={run}
-              disabled={!canRun}
+              disabled={!locked && !canRun}
               className="h-12 flex-1 rounded-2xl border border-line bg-white px-4 text-[15px] font-semibold shadow-sm hover:bg-bg disabled:opacity-50"
             >
               {busy ? "다시 만드는 중…" : "같은 사진·메모로 다시 만들기"}

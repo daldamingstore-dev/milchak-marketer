@@ -1,4 +1,6 @@
 import BoardSection from "./BoardSection";
+import PillTabs from "@/components/PillTabs";
+import { RECORD_TABS } from "@/lib/navTabs";
 
 // 로그인 확인 뒤에 그려지는 화면이라 instant navigation 검사에서 뺍니다.
 export const instant = false;
@@ -17,6 +19,7 @@ export default function BoardPage() {
           기록하고 바로 홍보 문구로 바꿔 쓰세요.
         </p>
       </header>
+      <PillTabs tabs={RECORD_TABS} ariaLabel="기록 메뉴" />
       <BoardSection />
     </div>
   );

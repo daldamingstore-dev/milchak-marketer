@@ -1,6 +1,6 @@
+import { gateActiveUser } from "@/lib/entitlement";
 import { readImage } from "@/lib/ai/image";
 import { readCapture, visionAvailable } from "@/lib/ai/vision";
-import { getUserFromRequest } from "@/lib/supabase/auth";
 import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
 
 // 캡처 사진 자동 입력(Gemini 멀티모달).
@@ -14,8 +14,8 @@ const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
 export async function POST(request: Request) {
-  const user = await getUserFromRequest(request);
-  if (!user) return json({ ok: false, message: "로그인이 필요해요." }, 401);
+  const gate = await gateActiveUser(request);
+  if (!gate.ok) return gate.response;
 
   let body: Record<string, unknown> = {};
   try {
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const { remaining } = await getRemaining(user.id);
+  const { remaining } = await getRemaining(gate.userId);
   if (remaining <= 0)
     return json({ ok: false, limitReached: true, message: LIMIT_MESSAGE });
 
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
         ? await readCapture("profile", image)
         : await readCapture("onboard", image);
   await logUsage({
-    userId: user.id,
+    userId: gate.userId,
     kind: "vision",
     model: run.model,
     inputTokens: run.usage.input,

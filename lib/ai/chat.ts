@@ -1,4 +1,4 @@
-// 밀착 코치 챗봇: 질문 임베딩 → match_contents 로 근거 5건 → 그 글만 근거로 2~3문장 답.
+// 밀착 코치 밀착코치: 질문 임베딩 → match_contents 로 근거 5건 → 그 글만 근거로 2~3문장 답.
 // 서버에서만 import 합니다. 키·모델은 process.env 에서만 읽습니다.
 import "server-only";
 import { createServerSupabase } from "@/lib/supabase/server";

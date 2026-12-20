@@ -98,7 +98,7 @@ export function readMatrix(v: unknown): ChannelMatrix | null {
   );
 }
 
-/** 챗봇·지시서에 넣는 한 덩어리 글 */
+/** 밀착코치·지시서에 넣는 한 덩어리 글 */
 export function matrixText(m: ChannelMatrix): string {
   return [
     `4방향 고객 나침반: ${m.label}${m.reason ? ` (근거: ${m.reason})` : ""}`,

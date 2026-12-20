@@ -1,8 +1,8 @@
+import { gateActiveUser } from "@/lib/entitlement";
 import { weeklyFocus } from "@/lib/ai/diagnose";
 import { readImage } from "@/lib/ai/image";
 import { visionAvailable } from "@/lib/ai/vision";
 import { exampleTopics, generateWeekly } from "@/lib/ai/weekly";
-import { getUserFromRequest } from "@/lib/supabase/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
 import type { StatementBrand, WeeklyTopic } from "@/types";
@@ -70,9 +70,21 @@ async function brandFromDb(userId: string): Promise<StatementBrand | null> {
 }
 
 export async function POST(request: Request) {
-  const user = await getUserFromRequest(request);
-  if (!user)
-    return json({ ok: false, topics: [], message: "로그인이 필요해요." }, 401);
+  const gate = await gateActiveUser(request);
+  if (!gate.ok) {
+    if (gate.response.status === 401) {
+      return json({ ok: false, topics: [], message: "로그인이 필요해요." }, 401);
+    }
+    return json(
+      {
+        ok: false,
+        topics: [],
+        locked: true,
+        message: "30일 무료 쿠폰을 입력하거나 요금제를 시작하면 바로 사용할 수 있어요.",
+      },
+      403,
+    );
+  }
 
   let body: Record<string, unknown> = {};
   try {
@@ -100,7 +112,7 @@ export async function POST(request: Request) {
     .filter(Boolean)
     .slice(0, MAX_EXCLUDE);
 
-  const brand = brandFrom(body.brand) ?? (await brandFromDb(user.id));
+  const brand = brandFrom(body.brand) ?? (await brandFromDb(gate.userId));
   if (!brand) {
     return json(
       {
@@ -112,7 +124,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { remaining } = await getRemaining(user.id);
+  const { remaining } = await getRemaining(gate.userId);
   if (remaining <= 0) {
     console.log(`[weekly] tokens_in=0 tokens_out=0 ms=0 result=limit_reached`);
     return json({
@@ -132,7 +144,7 @@ export async function POST(request: Request) {
   });
   const topics: WeeklyTopic[] = run.value ?? exampleTopics();
   await logUsage({
-    userId: user.id,
+    userId: gate.userId,
     kind: "weekly",
     model: run.model,
     inputTokens: run.usage.input,

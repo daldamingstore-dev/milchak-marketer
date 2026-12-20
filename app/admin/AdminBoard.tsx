@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LOGO_VARIANTS, LogoMark } from "@/components/Logo";
 import { authHeader } from "@/lib/supabase/client";
+import BillingAdmin from "./BillingAdmin";
 import BrandDetail from "./BrandDetail";
 import FeedbackAdmin from "./feedback/FeedbackAdmin";
 
@@ -175,6 +177,58 @@ export default function AdminBoard() {
           </div>
         )}
         {selected && <BrandDetail key={selected} id={selected} onClose={() => setSelected(null)} />}
+      </section>
+
+      {/* 회원 이용권 · 결제 신청 · 쿠폰 */}
+      <section aria-labelledby="billing">
+        <div className="mb-3">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-night px-3 py-1 text-[12px] font-semibold text-mint">
+            유료 잠금 · 30일 무료 쿠폰
+          </span>
+          <h2 id="billing" className="mt-2 text-[20px] font-bold">
+            회원 이용권 · 결제 승인 · 쿠폰
+          </h2>
+          <p className="mt-1 text-[13.5px] text-ink/55">
+            회원 이용권을 켜고 끄거나 만료일을 늘리고, 30일 무료 쿠폰을 발급합니다. 결제 신청은
+            1클릭으로 승인해 30일 이용권을 열어 줍니다.
+          </p>
+        </div>
+        <BillingAdmin />
+      </section>
+
+      {/* 브랜드 로고 3안 비교 */}
+      <section aria-labelledby="logos" className={`${card} p-5`}>
+        <h2 id="logos" className="text-[17px] font-bold">
+          밀착마케터 로고 심볼 3안 비교
+        </h2>
+        <p className="mt-1 text-[13px] text-ink/55">
+          밀착과외 책 로고와 분리된 전용 미니멀 기하학 SVG 벡터 심볼입니다. 헤더·아이콘에는
+          2안(노스포인트)을 기본 적용했어요.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {LOGO_VARIANTS.map((v) => (
+            <div
+              key={v.id}
+              className={`flex flex-col items-center gap-2 rounded-2xl border p-4 text-center ${
+                v.id === 2 ? "border-navy bg-slate-50" : "border-line bg-white"
+              }`}
+            >
+              <div className="flex items-end gap-3">
+                <LogoMark variant={v.id} size={56} tone="dark" />
+                <LogoMark variant={v.id} size={44} tone="light" />
+              </div>
+              <p className="text-[14px] font-bold">
+                {v.id}안 · {v.name}
+              </p>
+              <p className="text-[12px] leading-relaxed text-ink/55">{v.desc}</p>
+              {v.id === 2 && (
+                <span className="rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-bold text-night">
+                  기본 적용
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
       </section>
 
       <section aria-labelledby="feedback" className={`${card} px-5 pt-5`}>

@@ -1,10 +1,10 @@
+import { gateActiveUser } from "@/lib/entitlement";
 import { analyzeQuick, readLinkPreview } from "@/lib/ai/quick";
 import {
   analyzeQuickByRules,
   detectQuickChannel,
   quickChannelLabel,
 } from "@/lib/quick";
-import { getUserFromRequest } from "@/lib/supabase/auth";
 import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
 import type { QuickResponse } from "@/types";
 
@@ -32,8 +32,8 @@ function validUrl(raw: string): boolean {
 }
 
 export async function POST(request: Request) {
-  const user = await getUserFromRequest(request);
-  if (!user) return json({ ok: false, message: "로그인이 필요해요." }, 401);
+  const gate = await gateActiveUser(request);
+  if (!gate.ok) return gate.response;
 
   let body: Record<string, unknown> = {};
   try {
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const { remaining } = await getRemaining(user.id);
+  const { remaining } = await getRemaining(gate.userId);
   if (remaining <= 0) {
     console.log(`[quick] tokens_in=0 tokens_out=0 ms=0 result=limit_reached`);
     const result = analyzeQuickByRules(readableText, channel, {
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
 
   const run = await analyzeQuick({ channel, url, text, preview });
   await logUsage({
-    userId: user.id,
+    userId: gate.userId,
     kind: "quick",
     model: run.model,
     inputTokens: run.usage.input,

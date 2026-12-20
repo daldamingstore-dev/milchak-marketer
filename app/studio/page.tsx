@@ -1,4 +1,6 @@
 import StudioSection from "./StudioSection";
+import PillTabs from "@/components/PillTabs";
+import { CREATE_TABS } from "@/lib/navTabs";
 
 // 로그인 확인 뒤에 그려지는 화면이라 instant navigation 검사에서 뺍니다.
 export const instant = false;
@@ -14,6 +16,11 @@ export default function StudioPage() {
           올리세요.
         </p>
       </header>
+      <PillTabs tabs={CREATE_TABS} ariaLabel="만들기 메뉴" />
+      <p className="text-[12px] font-semibold text-mint-strong">
+        <span className="inline-flex items-center gap-1 rounded-full bg-mint-soft px-2.5 py-0.5">✓ SEO · GEO · AEO 최적화 반영</span>
+        <span className="ml-2 font-normal text-ink/50">네이버 검색 + AI 검색 추천에 맞춘 원고를 만듭니다</span>
+      </p>
       <StudioSection />
     </div>
   );

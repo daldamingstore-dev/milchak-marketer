@@ -1,10 +1,10 @@
+import { gateActiveUser } from "@/lib/entitlement";
 import { runDiagnosis } from "@/lib/ai/diagnose";
 import { emptyStatements } from "@/lib/ai/statement";
 import { readImage } from "@/lib/ai/image";
 import type { LlmImage } from "@/lib/ai/llm";
 import { visionAvailable } from "@/lib/ai/vision";
 import { saveDiagnosis } from "@/lib/diagnosisStore";
-import { getUserFromRequest } from "@/lib/supabase/auth";
 import { getRemaining, LIMIT_MESSAGE, logUsage } from "@/lib/usage";
 import type { StatementBrand, StatementResponse } from "@/types";
 
@@ -78,9 +78,13 @@ function reply(body: StatementResponse, status = 200) {
 }
 
 export async function POST(request: Request) {
-  const user = await getUserFromRequest(request);
-  if (!user)
-    return reply({ ...emptyStatements(), message: "로그인이 필요해요." }, 401);
+  const gate = await gateActiveUser(request);
+  if (!gate.ok) {
+    const msg = gate.response.status === 401
+      ? "로그인이 필요해요."
+      : "30일 무료 쿠폰을 입력하거나 요금제를 시작하면 바로 사용할 수 있어요.";
+    return reply({ ...emptyStatements(), message: msg }, gate.response.status);
+  }
 
   let body: unknown = null;
   try {
@@ -91,7 +95,7 @@ export async function POST(request: Request) {
   const brand = toBrand(body);
   if (!brand) return reply(emptyStatements(), 400);
 
-  const { remaining } = await getRemaining(user.id);
+  const { remaining } = await getRemaining(gate.userId);
   if (remaining <= 0) {
     console.log(
       `[statement] tokens_in=0 tokens_out=0 ms=0 result=limit_reached`,
@@ -108,7 +112,7 @@ export async function POST(request: Request) {
   const { response, model, ms } = await runDiagnosis(brand, toCaptures(body));
   await Promise.all([
     logUsage({
-      userId: user.id,
+      userId: gate.userId,
       kind: "statement",
       model,
       inputTokens: response.usage.input,
@@ -118,7 +122,7 @@ export async function POST(request: Request) {
       fallback: response.fallback,
     }),
     saveDiagnosis({
-      userId: user.id,
+      userId: gate.userId,
       response,
       model,
       inputs: {

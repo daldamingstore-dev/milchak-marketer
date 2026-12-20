@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { copyText } from "@/lib/clipboard";
+import { openPaywall } from "@/lib/useEntitlement";
 
 // [복사] 버튼. 서버가 준 글을 그대로 복사합니다(다듬지 않음).
+// locked=true(맛보기)이면 복사하지 않고 30일 무료 쿠폰 모달을 엽니다.
 export default function CopyButton({
   text,
   label,
   block = false,
+  locked = false,
   className = "",
 }: {
   text: string;
@@ -15,6 +18,8 @@ export default function CopyButton({
   label: string;
   /** 가로로 꽉 차는 큰 버튼 */
   block?: boolean;
+  /** 맛보기 잠금: 복사 대신 쿠폰 안내 */
+  locked?: boolean;
   className?: string;
 }) {
   const [result, setResult] = useState<"idle" | "done" | "fail">("idle");
@@ -31,9 +36,13 @@ export default function CopyButton({
     >
       <button
         type="button"
-        onClick={async () =>
-          setResult((await copyText(text)) ? "done" : "fail")
-        }
+        onClick={async () => {
+          if (locked) {
+            openPaywall("복사는 30일 무료 쿠폰을 받은 계정(또는 유료 구독자)만 쓸 수 있어요.");
+            return;
+          }
+          setResult((await copyText(text)) ? "done" : "fail");
+        }}
         aria-label={`${label} 복사`}
         disabled={!text}
         className={`inline-flex items-center justify-center gap-1.5 rounded-lg border font-semibold shadow-sm disabled:opacity-40 ${
@@ -42,6 +51,7 @@ export default function CopyButton({
             : "border-line bg-white text-ink hover:bg-bg"
         } ${block ? "h-11 w-full text-[15px]" : "h-8 px-3 text-[13px]"}`}
       >
+        {locked ? "🔒 " : ""}
         {result === "done" ? "복사했어요" : "복사"}
       </button>
       {result === "fail" && (

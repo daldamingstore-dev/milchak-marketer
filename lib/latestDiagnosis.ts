@@ -56,7 +56,7 @@ export async function readLatestDiagnosis(
   };
 }
 
-/** 챗봇용: 최근 진단의 채널 매트릭스만. 실패하면 null(챗봇은 그대로 동작). */
+/** 밀착코치용: 최근 진단의 채널 매트릭스만. 실패하면 null(밀착코치은 그대로 동작). */
 export async function readLatestMatrix(
   brandId: string,
 ): Promise<ChannelMatrix | null> {

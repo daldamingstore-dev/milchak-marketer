@@ -1,23 +1,569 @@
-"use client";
+import Link from "next/link";
+import BrandLogo from "@/components/Logo";
+import {
+  CompassDemo,
+  HomeRedirectIfActive,
+  LandingSectorCards,
+  LockedCopyButton,
+  StartCta,
+} from "@/components/landing/LandingClient";
+import { KIT_CHANNELS, textLength } from "@/lib/channelKit";
+import { SAMPLE_BRAND, SAMPLE_COACH_EXAMPLES, sampleKit } from "@/lib/sample";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/lib/supabase/useAuth";
+// 밀착마케터 쇼룸형 하이브리드 랜딩 (/)
+// 상단 다크 매거진 히어로 + 토스 스타일 클린 본문. 비로그인·미인증 사용자는
+// 샘플 가게 '온기제과' 기준 맛보기 미리보기만 보고, [30일 무료 쿠폰으로 시작하기]로 가입합니다.
 
-// 첫 주소는 화면이 따로 없습니다. 로그인했으면 /history, 아니면 /login 으로 보냅니다.
-// (로그인 세션이 브라우저에만 있어 브라우저에서 판단합니다.)
-export default function Home() {
-  const router = useRouter();
-  const { status } = useAuth();
+const CARD_SWATCHES: {
+  name: string;
+  bg: string;
+  fg: string;
+  accent: string;
+  tag: string;
+  title: string;
+  layout: "editorial" | "band" | "frame" | "split";
+}[] = [
+  { name: "봄·깔끔", bg: "#FFFFFF", fg: "#0F172A", accent: "#10B981", tag: "SPRING", title: "새 봄 메뉴가\n도착했어요", layout: "editorial" },
+  { name: "여름·임팩트", bg: "#0EA5E9", fg: "#FFFFFF", accent: "#FDE047", tag: "SUMMER", title: "여름엔\n이 메뉴", layout: "band" },
+  { name: "가을·감성", bg: "#F6EFE3", fg: "#5B3A1E", accent: "#C2703D", tag: "AUTUMN", title: "가을의\n온기를 담아", layout: "frame" },
+  { name: "겨울·다크", bg: "#0A1120", fg: "#F8FAFC", accent: "#34D399", tag: "WINTER", title: "겨울 한정\n시그니처", layout: "split" },
+  { name: "연말·이벤트", bg: "#1E1B4B", fg: "#FFFFFF", accent: "#FBBF24", tag: "EVENT", title: "연말 감사\n쿠폰", layout: "band" },
+  { name: "봄·감성", bg: "#FDF2F8", fg: "#831843", accent: "#EC4899", tag: "SPRING", title: "벚꽃 시즌\n한정 구성", layout: "frame" },
+  { name: "여름·깔끔", bg: "#F0FDFA", fg: "#134E4A", accent: "#0D9488", tag: "SUMMER", title: "시원하게\n한 잔", layout: "editorial" },
+  { name: "가을·다크", bg: "#1C1917", fg: "#FAFAF9", accent: "#F59E0B", tag: "AUTUMN", title: "가을 신상\n공개", layout: "split" },
+];
 
-  useEffect(() => {
-    if (status === "loading") return;
-    router.replace(status === "in" ? "/history" : "/login");
-  }, [status, router]);
+function SectionHead({
+  no,
+  kicker,
+  title,
+  desc,
+}: {
+  no: string;
+  kicker: string;
+  title: React.ReactNode;
+  desc: React.ReactNode;
+}) {
+  return (
+    <div className="mb-6">
+      <span className="inline-flex items-center gap-2 rounded-full bg-mint-soft px-3 py-1 text-[12px] font-bold text-mint-strong">
+        <span className="font-mono tabular-nums">{no}</span>
+        {kicker}
+      </span>
+      <h2 className="mt-3 text-[24px] leading-snug font-extrabold tracking-tight sm:text-[30px]">
+        {title}
+      </h2>
+      <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink/60">{desc}</p>
+    </div>
+  );
+}
+
+export default function LandingPage() {
+  const place = sampleKit("place");
+  const daangn = sampleKit("daangn");
+  const insta = sampleKit("instagram");
+  const google = sampleKit("google");
 
   return (
-    <p role="status" className="pt-24 text-center text-ink/60">
-      불러오는 중…
-    </p>
+    <div className="min-h-dvh bg-bg text-ink">
+      <HomeRedirectIfActive />
+
+      {/* ── 다크 히어로 ─────────────────────────────────────────── */}
+      <header className="mil-hero-grid relative overflow-hidden bg-night text-white">
+        <div className="relative mx-auto w-full max-w-6xl px-5 pt-5 pb-14 lg:px-10 lg:pt-7 lg:pb-20">
+          <nav className="flex items-center justify-between gap-3">
+            <BrandLogo href="/" tone="light" />
+            <div className="flex items-center gap-2">
+              <a
+                href="#pricing"
+                className="hidden h-9 items-center rounded-full px-3 text-[13px] font-semibold text-white/70 hover:text-white sm:inline-flex"
+              >
+                요금제
+              </a>
+              <Link
+                href="/login"
+                className="inline-flex h-9 items-center rounded-full border border-white/20 px-3.5 text-[13px] font-semibold text-white hover:bg-white/10"
+              >
+                로그인
+              </Link>
+              <StartCta className="inline-flex h-9 items-center rounded-full bg-mint px-4 text-[13px] font-bold text-night shadow-[0_0_24px_-4px_rgba(16,185,129,0.7)] transition hover:brightness-105">
+                30일 무료 쿠폰
+              </StartCta>
+            </div>
+          </nav>
+
+          <div className="mt-10 grid items-center gap-10 lg:mt-14 lg:grid-cols-[1.05fr_0.95fr]">
+            <div>
+              <p className="inline-flex items-center gap-2 rounded-full border border-mint/35 bg-mint/10 px-3 py-1 text-[12px] font-semibold text-mint">
+                <span className="h-1.5 w-1.5 rounded-full bg-mint" aria-hidden />
+                소상공인 AI 마케팅 비서 · BETA
+              </p>
+              <h1 className="mt-5 text-[32px] leading-[1.22] font-extrabold tracking-[-0.03em] text-white sm:text-[44px] lg:text-[52px]">
+                혼자 홍보가 막막한
+                <br />
+                사장님 대신,
+                <br />
+                <span className="text-mint">5분 만에 나침반</span>을
+                <br />
+                그려 드려요.
+              </h1>
+              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-white/70 sm:text-[17px]">
+                고객 나침반으로 우리 가게의 방향을 잡고, 4대 채널 세팅 폼·카드뉴스
+                200종·SEO·GEO·AEO 최적화 원고·밀착코치까지. 글은 다른 AI가 쓰더라도
+                <b className="text-white"> 무엇을 왜 해야 하는지</b>는 밀착마케터가
+                잡아 드립니다.
+              </p>
+
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                <StartCta className="inline-flex h-14 items-center justify-center rounded-2xl bg-mint px-6 text-[16px] font-extrabold text-night shadow-[0_16px_40px_-14px_rgba(16,185,129,0.8)] transition hover:brightness-105 active:scale-[0.99]">
+                  30일 무료 쿠폰으로 시작하기 →
+                </StartCta>
+                <Link
+                  href="/login"
+                  className="inline-flex h-14 items-center justify-center rounded-2xl border border-white/25 bg-white/5 px-6 text-[16px] font-bold text-white transition hover:bg-white/10"
+                >
+                  로그인
+                </Link>
+              </div>
+              <p className="mt-3 text-[12.5px] text-white/45">
+                카드 등록 없이 30일 무료 · 등록일부터 정확히 30일 뒤 자동 만료 · 자동 결제
+                0원
+              </p>
+
+              <dl className="mt-8 grid max-w-xl grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {[
+                  ["200종", "카드뉴스 템플릿"],
+                  ["4대 채널", "플레이스·당근·인스타·구글"],
+                  ["0°~360°", "동적 나침반 처방"],
+                  ["SEO·GEO·AEO", "AI 검색 최적화"],
+                ].map(([v, l]) => (
+                  <div
+                    key={l}
+                    className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3"
+                  >
+                    <dt className="text-[17px] leading-none font-extrabold text-mint tabular-nums">
+                      {v}
+                    </dt>
+                    <dd className="mt-1.5 text-[11.5px] leading-snug text-white/55">{l}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            <div className="mil-float flex justify-center lg:justify-end">
+              <CompassDemo />
+            </div>
+          </div>
+        </div>
+        <div className="h-px bg-gradient-to-r from-transparent via-mint/50 to-transparent" />
+      </header>
+
+      {/* 맛보기 안내 띠 */}
+      <div className="border-b border-line bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-5 py-3 lg:px-10">
+          <p className="text-[12.5px] text-ink/55">
+            아래 쇼룸은 모두 <b className="text-ink">샘플 가게 {SAMPLE_BRAND.name}</b> 기준
+            맛보기 미리보기예요. 실제 내 가게 정보 입력·AI 생성·복사·PNG 저장·밀착코치
+            질문은 이용권을 열면 바로 됩니다.
+          </p>
+          <span className="inline-flex items-center gap-1 rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong">
+            <span className="h-1.5 w-1.5 rounded-full bg-mint" aria-hidden />
+            밀착 명함처럼 한눈에 보는 쇼룸
+          </span>
+        </div>
+      </div>
+
+      <main>
+        {/* ① 나침반 각도별 처방 */}
+        <section id="compass" className="mx-auto max-w-6xl px-5 py-14 lg:px-10 lg:py-20">
+          <SectionHead
+            no="01"
+            kicker="동그란 원형 고객 나침반"
+            title={
+              <>
+                사장님 가게의 방향을{" "}
+                <span className="text-mint-strong">각도</span>로 찾아,
+                <br className="hidden sm:block" /> 그 각도에 맞는 처방을 드려요.
+              </>
+            }
+            desc="네모 칸 사분면 대신 동그란 나침반이에요. 위 실력·검증 / 아래 분위기·감성 / 왼쪽 동네 상권 / 오른쪽 온라인 확장. 고객 진단 답변과 점수로 세부 각도가 계산되고 바늘이 회전하면, 1순위 주력 채널과 맞춤 처방이 즉시 바뀝니다."
+          />
+          <LandingSectorCards />
+        </section>
+
+        {/* ② 4대 채널 세팅 폼 */}
+        <section id="channels" className="border-y border-line bg-white">
+          <div className="mx-auto max-w-6xl px-5 py-14 lg:px-10 lg:py-20">
+            <SectionHead
+              no="02"
+              kicker="4대 채널 맞춤 세팅 폼"
+              title={
+                <>
+                  플랫폼마다 다른 입력 칸에 맞춰,
+                  <br className="hidden sm:block" /> 그대로 붙여넣는 세팅 폼
+                </>
+              }
+              desc="인스타그램·네이버 플레이스·당근 비즈프로필·구글 비즈니스 프로필. 각 플랫폼의 실제 입력 칸(소개글·대표 키워드·소식·예약 안내)에 맞춘 복붙 박스와 1줄 입력 위치 가이드, 완료 체크박스를 제공합니다. 불필요한 20점 채점·14점 탈락 규칙은 없앴어요."
+            />
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {KIT_CHANNELS.map((c) => (
+                <div key={c.key} className="mil-card flex flex-col p-4">
+                  <span className="text-[24px] leading-none" aria-hidden>
+                    {c.emoji}
+                  </span>
+                  <h3 className="mt-2 text-[16px] font-bold">{c.label}</h3>
+                  <p className="mt-1 text-[12.5px] leading-snug text-ink/55">{c.tagline}</p>
+                  <ul className="mt-2.5 flex flex-col gap-1 text-[12px] text-ink/65">
+                    <li>· {c.introLabel}</li>
+                    <li>· {c.keywordsLabel} 5개</li>
+                    <li>· {c.newsLabel}</li>
+                    <li>· 예약 안내 문구</li>
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5 grid gap-3 lg:grid-cols-2">
+              <div className="mil-card p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-[15px] font-bold">
+                    📍 네이버 플레이스 맞춤 세팅 폼{" "}
+                    <span className="text-[12px] font-semibold text-ink/45">맛보기</span>
+                  </h3>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-mint-soft px-2.5 py-0.5 text-[11px] font-bold text-mint-strong">
+                    ✓ SEO · GEO · AEO 최적화 반영
+                  </span>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-bold">3초 소개글 (플레이스 소개)</span>
+                  <LockedCopyButton />
+                </div>
+                <p className="mt-1 text-[12px] text-mint-strong">
+                  스마트플레이스 &gt; 업체정보 &gt; 소개글 칸에 붙여넣으세요
+                </p>
+                <p className="mt-2 rounded-xl border border-line bg-slate-50 px-3.5 py-3 text-[13px] leading-relaxed text-ink/80">
+                  {place.intro}
+                </p>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-bold">대표 키워드 5개</span>
+                  <LockedCopyButton />
+                </div>
+                <ul className="mt-2 flex flex-wrap gap-1.5">
+                  {place.keywords.slice(0, 5).map((k) => (
+                    <li
+                      key={k}
+                      className="rounded-full border border-line bg-white px-2.5 py-1 text-[12px] font-semibold"
+                    >
+                      {k}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-[11.5px] text-ink/45 tabular-nums">
+                  {textLength(place.intro)}자 · 규격 500자 이내
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-3">
+                {[
+                  { title: "🥕 당근 비즈프로필", result: daangn, guide: "당근 비즈프로필 > 가게 소개 칸" },
+                  { title: "📸 인스타그램 프로필", result: insta, guide: "프로필 > 소개글(바이오) 칸" },
+                  { title: "🗺️ 구글 비즈니스 프로필", result: google, guide: "구글 비즈니스 > 정보 > 업체 설명 칸" },
+                ].map((row) => (
+                  <div key={row.title} className="mil-card p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-[14px] font-bold">{row.title}</h3>
+                      <LockedCopyButton />
+                    </div>
+                    <p className="mt-1 text-[11.5px] text-mint-strong">{row.guide}</p>
+                    <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-ink/70">
+                      {row.result.intro}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ③ 200종 카드뉴스 */}
+        <section id="cards" className="mx-auto max-w-6xl px-5 py-14 lg:px-10 lg:py-20">
+          <SectionHead
+            no="03"
+            kicker="카드뉴스 템플릿 200종"
+            title={
+              <>
+                업종 · 계절 · 분위기를 고르면{" "}
+                <span className="text-mint-strong">200종</span> 카드뉴스가
+                <br className="hidden sm:block" /> 브라우저에서 바로 완성돼요.
+              </>
+            }
+            desc="레이아웃 골격 10종 × 계절·시즌 5종(봄·여름·가을·겨울·이벤트) × 분위기 4종(깔끔·다크·감성·임팩트) = 200종. 업종(외식·카페 / 뷰티·시술 / 강사·전문가 / 쇼핑몰)을 고르면 색감과 추천 문구가 맞춰지고, 문구·색상 실시간 편집과 PNG 4장 일괄 다운로드까지 됩니다."
+          />
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {CARD_SWATCHES.map((c) => (
+              <div
+                key={c.name}
+                className="relative flex aspect-[4/5] flex-col justify-between overflow-hidden rounded-2xl border border-black/5 p-3.5 shadow-sm"
+                style={{ background: c.bg, color: c.fg }}
+              >
+                {c.layout === "band" && (
+                  <span
+                    className="absolute inset-x-0 top-0 h-2"
+                    style={{ background: c.accent }}
+                    aria-hidden
+                  />
+                )}
+                {c.layout === "frame" && (
+                  <span
+                    className="pointer-events-none absolute inset-2 rounded-xl border"
+                    style={{ borderColor: c.accent }}
+                    aria-hidden
+                  />
+                )}
+                {c.layout === "split" && (
+                  <span
+                    className="absolute right-0 bottom-0 h-1/3 w-full opacity-25"
+                    style={{ background: c.accent }}
+                    aria-hidden
+                  />
+                )}
+                <span
+                  className="text-[9.5px] font-bold tracking-[0.18em]"
+                  style={{ color: c.accent }}
+                >
+                  {c.tag} · {c.name}
+                </span>
+                {c.layout === "editorial" && (
+                  <span
+                    className="mt-2 block h-12 rounded-lg opacity-15"
+                    style={{ background: c.accent }}
+                    aria-hidden
+                  />
+                )}
+                <div className="relative mt-auto">
+                  <p className="text-[15px] leading-tight font-extrabold whitespace-pre-line">
+                    {c.title}
+                  </p>
+                  <p className="mt-1.5 text-[9.5px] opacity-60">온기제과 · @ongi_bakery</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-center text-[12.5px] text-ink/45">
+            위 카드는 스타일 예시예요. 실제 화면에서는 Canvas 로 1080×1350(인스타 4:5) /
+            1200×900(블로그 4:3) PNG 를 저장합니다.
+          </p>
+        </section>
+
+        {/* ④ SEO·GEO·AEO */}
+        <section id="seo" className="border-y border-line bg-white">
+          <div className="mx-auto max-w-6xl px-5 py-14 lg:px-10 lg:py-20">
+            <SectionHead
+              no="04"
+              kicker="SEO · GEO · AEO AI 검색 최적화"
+              title={
+                <>
+                  네이버 검색에도, AI 검색 추천에도
+                  <br className="hidden sm:block" /> 걸리는 원고로 만들어 드려요.
+                </>
+              }
+              desc="모든 원고·세팅 생성에 SEO(네이버 검색), GEO(생성형 AI 검색 노출), AEO(답변 엔진 최적화)를 자동 반영하고 화면에 ‘SEO · GEO · AEO 최적화 반영’ 배지를 표시합니다. 플랫폼별 글 내용·글자 수·말투는 완전히 분리돼요."
+            />
+            <div className="grid gap-3 md:grid-cols-3">
+              {[
+                {
+                  k: "SEO",
+                  t: "네이버 검색 최적화",
+                  d: "지역명+업종+대표 상품 키워드를 첫 문장·제목·해시태그에 자연스럽게 배치해 동네 검색 상위 노출을 노려요.",
+                },
+                {
+                  k: "GEO",
+                  t: "AI 검색 추천 최적화",
+                  d: "ChatGPT·제미나이 같은 AI가 ‘어디·무엇·어떻게’ 질문에 인용하기 쉬운 사실 문장·구조로 정리해요.",
+                },
+                {
+                  k: "AEO",
+                  t: "답변 엔진 최적화",
+                  d: "질문–답 형식, 숫자 근거, 명확한 예약·문의 안내로 AI 답변과 검색 스니펫에 뽑히도록 써요.",
+                },
+              ].map((x) => (
+                <div key={x.k} className="mil-card p-5">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong">
+                    ✓ SEO · GEO · AEO 최적화 반영
+                  </span>
+                  <h3 className="mt-3 text-[18px] font-extrabold">
+                    <span className="font-mono text-mint-strong">{x.k}</span> · {x.t}
+                  </h3>
+                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink/65">{x.d}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-4">
+              {[
+                ["인스타그램", "바이오 150자 · 후킹 캡션 · 해시태그 8~10"],
+                ["네이버 플레이스", "소개글 500자 · 키워드 5개 · 소식글"],
+                ["당근 비즈프로필", "동네 말투 120자 · 소식 400자"],
+                ["구글 비즈니스", "업체 설명 750자 · 새 소식 500자"],
+              ].map(([c, spec]) => (
+                <div key={c} className="rounded-2xl border border-line bg-slate-50 px-4 py-3">
+                  <p className="text-[13px] font-bold">{c}</p>
+                  <p className="mt-0.5 text-[11.5px] text-ink/55">{spec}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-[12.5px] text-ink/45">
+              사진 1장으로 만드는 4채널 원고는 블로그 본문 1,200자 이상 · 스레드 · 플레이스 ·
+              당근까지 채널별로 완전히 다르게 씁니다.
+            </p>
+          </div>
+        </section>
+
+        {/* ⑤ 밀착코치 */}
+        <section id="coach" className="mx-auto max-w-6xl px-5 py-14 lg:px-10 lg:py-20">
+          <SectionHead
+            no="05"
+            kicker="밀착코치"
+            title={
+              <>
+                우리 가게 기록과 진단을 근거로 답하는{" "}
+                <span className="text-mint-strong">밀착코치</span>
+              </>
+            }
+            desc="지난 글, 익명 사례, 우리 가게 채널 처방 안에서만 답합니다. 지어내지 않고, 오늘 할 마케팅을 바로 알려 드려요."
+          />
+          <div className="mx-auto max-w-2xl">
+            <div className="mil-card p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong">
+                  오늘의 한 줄 처방
+                </span>
+                <span className="text-[11.5px] text-ink/45">{SAMPLE_BRAND.name} 맞춤 · 맛보기</span>
+              </div>
+              <p className="mt-2 text-[14px] font-bold">
+                비 오는 주말, 당근 단골 소식 올릴 타이밍
+              </p>
+              <div className="mt-4 flex flex-col gap-3">
+                {SAMPLE_COACH_EXAMPLES.map((ex) => (
+                  <div key={ex.q} className="flex flex-col gap-2">
+                    <p className="max-w-[85%] self-end rounded-2xl rounded-tr-sm bg-navy px-4 py-2.5 text-[13px] leading-relaxed text-white">
+                      {ex.q}
+                    </p>
+                    <div className="rounded-2xl rounded-tl-sm border border-line bg-white px-4 py-3 shadow-sm">
+                      <p className="flex items-center gap-1.5 text-[11.5px] font-bold text-ink/50">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-night font-mono text-[9px] text-mint">
+                          밀
+                        </span>
+                        밀착코치 · 진단 기반
+                      </p>
+                      <p className="mt-1.5 text-[13px] leading-relaxed text-ink/80">{ex.a}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {["리뷰 답글 써줘", "주말 이벤트 문구", "단골 재방문 팁"].map((q) => (
+                  <LockedCopyButton
+                    key={q}
+                    label={q}
+                    reason="밀착코치 질문은 30일 무료 쿠폰을 받은 계정에서 바로 실행돼요."
+                    className="!h-8 !rounded-full !px-3 !text-[12px]"
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ⑥ 요금제 · 30일 무료 쿠폰 */}
+        <section id="pricing" className="border-t border-line bg-night text-white">
+          <div className="mx-auto max-w-6xl px-5 py-14 lg:px-10 lg:py-20">
+            <div className="mb-8 text-center">
+              <span className="inline-flex items-center gap-2 rounded-full border border-mint/35 bg-mint/10 px-3 py-1 text-[12px] font-bold text-mint">
+                30일 무료 쿠폰 · 자동 결제 0원
+              </span>
+              <h2 className="mt-4 text-[26px] leading-snug font-extrabold sm:text-[34px]">
+                먼저 30일 무료 쿠폰으로 써 보고,
+                <br className="hidden sm:block" /> 마음에 들면 요금제로 이어가세요.
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-[14px] leading-relaxed text-white/60">
+                쿠폰 코드를 넣으면 카드 등록 없이 정확히 30일간 열리고, 만료일이 지나면
+                자동으로 잠깁니다. 유료 구독은 신청 후 대표 확인(1클릭)으로 열려요.
+              </p>
+            </div>
+            <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
+              <div className="rounded-3xl border border-white/12 bg-white/[0.04] p-6">
+                <p className="text-[13px] font-bold text-mint">라이트</p>
+                <p className="mt-1 text-[34px] leading-none font-extrabold tabular-nums">
+                  월 29,000원
+                </p>
+                <p className="mt-1.5 text-[13px] text-white/55">처음 시작하는 사장님</p>
+                <ul className="mt-4 flex flex-col gap-2 text-[13.5px] text-white/80">
+                  {[
+                    "100점 정밀 진단 · 원형 나침반 처방",
+                    "4대 채널 세팅 폼 (플레이스·당근·인스타·구글)",
+                    "카드뉴스 200종 템플릿 · PNG 저장",
+                    "하루 AI 호출 100회",
+                  ].map((f) => (
+                    <li key={f} className="flex gap-2">
+                      <span className="text-mint">✓</span>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-3xl border border-mint/50 bg-mint/[0.08] p-6 shadow-[0_30px_80px_-40px_rgba(16,185,129,0.7)]">
+                <div className="flex items-center justify-between">
+                  <p className="text-[13px] font-bold text-mint">프로</p>
+                  <span className="rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-bold text-night">
+                    추천
+                  </span>
+                </div>
+                <p className="mt-1 text-[34px] leading-none font-extrabold tabular-nums">
+                  월 59,000원
+                </p>
+                <p className="mt-1.5 text-[13px] text-white/55">
+                  매주 꾸준히 발행하는 사장님
+                </p>
+                <ul className="mt-4 flex flex-col gap-2 text-[13.5px] text-white/85">
+                  {[
+                    "라이트의 모든 기능",
+                    "사진 1장 → 4채널 원고 (블로그 1,200자+)",
+                    "밀착코치 · 주간 글감 무제한",
+                    "SEO · GEO · AEO 최적화 우선 적용",
+                  ].map((f) => (
+                    <li key={f} className="flex gap-2">
+                      <span className="text-mint">✓</span>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <div className="mt-8 flex flex-col items-center gap-3">
+              <StartCta className="inline-flex h-14 items-center justify-center rounded-2xl bg-mint px-7 text-[16px] font-extrabold text-night shadow-[0_16px_40px_-14px_rgba(16,185,129,0.8)] transition hover:brightness-105">
+                30일 무료 쿠폰으로 시작하기 →
+              </StartCta>
+              <p className="text-[12px] text-white/40">
+                이미 계정이 있다면{" "}
+                <Link href="/login" className="underline hover:text-white">
+                  로그인
+                </Link>
+                후 쿠폰 번호를 입력하세요.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-white/10 bg-night">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 text-white/50 lg:flex-row lg:items-center lg:justify-between lg:px-10">
+          <BrandLogo href="/" tone="light" compact />
+          <p className="text-[12px] leading-relaxed">
+            밀착마케터 · 혼자 홍보가 막막한 사장님 대신 5분 처방 · 쇼룸 화면은 샘플
+            가게 ‘{SAMPLE_BRAND.name}’ 기준 맛보기입니다.
+          </p>
+        </div>
+      </footer>
+    </div>
   );
 }

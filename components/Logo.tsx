@@ -1,0 +1,129 @@
+import Link from "next/link";
+
+// 밀착마케터 전용 미니멀 기하학 SVG 벡터 로고 3안.
+// 밀착과외 '책' 로고와 분리된 심볼입니다. 과녁 조준경·곡선 화살표·클립아트 없이
+// 토스/Linear 감성의 단순 도형만으로 '나침반·방향'을 표현합니다.
+// 가장 세련된 2안(노스포인트)을 헤더·아이콘 기본값으로 씁니다. /admin 에서 3안을 비교할 수 있어요.
+
+export type LogoVariant = 1 | 2 | 3;
+
+export const LOGO_VARIANTS: {
+  id: LogoVariant;
+  name: string;
+  desc: string;
+}[] = [
+  {
+    id: 1,
+    name: "트윈 게이트",
+    desc: "둥근 두 기둥이 맞물려 'M'과 나침반 노선을 이룹니다. 신뢰·구조의 인상.",
+  },
+  {
+    id: 2,
+    name: "노스포인트 (기본)",
+    desc: "45°로 선 다이아몬드 바늘 하나. 가장 단순하고 선명한 방향 심볼.",
+  },
+  {
+    id: 3,
+    name: "어센트 빔",
+    desc: "오르는 세 막대와 에메랄드 점. 성장·데이터의 인상.",
+  },
+];
+
+/** variant 1~3 심볼. size 는 px. 색은 부모의 currentColor 와 에메랄드 포인트를 씁니다. */
+export function LogoMark({
+  variant = 2,
+  size = 36,
+  tone = "dark",
+  className = "",
+}: {
+  variant?: LogoVariant;
+  size?: number;
+  /** dark = 짙은 네이비 타일 위 흰 심볼(밝은 배경용) / light = 다크 배경 위 밝은 타일 */
+  tone?: "dark" | "light";
+  className?: string;
+}) {
+  const tile = tone === "dark" ? "#0F172A" : "#F8FAFC";
+  const fg = tone === "dark" ? "#FFFFFF" : "#0F172A";
+  const accent = "#10B981";
+  const r = size * 0.28;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 40 40"
+      className={className}
+      aria-hidden
+      role="presentation"
+    >
+      <rect width="40" height="40" rx="11" fill={tile} />
+      {variant === 1 && (
+        <g fill="none" stroke={fg} strokeWidth="3" strokeLinecap="round">
+          <path d="M10 29V15.5c0-2.5 3.2-3.3 4.6-1.2L20 22l5.4-7.7c1.4-2.1 4.6-1.3 4.6 1.2V29" />
+          <circle cx="20" cy="29" r="2.4" fill={accent} stroke="none" />
+        </g>
+      )}
+      {variant === 2 && (
+        <g>
+          {/* 노스포인트: 위로 선 다이아몬드 바늘 + 짧은 꼬리 + 중심 점 */}
+          <path d="M20 6.5 25.2 20 20 24.4 14.8 20Z" fill={fg} />
+          <path d="M20 33.5 16.6 25.8 20 27.8 23.4 25.8Z" fill={accent} />
+          <circle cx="20" cy="20" r="1.9" fill={tile} />
+        </g>
+      )}
+      {variant === 3 && (
+        <g>
+          <rect x="10" y="21" width="4.6" height="9" rx="2" fill={fg} opacity="0.55" />
+          <rect x="17.7" y="15.5" width="4.6" height="14.5" rx="2" fill={fg} opacity="0.8" />
+          <rect x="25.4" y="10" width="4.6" height="20" rx="2" fill={fg} />
+          <circle cx="27.7" cy="10" r="3.4" fill={accent} />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/** 헤더·사이드바용 가로 로고 (심볼 + 워드마크) */
+export default function BrandLogo({
+  href = "/",
+  variant = 2,
+  tone = "dark",
+  showTagline = true,
+  compact = false,
+}: {
+  href?: string;
+  variant?: LogoVariant;
+  tone?: "dark" | "light";
+  showTagline?: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <Link href={href} className="flex items-center gap-2.5">
+      <LogoMark variant={variant} size={compact ? 32 : 36} tone={tone} className="shrink-0" />
+      <span className="flex flex-col leading-tight">
+        <span className="flex items-center gap-1.5">
+          <span
+            className={`text-[17px] font-bold tracking-tight ${
+              tone === "light" ? "text-white" : "text-ink"
+            }`}
+          >
+            밀착마케터
+          </span>
+          {!compact && (
+            <span className="rounded-full bg-mint-soft px-1.5 py-px text-[10px] font-bold text-mint-strong">
+              BETA
+            </span>
+          )}
+        </span>
+        {showTagline && (
+          <span
+            className={`text-[11px] ${
+              tone === "light" ? "text-white/55" : "text-ink/50"
+            }`}
+          >
+            나 대신 고민하는 마케팅 비서
+          </span>
+        )}
+      </span>
+    </Link>
+  );
+}
