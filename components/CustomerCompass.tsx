@@ -129,16 +129,16 @@ function Dial({ angle, activeSector }: { angle: number; activeSector: string }) 
       </g>
 
       {/* 정중앙 MILCHAK 원형 배지 */}
-      <circle cx="110" cy="110" r="25" fill="#0F172A" stroke="#FFFFFF" strokeWidth="2.5" />
+      <circle cx="110" cy="110" r="26" fill="#0F172A" stroke="#FFFFFF" strokeWidth="2.5" />
       <text
         x="110"
-        y="113.5"
+        y="113"
         textAnchor="middle"
         fill="#FFFFFF"
         fontFamily="'Source Code Pro', ui-monospace, monospace"
-        fontSize="8.4"
+        fontSize="7.4"
         fontWeight="700"
-        letterSpacing="0.35"
+        letterSpacing="0.18"
       >
         MILCHAK
       </text>

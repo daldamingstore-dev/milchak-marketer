@@ -529,6 +529,8 @@ function pageText(d: DrawCtx) {
 
 function drawEditorial(d: DrawCtx) {
   const { ctx, W, H, s, p, t, index } = d;
+  ctx.fillStyle = p.bg;
+  ctx.fillRect(0, 0, W, H);
   const pad = 72 * s;
   const cw = W - pad * 2;
   fillRR(ctx, pad, 56 * s, 150 * s, 12 * s, 6 * s, p.accent);
@@ -583,6 +585,8 @@ function drawEditorial(d: DrawCtx) {
 
 function drawBand(d: DrawCtx) {
   const { ctx, W, H, s, p, t, index } = d;
+  ctx.fillStyle = p.bg;
+  ctx.fillRect(0, 0, W, H);
   const pad = 64 * s;
   const bandH = Math.round(H * (index === 0 ? 0.42 : 0.34));
   ctx.fillStyle = p.accent;
