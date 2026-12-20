@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import BrandLogo from "@/components/Logo";
 import {
@@ -12,8 +13,9 @@ import { AI_TRIAL_LIMIT, PLAN_CARD_LIST, TRIAL_NOTE } from "@/lib/plans";
 import { SAMPLE_BRAND, SAMPLE_COACH_EXAMPLES, sampleKit } from "@/lib/sample";
 
 // 밀착마케터 쇼룸형 하이브리드 랜딩 (/)
-// 상단 다크 매거진 히어로 + 토스 스타일 클린 본문. 비로그인·미인증 사용자는
-// 샘플 가게 '온기제과' 기준 맛보기 미리보기만 보고, [7일 무료 체험으로 시작하기]로 가입합니다.
+// 2026-12-20 하이엔드 리뉴얼: 딥 플럼 블랙 × 로즈 핑크 × 샴페인 골드 × 웜 아이보리 (「밀착 명함」 쇼룸 패밀리 톤)
+// 상단 딥 플럼 히어로(3D 로즈골드 나침반 비주얼) + 웜 아이보리 클린 본문. 비로그인·미인증 사용자는
+// 샘플 가게 '온기제과' 기준 맛보기 미리보기만 보고, [초대 쿠폰으로 7일 시작 →]로 가입합니다.
 
 const CARD_SWATCHES: {
   name: string;
@@ -47,8 +49,8 @@ function SectionHead({
 }) {
   return (
     <div className="mb-6">
-      <span className="inline-flex items-center gap-2 rounded-full bg-mint-soft px-3 py-1 text-[12px] font-bold text-mint-strong">
-        <span className="font-mono tabular-nums">{no}</span>
+      <span className="inline-flex items-center gap-2 rounded-full border border-rose/30 bg-rose-soft px-3 py-1 text-[12px] font-bold text-rose-strong">
+        <span className="font-mono text-gold-strong tabular-nums">{no}</span>
         {kicker}
       </span>
       <h2 className="mt-3 text-[24px] leading-snug font-extrabold tracking-tight sm:text-[30px]">
@@ -69,113 +71,131 @@ export default function LandingPage() {
     <div className="min-h-dvh bg-bg text-ink">
       <HomeRedirectIfActive />
 
-      {/* ── 다크 히어로 ─────────────────────────────────────────── */}
+      {/* ── 하이엔드 딥 플럼 히어로 ─────────────────────────────── */}
       <header className="mil-hero-grid relative overflow-hidden bg-night text-white">
-        <div className="relative mx-auto w-full max-w-6xl px-5 pt-5 pb-14 lg:px-10 lg:pt-7 lg:pb-20">
-          <nav className="flex items-center justify-between gap-3">
+        <div className="relative mx-auto w-full max-w-6xl px-5 pt-4 pb-10 lg:px-10 lg:pt-6 lg:pb-16">
+          <nav className="flex items-center justify-between gap-2">
             <BrandLogo href="/" tone="light" showTagline={false} />
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <a
                 href="#pricing"
-                className="hidden h-9 items-center rounded-full px-3 text-[13px] font-semibold text-white/70 hover:text-white sm:inline-flex"
+                className="hidden h-9 items-center rounded-full px-3 text-[13px] font-semibold text-white/65 hover:text-white sm:inline-flex"
               >
                 요금제
               </a>
               <Link
                 href="/login"
-                className="inline-flex h-9 items-center rounded-full border border-white/20 px-3.5 text-[13px] font-semibold text-white hover:bg-white/10"
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-white/20 px-3 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-white/10 sm:px-3.5"
               >
                 로그인
               </Link>
-              <StartCta className="inline-flex h-9 shrink-0 items-center rounded-full bg-mint px-3.5 text-[13px] font-bold whitespace-nowrap text-night shadow-[0_0_24px_-4px_rgba(16,185,129,0.7)] transition hover:brightness-105">
-                초대 쿠폰 체험
+              <StartCta className="mil-cta-rose inline-flex h-9 shrink-0 items-center justify-center rounded-full px-3.5 text-[13px] font-bold whitespace-nowrap transition hover:brightness-105 sm:px-4">
+                초대 쿠폰
               </StartCta>
             </div>
           </nav>
 
-          <div className="mt-10 grid items-center gap-10 lg:mt-14 lg:grid-cols-[1.05fr_0.95fr]">
-            <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-mint/35 bg-mint/10 px-3 py-1 text-[12px] font-semibold text-mint">
-                <span className="h-1.5 w-1.5 rounded-full bg-mint" aria-hidden />
+          <div className="mt-7 grid items-center gap-7 lg:mt-12 lg:grid-cols-[1.04fr_0.96fr] lg:gap-12">
+            <div className="min-w-0">
+              <p className="inline-flex items-center gap-2 rounded-full border border-[#F2A6BE]/30 bg-[#F2A6BE]/[0.08] px-3 py-1 text-[11.5px] font-semibold tracking-[0.02em] text-[#F5B6CA]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#E8B89A]" aria-hidden />
                 소상공인 AI 마케팅 비서 · BETA
               </p>
-              <h1 className="mt-5 text-[28px] leading-[1.26] font-extrabold tracking-[-0.03em] break-keep text-white sm:text-[40px] lg:text-[46px]">
+              <h1 className="mt-4 text-[27px] leading-[1.25] font-extrabold tracking-[-0.03em] break-keep text-white sm:text-[40px] lg:text-[46px]">
                 열심히 올리는데 매출이
                 <br />
                 안 오르는 이유,
                 <br />
-                <span className="text-mint">방향이 달라서입니다.</span>
+                <span className="mil-text-rosegold">방향이 달라서입니다.</span>
               </h1>
-              <div className="mt-5 flex max-w-xl flex-col gap-2.5 text-[13.5px] leading-[1.9] break-keep text-white/55 sm:text-[15px]">
-                <p>
-                  <span className="text-[16px] leading-[1.35] font-bold text-white sm:text-[19px]">
-                    7년·1,500명 현장 데이터
-                  </span>
-                  <span className="mr-1 font-normal">로 찾은</span>
-                  <br />
-                  <span className="inline-block rounded-lg bg-mint px-1.5 py-0.5 text-[16px] leading-[1.35] font-extrabold text-night shadow-[0_6px_18px_-8px_rgba(16,185,129,0.9)] sm:px-2 sm:text-[19px]">
-                    내 가게 밀착 나침반
-                  </span>
-                  <span className="font-normal">.</span>
-                </p>
-                <p>
-                  <span className="text-[16px] leading-[1.35] font-bold text-white sm:text-[19px]">
-                    채널 최적화 세팅
-                  </span>
-                  <span className="mr-1 font-normal">부터</span>
-                  <span className="text-[16px] leading-[1.35] font-bold text-white sm:text-[19px]">
-                    매일의 콘텐츠
-                  </span>
-                  <span className="font-normal">까지,</span>
-                  <br />
-                  <span className="inline-block rounded-lg bg-mint px-1.5 py-0.5 text-[16px] leading-[1.35] font-extrabold text-night shadow-[0_6px_18px_-8px_rgba(16,185,129,0.9)] sm:px-2 sm:text-[19px]">
-                    전담 밀착 비서가 매출로 연결
-                  </span>
-                  <span className="ml-1 font-normal">해 드립니다.</span>
-                </p>
-              </div>
+              <p className="mt-3.5 max-w-xl text-[14px] leading-[1.72] break-keep text-white/70 sm:mt-5 sm:text-[15.5px]">
+                <b className="font-bold text-white">7년·1,500명 현장 데이터</b>로 찾은{" "}
+                <span className="font-bold text-[#F5B2C8]">내 가게 밀착 나침반</span>
+                <span className="mx-1 text-[#E8B89A]/70" aria-hidden>
+                  ·
+                </span>
+                <br className="hidden sm:block" />
+                채널 최적화부터 매일의 콘텐츠까지{" "}
+                <span className="font-semibold text-[#E8B89A]">전담 밀착 비서</span>
+              </p>
 
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                <StartCta className="inline-flex h-14 items-center justify-center rounded-2xl bg-mint px-6 text-[16px] font-extrabold text-night shadow-[0_16px_40px_-14px_rgba(16,185,129,0.8)] transition hover:brightness-105 active:scale-[0.99]">
-                  초대 쿠폰으로 7일 무료 체험 시작하기 →
+              <div className="mt-5 flex items-stretch gap-2 sm:mt-7">
+                <StartCta className="mil-cta-rose inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-4 text-[15px] font-extrabold whitespace-nowrap transition active:scale-[0.99] sm:h-14 sm:flex-none sm:rounded-2xl sm:px-6 sm:text-[16px]">
+                  초대 쿠폰으로 7일 시작 <span aria-hidden>→</span>
                 </StartCta>
                 <Link
                   href="/login"
-                  className="inline-flex h-14 items-center justify-center rounded-2xl border border-white/25 bg-white/5 px-6 text-[16px] font-bold text-white transition hover:bg-white/10"
+                  className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/[0.04] px-4 text-[15px] font-bold whitespace-nowrap text-white transition hover:bg-white/10 sm:h-14 sm:rounded-2xl sm:px-6 sm:text-[16px]"
                 >
                   로그인
                 </Link>
               </div>
-              <p className="mt-3 text-[12.5px] text-white/45">
+              <p className="mt-2.5 text-[11.5px] leading-relaxed text-white/50">
                 {TRIAL_NOTE} · 체험 기간 AI {AI_TRIAL_LIMIT}회
               </p>
-
-              <dl className="mt-8 grid max-w-xl grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {[
-                  ["200종", "카드뉴스 템플릿"],
-                  ["4대 채널", "플레이스·당근·인스타·구글"],
-                  ["0°~360°", "동적 나침반 처방"],
-                  ["SEO·GEO·AEO", "AI 검색 최적화"],
-                ].map(([v, l]) => (
-                  <div
-                    key={l}
-                    className="rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3"
-                  >
-                    <dt className="text-[17px] leading-none font-extrabold text-mint tabular-nums">
-                      {v}
-                    </dt>
-                    <dd className="mt-1.5 text-[11.5px] leading-snug text-white/55">{l}</dd>
-                  </div>
-                ))}
-              </dl>
             </div>
 
-            <div className="flex justify-center lg:justify-end">
-              <CompassDemo />
+            {/* 럭셔리 3D 로즈골드 나침반 비주얼 카드 */}
+            <div className="relative mx-auto w-full max-w-[440px] lg:max-w-[460px]">
+              <div
+                className="mil-compass-glow pointer-events-none absolute -inset-6"
+                aria-hidden
+              />
+              <figure className="relative rounded-[28px] bg-gradient-to-br from-[#F2A6BE]/75 via-[#E8B89A]/40 to-[#3A1B4D]/70 p-px shadow-[0_34px_90px_-34px_rgba(242,166,190,0.55)]">
+                <div className="relative aspect-[16/10] overflow-hidden rounded-[27px] bg-[#140C1C] sm:aspect-[16/9] lg:aspect-[4/3]">
+                  <Image
+                    src="/images/hero-compass.jpg"
+                    alt="로즈골드 3D 밀착 나침반 — 내 가게의 방향을 찾아주는 나침반"
+                    fill
+                    sizes="(max-width: 1024px) 360px, 460px"
+                    className="object-cover object-[64%_70%]"
+                    preload
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-[#140C1C]/65 via-transparent to-[#140C1C]/5"
+                    aria-hidden
+                  />
+                  <div className="absolute top-3.5 right-4 left-4">
+                    <p className="text-[9.5px] font-bold tracking-[0.28em] text-[#E8B89A]">
+                      MILCHAK COMPASS
+                    </p>
+                    <p className="mt-1 text-[13.5px] leading-tight font-bold text-white">
+                      내 가게 밀착 나침반
+                    </p>
+                  </div>
+                  <div className="absolute right-4 bottom-3.5 left-4 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F2A6BE]/30 bg-[#140C1C]/55 px-2.5 py-1 text-[10.5px] font-semibold whitespace-nowrap text-white/90 backdrop-blur-sm">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#F2A6BE]" aria-hidden />
+                      0°~360° 정밀 나침반 처방
+                    </span>
+                  </div>
+                </div>
+              </figure>
             </div>
           </div>
+
+          <dl className="mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:grid-cols-4 sm:gap-2.5">
+            {[
+              ["200종", "카드뉴스 템플릿"],
+              ["4대 채널", "플레이스·당근·인스타·구글"],
+              ["0°~360°", "동적 나침반 처방"],
+              ["SEO·GEO·AEO", "AI 검색 최적화"],
+            ].map(([v, l]) => (
+              <div
+                key={l}
+                className="rounded-2xl border border-[#F2A6BE]/15 bg-white/[0.03] px-3.5 py-2.5 sm:py-3"
+              >
+                <dt className="text-[16px] leading-none font-extrabold text-[#F2A6BE] tabular-nums sm:text-[17px]">
+                  {v}
+                </dt>
+                <dd className="mt-1.5 text-[11px] leading-snug text-white/55 sm:text-[11.5px]">
+                  {l}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        <div className="h-px bg-gradient-to-r from-transparent via-mint/50 to-transparent" />
+        <div className="h-px bg-gradient-to-r from-transparent via-[#E8B89A]/45 to-transparent" />
       </header>
 
       {/* 맛보기 안내 띠 */}
@@ -186,8 +206,8 @@ export default function LandingPage() {
             맛보기 미리보기예요. 실제 내 가게 정보 입력·AI 생성·복사·PNG 저장·밀착코치
             질문은 이용권을 열면 바로 됩니다.
           </p>
-          <span className="inline-flex items-center gap-1 rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong">
-            <span className="h-1.5 w-1.5 rounded-full bg-mint" aria-hidden />
+          <span className="inline-flex items-center gap-1 rounded-full border border-rose/25 bg-rose-soft px-2.5 py-1 text-[11px] font-bold text-rose-strong">
+            <span className="h-1.5 w-1.5 rounded-full bg-rose" aria-hidden />
             밀착 명함처럼 한눈에 보는 쇼룸
           </span>
         </div>
@@ -202,12 +222,15 @@ export default function LandingPage() {
             title={
               <>
                 사장님 가게의 방향을{" "}
-                <span className="text-mint-strong">각도</span>로 찾아,
+                <span className="text-rose-strong">각도</span>로 찾아,
                 <br className="hidden sm:block" /> 그 각도에 맞는 처방을 드려요.
               </>
             }
             desc="네모 칸 사분면 대신 동그란 나침반이에요. 위 실력·검증 / 아래 분위기·감성 / 왼쪽 동네 상권 / 오른쪽 온라인 확장. 고객 진단 답변과 점수로 세부 각도가 계산되고 바늘이 회전하면, 1순위 주력 채널과 맞춤 처방이 즉시 바뀝니다."
           />
+          <div className="mb-8 flex justify-center">
+            <CompassDemo />
+          </div>
           <LandingSectorCards />
         </section>
 
@@ -250,7 +273,7 @@ export default function LandingPage() {
                     📍 네이버 플레이스 맞춤 세팅 폼{" "}
                     <span className="text-[12px] font-semibold text-ink/45">맛보기</span>
                   </h3>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-mint-soft px-2.5 py-0.5 text-[11px] font-bold text-mint-strong">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-soft px-2.5 py-0.5 text-[11px] font-bold text-rose-strong">
                     ✓ SEO · GEO · AEO 최적화 반영
                   </span>
                 </div>
@@ -258,10 +281,10 @@ export default function LandingPage() {
                   <span className="text-[13px] font-bold">3초 소개글 (플레이스 소개)</span>
                   <LockedCopyButton />
                 </div>
-                <p className="mt-1 text-[12px] text-mint-strong">
+                <p className="mt-1 text-[12px] text-rose-strong">
                   스마트플레이스 &gt; 업체정보 &gt; 소개글 칸에 붙여넣으세요
                 </p>
-                <p className="mt-2 rounded-xl border border-line bg-slate-50 px-3.5 py-3 text-[13px] leading-relaxed text-ink/80">
+                <p className="mt-2 rounded-xl border border-line bg-[#faf4f7] px-3.5 py-3 text-[13px] leading-relaxed text-ink/80">
                   {place.intro}
                 </p>
                 <div className="mt-3 flex items-center justify-between gap-2">
@@ -294,7 +317,7 @@ export default function LandingPage() {
                       <h3 className="text-[14px] font-bold">{row.title}</h3>
                       <LockedCopyButton />
                     </div>
-                    <p className="mt-1 text-[11.5px] text-mint-strong">{row.guide}</p>
+                    <p className="mt-1 text-[11.5px] text-rose-strong">{row.guide}</p>
                     <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-ink/70">
                       {row.result.intro}
                     </p>
@@ -313,7 +336,7 @@ export default function LandingPage() {
             title={
               <>
                 업종 · 계절 · 분위기를 고르면{" "}
-                <span className="text-mint-strong">200종</span> 카드뉴스가
+                <span className="text-rose-strong">200종</span> 카드뉴스가
                 <br className="hidden sm:block" /> 브라우저에서 바로 완성돼요.
               </>
             }
@@ -408,11 +431,11 @@ export default function LandingPage() {
                 },
               ].map((x) => (
                 <div key={x.k} className="mil-card p-5">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-soft px-2.5 py-1 text-[11px] font-bold text-rose-strong">
                     ✓ SEO · GEO · AEO 최적화 반영
                   </span>
                   <h3 className="mt-3 text-[18px] font-extrabold">
-                    <span className="font-mono text-mint-strong">{x.k}</span> · {x.t}
+                    <span className="font-mono text-rose-strong">{x.k}</span> · {x.t}
                   </h3>
                   <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink/65">{x.d}</p>
                 </div>
@@ -425,7 +448,7 @@ export default function LandingPage() {
                 ["당근 비즈프로필", "동네 말투 120자 · 소식 400자"],
                 ["구글 비즈니스", "업체 설명 750자 · 새 소식 500자"],
               ].map(([c, spec]) => (
-                <div key={c} className="rounded-2xl border border-line bg-slate-50 px-4 py-3">
+                <div key={c} className="rounded-2xl border border-line bg-[#faf4f7] px-4 py-3">
                   <p className="text-[13px] font-bold">{c}</p>
                   <p className="mt-0.5 text-[11.5px] text-ink/55">{spec}</p>
                 </div>
@@ -446,7 +469,7 @@ export default function LandingPage() {
             title={
               <>
                 우리 가게 기록과 진단을 근거로 답하는{" "}
-                <span className="text-mint-strong">밀착코치</span>
+                <span className="text-rose-strong">밀착코치</span>
               </>
             }
             desc="지난 글, 익명 사례, 우리 가게 채널 처방 안에서만 답합니다. 지어내지 않고, 오늘 할 마케팅을 바로 알려 드려요."
@@ -454,7 +477,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-2xl">
             <div className="mil-card p-4 sm:p-5">
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong">
+                <span className="rounded-full bg-rose-soft px-2.5 py-1 text-[11px] font-bold text-rose-strong">
                   오늘의 한 줄 처방
                 </span>
                 <span className="text-[11.5px] text-ink/45">{SAMPLE_BRAND.name} 맞춤 · 맛보기</span>
@@ -465,12 +488,12 @@ export default function LandingPage() {
               <div className="mt-4 flex flex-col gap-3">
                 {SAMPLE_COACH_EXAMPLES.map((ex) => (
                   <div key={ex.q} className="flex flex-col gap-2">
-                    <p className="max-w-[85%] self-end rounded-2xl rounded-tr-sm bg-navy px-4 py-2.5 text-[13px] leading-relaxed text-white">
+                    <p className="max-w-[85%] self-end rounded-2xl rounded-tr-sm bg-[#241236] px-4 py-2.5 text-[13px] leading-relaxed text-white">
                       {ex.q}
                     </p>
                     <div className="rounded-2xl rounded-tl-sm border border-line bg-white px-4 py-3 shadow-sm">
                       <p className="flex items-center gap-1.5 text-[11.5px] font-bold text-ink/50">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-night font-mono text-[9px] text-mint">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-night font-mono text-[9px] text-gold">
                           밀
                         </span>
                         밀착코치 · 진단 기반
@@ -495,10 +518,10 @@ export default function LandingPage() {
         </section>
 
         {/* ⑥ 요금제 · 7일 무료 체험 */}
-        <section id="pricing" className="border-t border-line bg-night text-white">
+        <section id="pricing" className="mil-hero-grid border-t border-white/10 bg-night text-white">
           <div className="mx-auto max-w-6xl px-5 py-14 lg:px-10 lg:py-20">
             <div className="mb-8 text-center">
-              <span className="inline-flex items-center gap-2 rounded-full border border-mint/35 bg-mint/10 px-3 py-1 text-[12px] font-bold text-mint">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#F2A6BE]/30 bg-[#F2A6BE]/[0.08] px-3 py-1 text-[12px] font-bold text-[#F5B6CA]">
                 초대 쿠폰으로 7일 무료 체험 · 자동 결제 0원
               </span>
               <h2 className="mt-4 text-[26px] leading-snug font-extrabold sm:text-[34px]">
@@ -523,37 +546,49 @@ export default function LandingPage() {
                   key={p.key}
                   className={
                     p.recommended
-                      ? "relative flex flex-col rounded-3xl border-2 border-mint bg-mint/[0.10] p-6 shadow-[0_30px_80px_-30px_rgba(16,185,129,0.8)] md:-my-2 md:py-8"
-                      : "flex flex-col rounded-3xl border border-white/12 bg-white/[0.04] p-6"
+                      ? "relative flex flex-col overflow-hidden rounded-3xl border border-[#F2A6BE]/55 bg-gradient-to-b from-[#3A1B4D]/80 via-[#241236] to-[#1B0E27] p-6 shadow-[0_36px_90px_-36px_rgba(242,166,190,0.65)] ring-1 ring-[#E8B89A]/30 md:-my-2 md:py-8"
+                      : "flex flex-col rounded-3xl border border-white/10 bg-white/[0.035] p-6"
                   }
                 >
+                  {p.recommended && (
+                    <span
+                      className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#F2A6BE] via-[#E8B89A] to-[#F2A6BE]"
+                      aria-hidden
+                    />
+                  )}
                   <div className="flex items-center justify-between gap-2">
-                    <p className="flex flex-wrap items-center gap-2 text-[13px] font-bold text-mint">
+                    <p className="flex flex-wrap items-center gap-2 text-[13px] font-bold text-[#F2A6BE]">
                       {p.label}
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                           p.recommended
-                            ? "bg-mint text-night"
-                            : "border border-mint/40 bg-mint/10 text-mint"
+                            ? "mil-cta-rose"
+                            : "border border-[#F2A6BE]/30 bg-[#F2A6BE]/10 text-[#F2A6BE]"
                         }`}
                       >
                         {p.badge}
                       </span>
                     </p>
                     {p.recommended && (
-                      <span className="shrink-0 rounded-full bg-mint px-2.5 py-0.5 text-[11px] font-extrabold text-night">
+                      <span className="mil-cta-rose shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold whitespace-nowrap">
                         추천
                       </span>
                     )}
                   </div>
                   <p
-                    className={`mt-2 leading-none font-extrabold tabular-nums ${
+                    className={`mt-2 leading-none font-extrabold text-white tabular-nums ${
                       p.recommended ? "text-[36px]" : "text-[32px]"
                     }`}
                   >
                     {p.price}
                   </p>
-                  <p className="mt-1.5 text-[13px] text-white/55">{p.desc}</p>
+                  <p
+                    className={`mt-1.5 text-[13px] ${
+                      p.recommended ? "text-[#F4D9E2]/75" : "text-white/55"
+                    }`}
+                  >
+                    {p.desc}
+                  </p>
                   <ul
                     className={`mt-4 flex flex-1 flex-col gap-2 text-[13.5px] ${
                       p.recommended ? "text-white/90" : "text-white/80"
@@ -561,7 +596,9 @@ export default function LandingPage() {
                   >
                     {p.items.map((f) => (
                       <li key={f} className="flex gap-2">
-                        <span className="text-mint">✓</span>
+                        <span className={p.recommended ? "text-[#E8B89A]" : "text-[#F2A6BE]"}>
+                          ✓
+                        </span>
                         {f}
                       </li>
                     ))}
@@ -569,7 +606,7 @@ export default function LandingPage() {
                 </div>
               ))}
             </div>
-            <div className="mx-auto mt-6 flex max-w-5xl flex-col items-center gap-2.5 rounded-2xl border border-mint/30 bg-mint/[0.06] px-4 py-3.5 text-center sm:flex-row sm:justify-between sm:text-left">
+            <div className="mx-auto mt-6 flex max-w-5xl flex-col items-center gap-2.5 rounded-2xl border border-[#E8B89A]/30 bg-[#E8B89A]/[0.07] px-4 py-3.5 text-center sm:flex-row sm:justify-between sm:text-left">
               <p className="text-[13px] leading-relaxed text-white/80">
                 🎁 <b className="text-white">밀착마케터 구독자 전용 특전:</b> 「밀착 명함」 스탠다드 20%
                 할인(99,000원 → 79,000원) + 밀착 나침반·비즈니스 DNA 진단 결과 맞춤 문구 무료
@@ -579,7 +616,7 @@ export default function LandingPage() {
                 href="https://milchak-card.vercel.app/"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-9 shrink-0 items-center rounded-xl border border-mint/40 bg-white/5 px-3 text-[12.5px] font-bold text-mint hover:bg-white/10"
+                className="inline-flex h-9 shrink-0 items-center rounded-xl border border-[#E8B89A]/45 bg-white/5 px-3 text-[12.5px] font-bold whitespace-nowrap text-[#E8B89A] hover:bg-white/10"
               >
                 밀착 명함 구경하기 →
               </a>
@@ -589,8 +626,8 @@ export default function LandingPage() {
               박미희 대표 직접 1:1 서면 확답 · 카피 첨삭 · 여백 넉넉한 5쪽 VIP 풀 컨설팅 보고서 PDF로 드려요.
             </p>
             <div className="mt-8 flex flex-col items-center gap-3">
-              <StartCta className="inline-flex h-14 items-center justify-center rounded-2xl bg-mint px-7 text-[16px] font-extrabold text-night shadow-[0_16px_40px_-14px_rgba(16,185,129,0.8)] transition hover:brightness-105">
-                초대 쿠폰으로 7일 무료 체험 시작하기 →
+              <StartCta className="mil-cta-rose inline-flex h-14 w-full max-w-[360px] items-center justify-center gap-1.5 rounded-2xl px-6 text-[15.5px] font-extrabold whitespace-nowrap transition active:scale-[0.99] sm:w-auto sm:px-7 sm:text-[16px]">
+                초대 쿠폰으로 7일 시작 <span aria-hidden>→</span>
               </StartCta>
               <p className="text-[12px] text-white/40">
                 이미 계정이 있다면{" "}

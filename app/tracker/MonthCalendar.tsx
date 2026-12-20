@@ -87,7 +87,7 @@ export default function MonthCalendar({
               aria-label={`${Number(d.slice(8))}일${lit ? " 업로드 완료" : log ? " 기록 있음" : ""}`}
               className={`relative flex aspect-square flex-col items-center justify-center rounded-lg text-[13px] font-semibold disabled:opacity-30 ${
                 lit
-                  ? "bg-mint text-white shadow-[0_0_10px_rgba(16,185,129,0.55)]"
+                  ? "bg-mint text-night shadow-[0_0_10px_rgba(242,166,190,0.55)]"
                   : "bg-bg text-ink/70 hover:bg-line"
               } ${selected === d ? "ring-2 ring-navy ring-offset-1" : ""} ${d === today && !lit ? "border border-navy" : ""}`}
             >

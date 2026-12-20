@@ -35,6 +35,8 @@ function friendlyError(message: string): string {
     return "메일 확인 링크를 먼저 눌러 주세요.";
   if (m.includes("rate limit") || m.includes("too many"))
     return "요청이 많아요. 잠시 뒤 다시 시도해 주세요.";
+  if (m.includes("security purposes") || m.includes("once every"))
+    return "같은 메일은 잠깐 간격을 두고 보낼 수 있어요. 잠시 뒤 다시 시도해 주세요.";
   if (m.includes("password"))
     return `비밀번호는 ${MIN_PASSWORD}자 이상으로 적어 주세요.`;
   if (m.includes("email")) return "이메일 주소를 다시 확인해 주세요.";
@@ -81,6 +83,9 @@ export default function LoginForm() {
   // 막 가입한 사람은 가게 인터뷰부터 시작합니다.
   const justSignedUp = useRef(false);
   const [startCoupon, setStartCoupon] = useState(false);
+  // 비밀번호 재설정 링크로 들어온 상태(새 비밀번호 설정 화면)
+  const [recovery, setRecovery] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
 
   useEffect(() => {
     try {
@@ -90,11 +95,28 @@ export default function LoginForm() {
     }
   }, []);
 
-  // 이미 로그인했거나, 메일 확인 링크로 막 돌아온 경우 바로 이동
+  // 비밀번호 재설정 메일의 링크로 돌아오면(?reset=1 · type=recovery) 새 비밀번호 설정 화면을 엽니다.
   useEffect(() => {
-    if (auth.status === "in")
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("reset") === "1" || window.location.hash.includes("type=recovery"))
+        setRecovery(true);
+    } catch {
+      // ignore
+    }
+    const supabase = createBrowserSupabase();
+    if (!supabase) return;
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") setRecovery(true);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  // 이미 로그인했거나, 메일 확인 링크로 막 돌아온 경우 바로 이동 (비밀번호 재설정 중에는 그대로 둡니다)
+  useEffect(() => {
+    if (auth.status === "in" && !recovery)
       router.replace(justSignedUp.current ? "/interview" : nextPath());
-  }, [auth.status, router]);
+  }, [auth.status, router, recovery]);
 
   const passwordShort = password.length > 0 && password.length < MIN_PASSWORD;
   const basicsOk = email.trim().length > 0 && password.length >= MIN_PASSWORD;
@@ -186,6 +208,156 @@ export default function LoginForm() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function sendReset() {
+    const addr = email.trim();
+    if (!addr) {
+      setNotice({ kind: "error", text: "가입한 이메일을 먼저 적어 주세요." });
+      return;
+    }
+    const supabase = createBrowserSupabase();
+    if (!supabase) {
+      setNotice({
+        kind: "error",
+        text: "지금은 로그인을 쓸 수 없어요. 관리자에게 알려 주세요.",
+      });
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const redirectTo = `${window.location.origin}/login?reset=1`;
+      const { error } = await supabase.auth.resetPasswordForEmail(addr, { redirectTo });
+      if (error) {
+        setNotice({ kind: "error", text: friendlyError(error.message) });
+      } else {
+        setNotice({
+          kind: "info",
+          text: "재설정 메일을 보냈어요. 메일함에서 링크를 누르면 새 비밀번호를 정할 수 있어요. (가입된 이메일이 맞다면 몇 분 안에 도착해요)",
+        });
+      }
+    } catch {
+      setNotice({
+        kind: "error",
+        text: "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updatePassword() {
+    if (newPassword.length < MIN_PASSWORD) {
+      setNotice({
+        kind: "error",
+        text: `비밀번호는 ${MIN_PASSWORD}자 이상으로 적어 주세요.`,
+      });
+      return;
+    }
+    const supabase = createBrowserSupabase();
+    if (!supabase) {
+      setNotice({
+        kind: "error",
+        text: "지금은 로그인을 쓸 수 없어요. 관리자에게 알려 주세요.",
+      });
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        setNotice({ kind: "error", text: friendlyError(error.message) });
+      } else {
+        setNewPassword("");
+        setRecovery(false);
+        setNotice({ kind: "info", text: "비밀번호를 새로 정했어요. 내 홈으로 이동할게요." });
+      }
+    } catch {
+      setNotice({
+        kind: "error",
+        text: "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelRecovery() {
+    try {
+      const supabase = createBrowserSupabase();
+      await supabase?.auth.signOut();
+    } catch {
+      // ignore
+    }
+    setRecovery(false);
+    setNewPassword("");
+    setNotice(null);
+    try {
+      window.history.replaceState(null, "", window.location.pathname);
+    } catch {
+      // ignore
+    }
+  }
+
+  if (recovery) {
+    return (
+      <div>
+        <h2 className="text-[24px] leading-snug font-bold">새 비밀번호 설정</h2>
+        <p className="mt-2 text-[15px] text-ink/60">
+          재설정 링크로 들어왔어요. 새로 쓸 비밀번호를 적어 주세요.
+        </p>
+        <form
+          className="mt-8 flex flex-col gap-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void updatePassword();
+          }}
+        >
+          <label className="flex flex-col gap-2">
+            <span className="text-[16px] font-semibold">새 비밀번호</span>
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className={inputClass}
+            />
+            <span className="text-[14px] text-ink/50">{MIN_PASSWORD}자 이상</span>
+          </label>
+          {notice && (
+            <p
+              role={notice.kind === "error" ? "alert" : "status"}
+              className={`rounded-xl px-4 py-3 text-[16px] leading-relaxed ${
+                notice.kind === "error"
+                  ? "bg-red-50 text-red-800"
+                  : "bg-point-soft text-ink/80"
+              }`}
+            >
+              {notice.text}
+            </p>
+          )}
+          <div className="mt-2 flex flex-col gap-3">
+            <button
+              type="submit"
+              disabled={busy || newPassword.length < MIN_PASSWORD}
+              className={submitButton}
+            >
+              {busy ? "바꾸는 중…" : "비밀번호 바꾸기"}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void cancelRecovery()}
+              className={`${secondaryButton} disabled:opacity-40`}
+            >
+              로그인 화면으로 돌아가기
+            </button>
+          </div>
+        </form>
+      </div>
+    );
   }
 
   return (
@@ -331,6 +503,16 @@ export default function LoginForm() {
           >
             {mode === "login" ? "간편 회원가입" : "이미 계정이 있어요 · 로그인"}
           </button>
+          {mode === "login" && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void sendReset()}
+              className="self-center py-1 text-[14px] font-semibold text-ink/55 underline underline-offset-4 hover:text-ink disabled:opacity-40"
+            >
+              비밀번호를 잊으셨나요? (이메일로 재설정)
+            </button>
+          )}
         </div>
       </form>
     </div>

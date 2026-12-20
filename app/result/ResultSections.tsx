@@ -348,7 +348,7 @@ export function BottleneckSection({
           {b.checklist.map((c) => (
             <li key={c.key} className="flex gap-2">
               <span
-                className={`mt-0.5 h-5 w-5 shrink-0 rounded-full text-center text-[12px] leading-5 font-bold ${c.pass ? "bg-mint text-white" : "bg-line text-ink/50"}`}
+                className={`mt-0.5 h-5 w-5 shrink-0 rounded-full text-center text-[12px] leading-5 font-bold ${c.pass ? "bg-mint text-night" : "bg-line text-ink/50"}`}
               >
                 {c.pass ? "✓" : "✗"}
               </span>
@@ -420,7 +420,7 @@ export function StatementsSection({
                 <span className="text-[13px] font-semibold text-ink/60">
                   {s.type}안 {TYPE_NAMES[s.type] ?? ""}
                   {rec && (
-                    <span className="ml-2 rounded-full bg-mint px-2 py-0.5 text-[11px] text-white">
+                    <span className="ml-2 rounded-full bg-mint px-2 py-0.5 text-[11px] text-night">
                       추천
                     </span>
                   )}
@@ -726,7 +726,7 @@ export function AeoSection({
               >
                 <div className="flex gap-2">
                   <span
-                    className={`mt-0.5 h-5 w-5 shrink-0 rounded-full text-center text-[12px] leading-5 font-bold ${a.done ? "bg-mint text-white" : "bg-line text-ink/50"}`}
+                    className={`mt-0.5 h-5 w-5 shrink-0 rounded-full text-center text-[12px] leading-5 font-bold ${a.done ? "bg-mint text-night" : "bg-line text-ink/50"}`}
                   >
                     {a.done ? "✓" : "✗"}
                   </span>

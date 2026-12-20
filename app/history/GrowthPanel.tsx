@@ -246,7 +246,7 @@ export default function GrowthPanel() {
           </p>
           <Link
             href="/interview"
-            className="inline-flex h-10 items-center rounded-xl bg-mint px-4 text-[14px] font-bold text-white"
+            className="inline-flex h-10 items-center rounded-xl bg-mint px-4 text-[14px] font-bold text-night"
           >
             재진단하기
           </Link>

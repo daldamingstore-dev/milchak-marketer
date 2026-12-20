@@ -2,7 +2,8 @@ import Link from "next/link";
 
 // 밀착마케터 전용 미니멀 기하학 SVG 벡터 로고 3안.
 // 밀착과외 '책' 로고와 분리된 심볼입니다. 과녁 조준경·곡선 화살표·클립아트 없이
-// 토스/Linear 감성의 단순 도형만으로 '나침반·방향'을 표현합니다.
+// 단순 도형만으로 '나침반·방향'을 표현합니다.
+// 2026-12-20 하이엔드 리뉴얼: 딥 플럼 × 로즈 핑크 × 샴페인 골드 톤으로 「밀착 명함」 쇼룸과 결을 맞췄습니다.
 // 가장 세련된 2안(노스포인트)을 헤더·아이콘 기본값으로 씁니다. /admin 에서 3안을 비교할 수 있어요.
 
 export type LogoVariant = 1 | 2 | 3;
@@ -25,11 +26,11 @@ export const LOGO_VARIANTS: {
   {
     id: 3,
     name: "어센트 빔",
-    desc: "오르는 세 막대와 에메랄드 점. 성장·데이터의 인상.",
+    desc: "오르는 세 막대와 샴페인골드 점. 성장·데이터의 인상.",
   },
 ];
 
-/** variant 1~3 심볼. size 는 px. 색은 부모의 currentColor 와 에메랄드 포인트를 씁니다. */
+/** variant 1~3 심볼. size 는 px. 밝은 배경(dark)은 딥 플럼 타일, 어두운 배경(light)은 로즈→골드 타일. */
 export function LogoMark({
   variant = 2,
   size = 36,
@@ -38,14 +39,14 @@ export function LogoMark({
 }: {
   variant?: LogoVariant;
   size?: number;
-  /** dark = 짙은 네이비 타일 위 흰 심볼(밝은 배경용) / light = 다크 배경 위 밝은 타일 */
+  /** dark = 밝은 바탕 위 딥 플럼 타일(아이보리 바늘) / light = 딥 플럼 바탕 위 로즈·골드 타일(플럼 바늘) */
   tone?: "dark" | "light";
   className?: string;
 }) {
-  const tile = tone === "dark" ? "#0F172A" : "#F8FAFC";
-  const fg = tone === "dark" ? "#FFFFFF" : "#0F172A";
-  const accent = "#10B981";
-  const r = size * 0.28;
+  const tile = tone === "dark" ? "#241236" : "url(#lm-tile-rosegold)";
+  const fg = tone === "dark" ? "#FAF6F4" : "#241236";
+  const accent = tone === "dark" ? "#E8B89A" : "#8A3358";
+  const dot = tone === "dark" ? "#241236" : "#F5BCCB";
   return (
     <svg
       width={size}
@@ -55,7 +56,27 @@ export function LogoMark({
       aria-hidden
       role="presentation"
     >
+      <defs>
+        <linearGradient id="lm-tile-rosegold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#F7B9CE" />
+          <stop offset="0.55" stopColor="#F2A6BE" />
+          <stop offset="1" stopColor="#E8B89A" />
+        </linearGradient>
+      </defs>
       <rect width="40" height="40" rx="11" fill={tile} />
+      {tone === "dark" && (
+        <rect
+          x="0.5"
+          y="0.5"
+          width="39"
+          height="39"
+          rx="10.5"
+          fill="none"
+          stroke="#E8B89A"
+          strokeOpacity="0.35"
+          strokeWidth="1"
+        />
+      )}
       {variant === 1 && (
         <g fill="none" stroke={fg} strokeWidth="3" strokeLinecap="round">
           <path d="M10 29V15.5c0-2.5 3.2-3.3 4.6-1.2L20 22l5.4-7.7c1.4-2.1 4.6-1.3 4.6 1.2V29" />
@@ -67,7 +88,7 @@ export function LogoMark({
           {/* 노스포인트: 위로 선 다이아몬드 바늘 + 짧은 꼬리 + 중심 점 */}
           <path d="M20 6.5 25.2 20 20 24.4 14.8 20Z" fill={fg} />
           <path d="M20 33.5 16.6 25.8 20 27.8 23.4 25.8Z" fill={accent} />
-          <circle cx="20" cy="20" r="1.9" fill={tile} />
+          <circle cx="20" cy="20" r="1.9" fill={dot} />
         </g>
       )}
       {variant === 3 && (
@@ -97,19 +118,25 @@ export default function BrandLogo({
   compact?: boolean;
 }) {
   return (
-    <Link href={href} className="flex items-center gap-2.5">
+    <Link href={href} className="flex min-w-0 items-center gap-2.5">
       <LogoMark variant={variant} size={compact ? 32 : 36} tone={tone} className="shrink-0" />
-      <span className="flex flex-col leading-tight">
+      <span className="flex min-w-0 flex-col leading-tight">
         <span className="flex items-center gap-1.5">
           <span
-            className={`text-[17px] font-bold tracking-tight ${
+            className={`text-[17px] font-bold tracking-tight whitespace-nowrap ${
               tone === "light" ? "text-white" : "text-ink"
             }`}
           >
             밀착마케터
           </span>
           {!compact && (
-            <span className="rounded-full bg-mint-soft px-1.5 py-px text-[10px] font-bold text-mint-strong">
+            <span
+              className={`rounded-full px-1.5 py-px text-[10px] font-bold ${
+                tone === "light"
+                  ? "bg-[#F2A6BE]/15 text-[#F8C4D4] ring-1 ring-[#F2A6BE]/30"
+                  : "bg-rose-soft text-rose-strong"
+              }`}
+            >
               BETA
             </span>
           )}

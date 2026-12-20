@@ -2057,7 +2057,7 @@ export default function CheckupView() {
                             className={`rounded-full px-2 py-0.5 text-[12px] font-bold ${
                               r.timing === "before"
                                 ? "bg-slate-100 text-slate-700"
-                                : "bg-mint text-white"
+                                : "bg-mint text-night"
                             }`}
                           >
                             {r.timing === "before" ? "Before" : "After"}

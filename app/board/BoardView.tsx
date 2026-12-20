@@ -467,7 +467,7 @@ export default function BoardView() {
                       onClick={() => toggleCheck(d, ch.key)}
                       className={`h-9 rounded-lg border text-[14px] font-bold transition-colors ${
                         on
-                          ? "border-mint bg-mint text-white"
+                          ? "border-mint bg-mint text-night"
                           : "border-line bg-bg text-transparent hover:border-ink/25"
                       }`}
                     >

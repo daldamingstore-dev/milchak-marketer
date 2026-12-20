@@ -1,24 +1,39 @@
 @import "tailwindcss";
 
 @theme {
-  /* 2026-12-20 개편: 다크 매거진 히어로(#0A1120) + 토스 스타일 클린 본문(#F6F8FB) */
-  --color-bg: #f6f8fb;
-  --color-canvas: #f6f8fb;
-  --color-ink: #0f172a;
-  --color-night: #0a1120;
-  --color-line: #e2e8f0;
-  --color-navy: #0f172a;
-  --color-mint: #10b981;
-  /* 흰 바탕 위 작은 민트 글씨용(대비 확보) */
-  --color-mint-strong: #047857;
-  --color-mint-soft: #ecfdf5;
-  --color-blue: #2563eb;
-  --color-blue-soft: #eff6ff;
+  /* 2026-12-20 하이엔드 리뉴얼: 딥 플럼 블랙 × 로즈 핑크 × 샴페인 골드 × 웜 아이보리
+     (「밀착 명함」 쇼룸과 같은 패밀리 톤 · 남색/형광초록 제거) */
+  --color-bg: #faf6f4;
+  --color-canvas: #faf6f4;
+  --color-ink: #24162c;
+  --color-night: #140c1c;
+  --color-line: #ece1e7;
+  --color-navy: #241236;
+
+  /* 예전 포인트 색 이름(mint)은 그대로 두고 새 로즈 톤으로 맞춥니다(다른 화면이 이 이름을 씁니다). */
+  --color-mint: #f2a6be;
+  --color-mint-strong: #b84572;
+  --color-mint-soft: #fbebf1;
+  --color-blue: #8b5cf6;
+  --color-blue-soft: #f3edfb;
+
+  /* 하이엔드 팔레트 토큰 */
+  --color-plum-black: #140c1c;
+  --color-plum-deep: #1c0e2a;
+  --color-plum: #241236;
+  --color-plum-mid: #3a1b4d;
+  --color-rose: #f2a6be;
+  --color-rose-strong: #b84572;
+  --color-rose-soft: #fbebf1;
+  --color-gold: #e8b89a;
+  --color-gold-strong: #a9744f;
+  --color-gold-soft: #f8e9de;
+  --color-ivory: #faf6f4;
 
   /* 예전 포인트 색 이름은 그대로 두고 새 색감으로 맞춥니다(다른 화면이 이 이름을 씁니다). */
-  --color-point: #0f172a;
-  --color-point-strong: #0f172a;
-  --color-point-soft: #ecfdf5;
+  --color-point: #241236;
+  --color-point-strong: #241236;
+  --color-point-soft: #fbebf1;
 
   --font-sans: "Pretendard", "Noto Sans KR", system-ui, -apple-system,
     "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -52,12 +67,12 @@ body {
   display: none;
 }
 
-/* 공통 카드 (토스 스타일: 흰 카드 + 1px 라인 + 옅은 그림자 + 20px 라운드) */
+/* 공통 카드 (웜 아이보리 바탕 위 흰 카드 + 1px 플럼 라인 + 옅은 그림자 + 20px 라운드) */
 .mil-card {
   border-radius: 20px;
   border: 1px solid var(--color-line);
   background: #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px rgba(36, 22, 44, 0.05);
 }
 
 .mil-input {
@@ -72,14 +87,14 @@ body {
   outline: none;
 }
 .mil-input::placeholder {
-  color: rgba(15, 23, 42, 0.35);
+  color: rgba(36, 22, 44, 0.35);
 }
 .mil-input:focus {
-  border-color: var(--color-navy);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+  border-color: var(--color-rose-strong);
+  box-shadow: 0 0 0 3px rgba(242, 166, 190, 0.32);
 }
 
-/* 에메랄드 포인트 바늘 회전 */
+/* 로즈 포인트 바늘 회전 */
 @keyframes mil-needle-in {
   from {
     opacity: 0.4;
@@ -89,16 +104,45 @@ body {
   }
 }
 
-/* 다크 히어로 위 그리드 패턴 */
+/* 하이엔드 딥 플럼 히어로 — 남색·그리드 패턴 없이 플럼 실크 위 로즈·골드 빛만 남깁니다. */
 .mil-hero-grid {
+  background-color: #140c1c;
   background-image:
-    radial-gradient(circle at 20% 0%, rgba(16, 185, 129, 0.18), transparent 45%),
-    radial-gradient(circle at 85% 30%, rgba(37, 99, 235, 0.16), transparent 45%),
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size:
-    auto,
-    auto,
-    36px 36px,
-    36px 36px;
+    radial-gradient(120% 85% at 86% 6%, rgba(242, 166, 190, 0.2), transparent 55%),
+    radial-gradient(95% 70% at 6% 0%, rgba(78, 39, 99, 0.55), transparent 62%),
+    radial-gradient(85% 65% at 52% 108%, rgba(232, 184, 154, 0.15), transparent 62%),
+    linear-gradient(180deg, #1d0e2b 0%, #140c1c 58%, #110a18 100%);
+  background-size: auto;
+}
+
+/* 로즈→샴페인골드 그라디언트 CTA (「밀착 명함」 쇼룸 버튼과 같은 결) */
+.mil-cta-rose {
+  background: linear-gradient(135deg, #f7b9ce 0%, #f2a6be 44%, #e8b89a 100%);
+  color: #220f2c;
+  box-shadow:
+    0 14px 30px -12px rgba(242, 166, 190, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.mil-cta-rose:hover {
+  filter: brightness(1.04);
+}
+
+/* 히어로 헤드라인 포인트 — 로즈에서 샴페인골드로 흐르는 글자 */
+.mil-text-rosegold {
+  background: linear-gradient(100deg, #f2a6be 0%, #f7c9d4 46%, #e8b89a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 3D 나침반 비주얼 카드 뒤 은은한 로즈골드 글로우 */
+.mil-compass-glow {
+  border-radius: 40px;
+  background: radial-gradient(
+    circle at 68% 62%,
+    rgba(242, 166, 190, 0.32),
+    rgba(232, 184, 154, 0.14) 42%,
+    transparent 70%
+  );
+  filter: blur(28px);
 }

@@ -267,7 +267,7 @@ export default function TrackerView() {
             }}
             className={`mt-4 flex h-16 w-full items-center justify-center gap-3 rounded-xl border-2 text-[18px] font-bold transition ${
               form.uploaded
-                ? "border-mint bg-mint text-white shadow-[0_0_16px_rgba(16,185,129,0.45)]"
+                ? "border-mint bg-mint text-night shadow-[0_0_16px_rgba(242,166,190,0.45)]"
                 : "border-dashed border-line bg-bg text-ink/60 hover:border-mint"
             }`}
           >

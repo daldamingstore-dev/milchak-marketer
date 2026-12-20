@@ -13,7 +13,7 @@ import type { CompassPoint } from "@/types";
 // 동그란 원형 밀착 나침반 (밀착 채널 매트릭스) — 명품 시계(크로노그래프) 스타일 3D 입체 SVG
 // — 베젤: 금속성 3D 그라데이션 림 + 좌상단 하이라이트 / 우하단 셰이드 아크
 // — 글래스: 오목한 이너 섀도우(rehaut) + 은은한 사파이어 글래스 사선 광택
-// — 4개 사분면: 민트(동네×실력) · 코발트(온라인×실력) · 바이올렛(온라인×감성) · 앰버-로즈(동네×감성)
+// — 4개 사분면: 로즈(동네×실력) · 라벤더(온라인×실력) · 샴페인골드(온라인×감성) · 플럼-와인(동네×감성)
 //   활성 사분면은 진하게, 나머지도 은은한 틴트로 한눈에 구분됩니다.
 // — 십자 축선 끝(0°·90°·180°·270°)에 작은 양방향 화살표(↔ · ↕)를 넣어
 //   바늘이 두 축 사이 스펙트럼 위의 위치를 가리킴을 보여 줍니다.
@@ -33,32 +33,32 @@ export interface CompassTint {
 
 export const COMPASS_TINTS: Record<string, CompassTint> = {
   "local-proof": {
-    dot: "#10B981",
-    from: "#6EE7B7",
-    to: "#10B981",
-    stroke: "#059669",
-    soft: "rgba(16,185,129,0.16)",
+    dot: "#DD6F97",
+    from: "#F5AEC4",
+    to: "#DD6F97",
+    stroke: "#B84572",
+    soft: "rgba(229,128,165,0.16)",
   },
   "national-proof": {
-    dot: "#3B82F6",
-    from: "#93C5FD",
-    to: "#3B82F6",
-    stroke: "#2563EB",
-    soft: "rgba(59,130,246,0.14)",
+    dot: "#9A6FC4",
+    from: "#C9ADE8",
+    to: "#9A6FC4",
+    stroke: "#6E3F90",
+    soft: "rgba(154,111,196,0.14)",
   },
   "national-mood": {
-    dot: "#8B5CF6",
-    from: "#C4B5FD",
-    to: "#8B5CF6",
-    stroke: "#7C3AED",
-    soft: "rgba(139,92,246,0.14)",
+    dot: "#D8A178",
+    from: "#F1CDB0",
+    to: "#D8A178",
+    stroke: "#9C6A43",
+    soft: "rgba(232,184,154,0.18)",
   },
   "local-mood": {
-    dot: "#F59E0B",
-    from: "#FDBA74",
-    to: "#FB7185",
-    stroke: "#E0644F",
-    soft: "rgba(245,158,11,0.15)",
+    dot: "#8E4A6F",
+    from: "#C98AAE",
+    to: "#8E4A6F",
+    stroke: "#7A3459",
+    soft: "rgba(142,74,111,0.15)",
   },
 };
 
@@ -125,10 +125,10 @@ function Dial({ angle, activeSector }: { angle: number; activeSector: string }) 
         y2={n(y2)}
         stroke={
           major
-            ? "rgba(30,58,76,0.72)"
+            ? "rgba(58,27,77,0.68)"
             : mid
-              ? "rgba(30,58,76,0.42)"
-              : "rgba(30,58,76,0.24)"
+              ? "rgba(58,27,77,0.42)"
+              : "rgba(58,27,77,0.22)"
         }
         strokeWidth={major ? 1.5 : mid ? 1 : 0.7}
         strokeLinecap="round"
@@ -139,29 +139,29 @@ function Dial({ angle, activeSector }: { angle: number; activeSector: string }) 
   return (
     <svg
       viewBox="0 0 420 420"
-      className="h-full w-full drop-shadow-[0_10px_18px_rgba(15,23,42,0.10)]"
+      className="h-full w-full drop-shadow-[0_10px_18px_rgba(36,22,44,0.12)]"
       role="img"
       aria-label={`밀착 나침반 ${angle}도 위치`}
     >
       <defs>
         <radialGradient id={id("bg")} cx="50%" cy="33%" r="80%">
           <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset="0.52" stopColor="#F8FBFA" />
-          <stop offset="1" stopColor="#E8F0F2" />
+          <stop offset="0.52" stopColor="#FDF8FA" />
+          <stop offset="1" stopColor="#F2E4EB" />
         </radialGradient>
         <radialGradient id={id("inset")} cx="50%" cy="50%" r="50%">
-          <stop offset="0.76" stopColor="#1E3A4C" stopOpacity="0" />
-          <stop offset="0.95" stopColor="#1E3A4C" stopOpacity="0.10" />
-          <stop offset="1" stopColor="#0F2233" stopOpacity="0.28" />
+          <stop offset="0.76" stopColor="#3A1B4D" stopOpacity="0" />
+          <stop offset="0.95" stopColor="#3A1B4D" stopOpacity="0.10" />
+          <stop offset="1" stopColor="#1C0E2A" stopOpacity="0.28" />
         </radialGradient>
         <linearGradient id={id("bezel")} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FBFDFD" />
-          <stop offset="0.16" stopColor="#DCE7EA" />
-          <stop offset="0.34" stopColor="#8FA7B3" />
-          <stop offset="0.5" stopColor="#213547" />
-          <stop offset="0.66" stopColor="#64838F" />
-          <stop offset="0.84" stopColor="#C5D6DB" />
-          <stop offset="1" stopColor="#F3F8F8" />
+          <stop offset="0" stopColor="#FFF8F4" />
+          <stop offset="0.16" stopColor="#F6D6C8" />
+          <stop offset="0.34" stopColor="#D79E81" />
+          <stop offset="0.5" stopColor="#8B5742" />
+          <stop offset="0.66" stopColor="#C48A6E" />
+          <stop offset="0.84" stopColor="#EFCDBB" />
+          <stop offset="1" stopColor="#FFF4ED" />
         </linearGradient>
         <radialGradient id={id("sheen")} cx="50%" cy="50%" r="50%">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.70" />
@@ -183,31 +183,32 @@ function Dial({ angle, activeSector }: { angle: number; activeSector: string }) 
         </clipPath>
         <radialGradient id={id("medal")} cx="36%" cy="28%" r="82%">
           <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset="0.6" stopColor="#F8FCFB" />
-          <stop offset="1" stopColor="#E2ECEF" />
+          <stop offset="0.6" stopColor="#FDF8FA" />
+          <stop offset="1" stopColor="#F0E0E8" />
         </radialGradient>
         <linearGradient id={id("medalRim")} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#A7C4CC" />
-          <stop offset="0.45" stopColor="#1E3A4C" />
-          <stop offset="1" stopColor="#6E8B97" />
+          <stop offset="0" stopColor="#EBC0AC" />
+          <stop offset="0.45" stopColor="#3A1B4D" />
+          <stop offset="1" stopColor="#B58267" />
         </linearGradient>
+        {/* 로즈 바늘: 끝이 밝은 로즈, 아랫면은 딥 로즈 */}
         <linearGradient id={id("mintHi")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#D1FAE5" />
-          <stop offset="0.45" stopColor="#34D399" />
-          <stop offset="1" stopColor="#059669" />
+          <stop offset="0" stopColor="#FDE7EE" />
+          <stop offset="0.45" stopColor="#F4B4C9" />
+          <stop offset="1" stopColor="#D96A93" />
         </linearGradient>
         <linearGradient id={id("mintLo")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#10B981" />
-          <stop offset="0.5" stopColor="#047857" />
-          <stop offset="1" stopColor="#065F46" />
+          <stop offset="0" stopColor="#DD7097" />
+          <stop offset="0.5" stopColor="#A83B65" />
+          <stop offset="1" stopColor="#7C2A4B" />
         </linearGradient>
         <linearGradient id={id("slateHi")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#CBD5E1" />
-          <stop offset="1" stopColor="#64748B" />
+          <stop offset="0" stopColor="#D9C5E2" />
+          <stop offset="1" stopColor="#8A63A8" />
         </linearGradient>
         <linearGradient id={id("slateLo")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#64748B" />
-          <stop offset="1" stopColor="#334155" />
+          <stop offset="0" stopColor="#8A63A8" />
+          <stop offset="1" stopColor="#4E2763" />
         </linearGradient>
         {COMPASS_SECTOR_ORDER.map((key) => {
           const t = COMPASS_TINTS[key];
@@ -307,13 +308,13 @@ function Dial({ angle, activeSector }: { angle: number; activeSector: string }) 
 
       {/* 십자 축선 + 양방향 축 화살표(↔ · ↕) */}
       <g aria-hidden="true">
-        <line x1="26" y1={C} x2="394" y2={C} stroke="rgba(51,65,85,0.55)" strokeWidth="1.3" />
-        <line x1={C} y1="26" x2={C} y2="394" stroke="rgba(51,65,85,0.55)" strokeWidth="1.3" />
+        <line x1="26" y1={C} x2="394" y2={C} stroke="rgba(78,39,99,0.45)" strokeWidth="1.3" />
+        <line x1={C} y1="26" x2={C} y2="394" stroke="rgba(78,39,99,0.45)" strokeWidth="1.3" />
         {/* 가로축 ↔ */}
         <path
           d="M29 203 L15 210 L29 217"
           fill="none"
-          stroke="#334155"
+          stroke="#3A1B4D"
           strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -321,7 +322,7 @@ function Dial({ angle, activeSector }: { angle: number; activeSector: string }) 
         <path
           d="M391 203 L405 210 L391 217"
           fill="none"
-          stroke="#334155"
+          stroke="#3A1B4D"
           strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -330,7 +331,7 @@ function Dial({ angle, activeSector }: { angle: number; activeSector: string }) 
         <path
           d="M203 29 L210 15 L217 29"
           fill="none"
-          stroke="#334155"
+          stroke="#3A1B4D"
           strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -338,7 +339,7 @@ function Dial({ angle, activeSector }: { angle: number; activeSector: string }) 
         <path
           d="M203 391 L210 405 L217 391"
           fill="none"
-          stroke="#334155"
+          stroke="#3A1B4D"
           strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -369,8 +370,8 @@ function Dial({ angle, activeSector }: { angle: number; activeSector: string }) 
 
       {/* 정중앙 MILCHAK 3D 메달리온 */}
       <g aria-hidden="true">
-        <circle cx={C} cy={C} r="60" fill="none" stroke="rgba(30,58,76,0.16)" strokeWidth="2" />
-        <circle cx={C} cy={C} r="58" fill="none" stroke="rgba(16,185,129,0.32)" strokeWidth="1" />
+        <circle cx={C} cy={C} r="60" fill="none" stroke="rgba(58,27,77,0.16)" strokeWidth="2" />
+        <circle cx={C} cy={C} r="58" fill="none" stroke="rgba(242,166,190,0.42)" strokeWidth="1" />
         <circle cx={C} cy={C} r="51.4" fill="none" stroke="rgba(255,255,255,0.9)" strokeWidth="1.2" />
         <circle
           cx={C}
@@ -381,16 +382,16 @@ function Dial({ angle, activeSector }: { angle: number; activeSector: string }) 
           strokeWidth="1.8"
           filter={url("shadowBig")}
         />
-        <circle cx={C} cy={C} r="45.6" fill="none" stroke="rgba(30,58,76,0.18)" strokeWidth="0.8" />
+        <circle cx={C} cy={C} r="45.6" fill="none" stroke="rgba(58,27,77,0.18)" strokeWidth="0.8" />
         <path d={arc(42.6, 205, 305)} fill="none" stroke="rgba(255,255,255,0.92)" strokeWidth="1.5" strokeLinecap="round" />
         {/* 작은 나침반 다이아몬드 */}
         <path d="M210 186 L204.6 198.4 L215.4 198.4 Z" fill={url("mintHi")} />
-        <path d="M210 211.6 L204.6 199.2 L215.4 199.2 Z" fill="#1E3A4C" />
+        <path d="M210 211.6 L204.6 199.2 L215.4 199.2 Z" fill="#3A1B4D" />
         <text
           x={C}
           y="238"
           textAnchor="middle"
-          fill="#1E3A4C"
+          fill="#3A1B4D"
           fontFamily="'Source Code Pro', ui-monospace, monospace"
           fontSize="15.2"
           fontWeight="700"
@@ -478,8 +479,8 @@ export default function CustomerCompass({
         </span>
       </div>
 
-      {/* 위 박스: 비즈니스 DNA 결과 — 진한 다크 네이비(#0F172A) 바탕 + 밝은 글씨 */}
-      <div className="mt-3 rounded-xl bg-[#0F172A] px-3.5 py-3 text-white shadow-[0_10px_24px_-16px_rgba(15,23,42,0.8)]">
+      {/* 위 박스: 비즈니스 DNA 결과 — 딥 플럼(#1C0E2A) 바탕 + 밝은 글씨 */}
+      <div className="mt-3 rounded-xl bg-[#1C0E2A] px-3.5 py-3 text-white shadow-[0_10px_24px_-16px_rgba(20,12,28,0.8)]">
         <div className="flex items-center justify-between gap-2">
           <p className="min-w-0 text-[11.5px] leading-snug font-bold text-mint">
             🧬 비즈니스 DNA · {dnaType.emoji} {dnaType.name}
@@ -520,7 +521,7 @@ export default function CustomerCompass({
             <span className="text-[10px] font-bold text-mint">1순위</span>
             {primaryChannel}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-slate-50 px-2.5 py-1 text-[12px] leading-none font-semibold text-ink/75">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-[#f8f1f4] px-2.5 py-1 text-[12px] leading-none font-semibold text-ink/75">
             <span className="text-[10px] font-semibold text-ink/40">2순위</span>
             {secondChannel}
           </span>
