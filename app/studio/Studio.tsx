@@ -6,6 +6,7 @@ import { WeeklySection } from "@/app/result/ResultSections";
 import PhotoButton from "@/components/PhotoButton";
 import { STORAGE_KEYS } from "@/lib/brand";
 import { readSavedCompass } from "@/lib/compass";
+import { dnaTypeForAngle } from "@/lib/dna";
 import {
   loadSnapshot,
   saveWeeklyOverride,
@@ -90,6 +91,7 @@ export default function Studio() {
   }
 
   const { snap } = state;
+  const dnaType = compass ? dnaTypeForAngle(compass.angle) : null;
 
   async function pickPhoto(file: File) {
     try {
@@ -151,19 +153,24 @@ export default function Studio() {
         <section className="rounded-2xl border border-navy bg-navy p-4 text-white shadow-sm">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-mint px-2.5 py-1 text-[11px] font-bold text-navy">
-              🧭 4방향 고객 나침반 추천
+              🧬 비즈니스 DNA · {dnaType ? `${dnaType.emoji} ${dnaType.name}` : "정밀 나침반"}
             </span>
             <span className="text-[12px] font-bold text-white/80 tabular-nums">
-              {compass.bearing}
+              {compass.zoneLabel ? `${compass.angle}° ${compass.zoneLabel}` : compass.bearing}
             </span>
           </div>
+          {dnaType && (
+            <p className="mt-1.5 text-[12.5px] font-semibold text-mint">
+              {dnaType.tagline} · {dnaType.strategy}
+            </p>
+          )}
           <p className="mt-2 text-[17px] leading-snug font-bold">
-            추천 주력 채널: {compass.channels[0]}{" "}
+            추천 주력 채널: {compass.primaryChannel ?? compass.channels[0]}{" "}
             <span className="text-white/40">·</span> {compass.channels[1]}
           </p>
           <p className="mt-1 text-[13px] leading-relaxed text-white/70">
-            {compass.summary}. 아래 이번 주 글감의 채널 탭에서 추천 채널을
-            먼저 보여 드려요.
+            {compass.prescription ?? `${compass.summary}.`} 아래 이번 주 글감의 채널 탭에서 추천
+            채널을 먼저 보여 드려요.
           </p>
           <Link
             href="/channel-kit"

@@ -7,6 +7,7 @@ import {
   sectorForAngle,
   sectorInfoFor,
 } from "@/lib/compass";
+import { dnaTypeForAngle } from "@/lib/dna";
 import type { CompassPoint } from "@/types";
 
 // 동그란 원형 고객 나침반 (밀착 채널 매트릭스) — 명품 시계(크로노그래프) 스타일 3D 입체 SVG
@@ -421,6 +422,16 @@ export default function CustomerCompass({
   const activeKey = sectorForAngle(angle);
   const active = COMPASS_SECTORS[activeKey] ?? sector;
   const activeTint = COMPASS_TINTS[activeKey] ?? COMPASS_TINTS["local-proof"];
+  // 정밀 각도(0~359°) 기준: 세부 구역·채널·처방은 point 값을 우선 사용합니다.
+  const primaryChannel = point.primaryChannel ?? active.primaryChannel;
+  const secondChannel = point.channels?.[1] ?? active.channels[1];
+  const prescription = point.prescription ?? active.prescription;
+  const zoneLabel = point.zoneLabel ?? "";
+  const axisShare = point.axisShare;
+  const rad = (angle * Math.PI) / 180;
+  const scopeWord = Math.sin(rad) >= 0 ? "온라인 확장" : "동네 상권";
+  const styleWord = Math.cos(rad) >= 0 ? "실력·검증" : "분위기·감성";
+  const dnaType = dnaTypeForAngle(angle);
 
   return (
     <figure
@@ -469,24 +480,39 @@ export default function CustomerCompass({
 
       {/* 한 줄 요약 */}
       <div
-        className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-2.5"
+        className="mt-3 rounded-xl border border-line px-3.5 py-2.5"
         style={{
           background: `linear-gradient(135deg, ${activeTint.soft}, #F8FAFC)`,
         }}
       >
-        <p className="flex items-center gap-2 text-[13px] leading-snug text-ink">
+        <div className="flex items-center justify-between gap-2">
+          <p className="min-w-0 text-[11.5px] leading-snug font-bold text-mint-strong">
+            🧬 비즈니스 DNA · {dnaType.emoji} {dnaType.name}
+          </p>
+          <span className="shrink-0 rounded-full bg-navy px-2.5 py-1 text-[11px] font-bold text-white tabular-nums">
+            {point.bearing ?? `${angle}°`}
+          </span>
+        </div>
+        <div className="mt-1 flex items-start gap-2 text-[13px] leading-snug text-ink">
           <span
-            className="h-2.5 w-2.5 shrink-0 rounded-full"
+            className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full"
             style={{ background: activeTint.dot }}
             aria-hidden
           />
-          <span>
-            <b className="font-bold">{active.shortLabel}</b> 포지션 · {active.summary}
+          <span className="min-w-0">
+            <span className="block">
+              <b className="font-bold">{active.shortLabel}</b> 포지션 · {active.summary}
+            </span>
+            {(zoneLabel || axisShare) && (
+              <span className="mt-0.5 block text-[11.5px] leading-snug font-semibold text-ink/55">
+                {zoneLabel}
+                {axisShare
+                  ? ` · ${scopeWord} ${axisShare.scope}% · ${styleWord} ${axisShare.style}%`
+                  : ""}
+              </span>
+            )}
           </span>
-        </p>
-        <span className="shrink-0 rounded-full bg-navy px-2.5 py-1 text-[11px] font-bold text-white tabular-nums">
-          {point.bearing ?? `${angle}°`}
-        </span>
+        </div>
       </div>
 
       {/* 1순위 주력 채널 + 처방 */}
@@ -495,14 +521,14 @@ export default function CustomerCompass({
           <span aria-hidden>🧭</span> 이 각도의 1순위 주력 채널
         </p>
         <p className="mt-0.5 text-[16px] leading-snug font-bold text-ink">
-          {active.primaryChannel}
+          {primaryChannel}
           <span className="ml-1.5 text-[12px] font-semibold text-ink/50">
-            2순위 {active.channels[1]}
+            2순위 {secondChannel}
           </span>
         </p>
-        {active.prescription && (
+        {prescription && (
           <p className="mt-1.5 text-[13px] leading-relaxed text-ink/70">
-            {active.prescription}
+            {prescription}
           </p>
         )}
       </div>

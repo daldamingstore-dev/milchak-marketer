@@ -337,6 +337,41 @@ export interface CheckupRecord {
   profile?: CheckupProfileAnswers | null;
 }
 
+export type CheckupDnaKey =
+  | "d1"
+  | "d2"
+  | "d3"
+  | "d4"
+  | "d5"
+  | "d6"
+  | "d7"
+  | "d8"
+  | "d9"
+  | "d10"
+  | "d11"
+  | "d12";
+
+/** 비즈니스 DNA 정밀 나침반 12문항 — 각 1~5점 (가로 d1~d6: 동네↔온라인, 세로 d7~d12: 실력↔감성) */
+export type CheckupDnaAnswers = Record<CheckupDnaKey, number>;
+
+/** 진단 Step 1 — 가게 기본 정보 (1주차 설문과 동일 항목) */
+export interface CheckupStoreInfo {
+  /** 상호명(가게 이름) */
+  name: string;
+  /** 업종 선택값 (예: 외식·카페 … 기타(직접 입력)) */
+  industryKey: string;
+  /** 업종이 기타일 때 직접 입력한 값 */
+  industryCustom: string;
+  /** 지역/상권 (예: 구미 신평동) */
+  area: string;
+  /** 운영 기간 (1년 미만 … 10년 이상) */
+  tenure: string;
+  /** 종사자 수 (1명 / 2명 / 3~5명 / 6~10명 / 11명 이상) */
+  staff: string;
+  /** 월 온라인/마케팅 투자 비용 (0원 … 100만 원 이상) */
+  marketingBudget: string;
+}
+
 export interface CheckupProfileAnswers {
   /** 업종 (예: 외식업·카페) */
   industry: string;
@@ -344,6 +379,10 @@ export interface CheckupProfileAnswers {
   inflowType: string;
   /** 강점 표시 방식 key (proof · mood · unsure) */
   strengthType: string;
+  /** 비즈니스 DNA 12문항 응답(1~5점). 예전 기록에는 없을 수 있음 */
+  dna?: CheckupDnaAnswers | null;
+  /** 가게 기본 정보 (Step 1). 예전 기록에는 없을 수 있음 */
+  store?: CheckupStoreInfo | null;
 }
 
 // ── 4방향 고객 나침반 (밀착 채널 매트릭스) ─────────────────────────
@@ -376,6 +415,12 @@ export interface CompassPoint {
   prescription?: string;
   /** 사분면 키 (local-proof · national-proof · local-mood · national-mood) */
   sector?: string;
+  /** 8구역 정밀 키 (예: local-proof-style · national-mood-scope) */
+  zone?: string;
+  /** 8구역 정밀 이름 (예: 실력·검증 중심 · 동네 상권 밀착) */
+  zoneLabel?: string;
+  /** 가로(동네↔온라인) · 세로(실력↔감성) 축 비중(합 100) */
+  axisShare?: { scope: number; style: number };
 }
 
 export interface SavedCompass extends CompassPoint {

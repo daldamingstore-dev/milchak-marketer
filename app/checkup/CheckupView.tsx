@@ -7,7 +7,6 @@ import { PreviewBanner } from "@/components/Paywall";
 import ScoreDonut from "@/app/history/ScoreDonut";
 import { STORAGE_KEYS } from "@/lib/brand";
 import {
-  CHECKUP_INDUSTRIES,
   CHECKUP_INFLOWS,
   CHECKUP_STRENGTHS,
   profileAnswersText,
@@ -15,6 +14,24 @@ import {
   saveCompass,
   sectorInfoFor,
 } from "@/lib/compass";
+import {
+  CHECKUP_DNA_QUESTIONS,
+  DEFAULT_DNA_ANSWERS,
+  dnaTypeForAngle,
+} from "@/lib/dna";
+import {
+  EMPTY_STORE,
+  STORE_BUDGETS,
+  STORE_INDUSTRIES,
+  STORE_INDUSTRY_ETC,
+  STORE_STAFFS,
+  STORE_TENURES,
+  storeActionTip,
+  storeIndustry,
+  storePrescriptionNote,
+  storeProblem,
+  storeSummaryText,
+} from "@/lib/storeInfo";
 import {
   BOTTLENECK_TYPES,
   CHECKUP_QUESTIONS,
@@ -36,8 +53,11 @@ import { authHeader } from "@/lib/supabase/client";
 import { openPaywall, useEntitlement } from "@/lib/useEntitlement";
 import type {
   CheckupComparison,
+  CheckupDnaAnswers,
+  CheckupDnaKey,
   CheckupQuestionId,
   CheckupRecord,
+  CheckupStoreInfo,
   CheckupScores,
   CheckupTiming,
 } from "@/types";
@@ -221,6 +241,10 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
   const info = BOTTLENECK_TYPES[record.type];
   const lowQ = CHECKUP_QUESTION_MAP[record.lowest];
   const compass = resolveCompassFromAnswers(record.profile, record.scores);
+  const dnaType = dnaTypeForAngle(compass.angle);
+  const store = record.profile?.store ?? null;
+  const storeNote = storePrescriptionNote(store);
+  const storeTip = storeActionTip(store);
   return (
     <div className="flex flex-col gap-5">
       <section
@@ -252,30 +276,80 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
         <p className="mt-3 text-[15px] leading-relaxed text-ink/75">
           {info.summary}
         </p>
+        {store && (
+          <div className="mt-3 flex flex-wrap gap-1.5" aria-label="가게 기본 정보">
+            {[
+              store.name,
+              storeIndustry(store),
+              store.area,
+              store.tenure,
+              store.staff,
+              store.marketingBudget ? `월 마케팅 ${store.marketingBudget}` : "",
+            ]
+              .filter(Boolean)
+              .map((t) => (
+                <span
+                  key={t}
+                  className="rounded-full border border-black/5 bg-white/80 px-2.5 py-1 text-[12px] font-semibold text-ink/70"
+                >
+                  {t}
+                </span>
+              ))}
+          </div>
+        )}
         <p className="mt-3 rounded-xl bg-white/85 px-4 py-3 text-[15px] leading-relaxed text-ink">
           <b>이번 주 처방</b> · {info.prescription}
         </p>
+        {storeNote && (
+          <p className="mt-2 rounded-xl bg-white/70 px-4 py-2.5 text-[13.5px] leading-relaxed text-ink/80">
+            <b>가게 정보 기준</b> · {storeNote}
+          </p>
+        )}
+        {storeTip && (
+          <p className="mt-1.5 rounded-xl bg-white/70 px-4 py-2.5 text-[13px] leading-relaxed text-ink/75">
+            <b>이번 주 실행</b> · {storeTip}
+          </p>
+        )}
       </section>
 
       {/* 4방향 고객 나침반 (밀착 채널 매트릭스) */}
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[18px] font-bold">
-            🧭 동그란 고객 나침반{" "}
+            🧬 비즈니스 DNA 정밀 나침반{" "}
             <span className="text-[13px] font-semibold text-ink/45">
               (각도별 맞춤 처방)
             </span>
           </h2>
           <span className="rounded-full bg-navy px-3 py-1 text-[13px] font-bold text-white tabular-nums">
-            {compass.bearing}
+            비즈니스 DNA 좌표 · {compass.angle}°
           </span>
         </div>
         <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
-          업종·유입 방식·강점 응답으로 찾은 대표님의 현재 위치예요.{" "}
+          가게 기본 정보·100점 진단 점수·비즈니스 DNA 12문항으로 0°~359° 사이에서
+          계산한 대표님의 현재 위치예요.{" "}
           <span className="text-ink/45">
             ({profileAnswersText(record.profile)})
           </span>
         </p>
+        <div className="mt-3 rounded-2xl border border-navy/15 bg-slate-50 px-4 py-3">
+          <p className="text-[11.5px] font-bold text-mint-strong">비즈니스 DNA 유형</p>
+          <p className="mt-0.5 text-[19px] leading-snug font-extrabold">
+            {dnaType.emoji} {dnaType.name}
+          </p>
+          <p className="mt-0.5 text-[13px] text-ink/70">{dnaType.tagline}</p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-ink/65">
+            <b>1순위 채널 전략</b> · {dnaType.strategy}
+          </p>
+          {compass.zoneLabel && (
+            <p className="mt-1 text-[11.5px] font-semibold text-ink/45">
+              {compass.zoneLabel}
+              {compass.axisShare
+                ? ` · 가로(동네↔온라인) ${compass.axisShare.scope}% · 세로(실력↔감성) ${compass.axisShare.style}%`
+                : ""}
+            </p>
+          )}
+        </div>
         <div className="mt-4">
           <CustomerCompass point={compass} highlightLabel="대표님의 현재 위치" />
         </div>
@@ -284,12 +358,12 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
             이 각도의 1순위 주력 채널 · 2순위
           </p>
           <p className="mt-1 text-[17px] font-bold">
-            {compass.channels[0]}{" "}
+            {compass.primaryChannel ?? compass.channels[0]}{" "}
             <span className="text-ink/40">·</span> {compass.channels[1]}
           </p>
           <p className="mt-1 text-[13px] leading-relaxed text-ink/65">
-            {compass.summary}. 이 채널을 먼저 키우면 효과가 빨라요. 지금
-            위치가 저장되어 채널 최적화·콘텐츠 스튜디오에서 먼저 추천돼요.
+            {compass.prescription ?? `${compass.summary}. 이 채널을 먼저 키우면 효과가 빨라요.`}{" "}
+            지금 위치가 저장되어 채널 최적화·콘텐츠 스튜디오에서 먼저 추천돼요.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
@@ -402,6 +476,12 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
   );
 }
 
+const CHECKUP_STEPS: { n: 1 | 2 | 3; label: string; sub: string }[] = [
+  { n: 1, label: "가게 정보", sub: "Step 1" },
+  { n: 2, label: "100점 진단", sub: "Step 2" },
+  { n: 3, label: "DNA 나침반", sub: "Step 3" },
+];
+
 function CheckupPreview() {
   const sector = sectorInfoFor(SAMPLE_COMPASS);
   return (
@@ -434,19 +514,27 @@ function CheckupPreview() {
       </section>
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[18px] font-bold">🧭 동그란 고객 나침반</h2>
+          <h2 className="text-[18px] font-bold">🧬 비즈니스 DNA 정밀 나침반</h2>
           <span className="rounded-full bg-navy px-3 py-1 text-[12px] font-bold text-white tabular-nums">
-            {SAMPLE_COMPASS.bearing}
+            비즈니스 DNA 좌표 · {SAMPLE_COMPASS.angle}°
           </span>
         </div>
+        <p className="mt-1 text-[12.5px] font-semibold text-mint-strong">
+          {(() => {
+            const t = dnaTypeForAngle(SAMPLE_COMPASS.angle);
+            return `${t.emoji} ${t.name} · ${t.tagline}`;
+          })()}
+        </p>
         <div className="mt-3">
           <CustomerCompass point={SAMPLE_COMPASS} highlightLabel="샘플 위치" />
         </div>
         <div className="mt-4 flex flex-col gap-2 rounded-xl bg-mint-soft px-4 py-3">
           <p className="text-[12px] font-bold text-mint-strong">
-            이 각도의 1순위 주력 채널 · {sector.primaryChannel}
+            이 각도의 1순위 주력 채널 · {SAMPLE_COMPASS.primaryChannel ?? sector.primaryChannel}
           </p>
-          <p className="text-[13px] leading-relaxed text-ink/75">{sector.prescription}</p>
+          <p className="text-[13px] leading-relaxed text-ink/75">
+            {SAMPLE_COMPASS.prescription ?? sector.prescription}
+          </p>
         </div>
         <button
           type="button"
@@ -471,7 +559,10 @@ export default function CheckupView() {
   });
   const [weeklyInquiries, setWeeklyInquiries] = useState("");
   const [memo, setMemo] = useState("");
-  const [industry, setIndustry] = useState("");
+  const [store, setStore] = useState<CheckupStoreInfo>({ ...EMPTY_STORE });
+  const [storeError, setStoreError] = useState("");
+  const [dna, setDna] = useState<CheckupDnaAnswers>({ ...DEFAULT_DNA_ANSWERS });
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [inflowType, setInflowType] = useState("");
   const [strengthType, setStrengthType] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -522,6 +613,30 @@ export default function CheckupView() {
 
   const liveAreas = areaScores(scores);
   const liveTotal = liveAreas.inflow + liveAreas.trust + liveAreas.conversion;
+  const industry = storeIndustry(store);
+
+  function setStoreField<K extends keyof CheckupStoreInfo>(
+    k: K,
+    v: CheckupStoreInfo[K],
+  ) {
+    setStore((prev) => ({ ...prev, [k]: v }));
+    setStoreError("");
+  }
+
+  function setDnaAnswer(id: CheckupDnaKey, value: number) {
+    setDna((prev) => ({ ...prev, [id]: value }));
+  }
+
+  function goNextFromStep1() {
+    const problem = storeProblem(store);
+    if (problem) {
+      setStoreError(problem);
+      return;
+    }
+    setStoreError("");
+    setStep(2);
+    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   function setScore(id: CheckupQuestionId, value: number) {
     const v = Math.min(10, Math.max(0, Math.round(value)));
@@ -533,11 +648,14 @@ export default function CheckupView() {
     setScores({ ...DEFAULT_CHECKUP_SCORES });
     setWeeklyInquiries("");
     setMemo("");
-    // 같은 가게이므로 지난 응답의 업종·유입·강점은 그대로 이어받습니다.
+    // 같은 가게이므로 지난 가게 정보·DNA·유입·강점은 그대로 이어받습니다.
     const prev = records[0]?.profile;
-    setIndustry(prev?.industry ?? industry);
+    setStore(prev?.store ? { ...EMPTY_STORE, ...prev.store } : { ...EMPTY_STORE });
+    setDna(prev?.dna ? { ...DEFAULT_DNA_ANSWERS, ...prev.dna } : { ...DEFAULT_DNA_ANSWERS });
+    setStoreError("");
     setInflowType(prev?.inflowType ?? inflowType);
     setStrengthType(prev?.strengthType ?? strengthType);
+    setStep(1);
     setTab("form");
     setSaving(false);
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -545,6 +663,13 @@ export default function CheckupView() {
 
   async function submit() {
     if (saving) return;
+    const problem = storeProblem(store);
+    if (problem) {
+      setStoreError(problem);
+      setStep(1);
+      topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     setSaving(true);
     const createdAt = new Date().toISOString();
     const inquiries =
@@ -556,7 +681,7 @@ export default function CheckupView() {
       weeklyInquiries: Number.isFinite(inquiries) ? inquiries : null,
       memo,
       createdAt,
-      profile: { industry, inflowType, strengthType },
+      profile: { industry, inflowType, strengthType, dna, store },
     });
     // 4방향 고객 나침반 위치를 저장 → 채널 최적화·콘텐츠 스튜디오 추천 주력 채널로 연결
     saveCompass(resolveCompassFromAnswers(rec.profile, rec.scores), "checkup");
@@ -599,7 +724,7 @@ export default function CheckupView() {
 
   // 보고 있는 진단 기록의 나침반 위치를 최신 추천으로 저장합니다.
   const selectedProfileKey = selected
-    ? `${selected.id}|${selected.profile?.inflowType ?? ""}|${selected.profile?.strengthType ?? ""}|${selected.profile?.industry ?? ""}`
+    ? `${selected.id}|${selected.profile?.inflowType ?? ""}|${selected.profile?.strengthType ?? ""}|${selected.profile?.industry ?? ""}|${JSON.stringify(selected.profile?.dna ?? null)}`
     : "";
   useEffect(() => {
     if (!selected) return;
@@ -608,9 +733,10 @@ export default function CheckupView() {
   }, [selectedProfileKey]);
 
   const previewCompass = resolveCompassFromAnswers(
-    { industry, inflowType, strengthType },
+    { industry, inflowType, strengthType, dna, store },
     scores,
   );
+  const previewDnaType = dnaTypeForAngle(previewCompass.angle);
 
   if (ent.status === "locked") return <CheckupPreview />;
 
@@ -662,346 +788,675 @@ export default function CheckupView() {
           aria-labelledby="checkup-tab-form"
           className="flex flex-col gap-5"
         >
-          {/* 시점 · 주간 문의 */}
-          <section className={card}>
-            <h2 className="text-[17px] font-bold">언제 하는 진단인가요?</h2>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {(["before", "after"] as CheckupTiming[]).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  aria-pressed={timing === t}
-                  onClick={() => setTiming(t)}
-                  className={`min-h-14 rounded-xl border px-3 py-2 text-left text-[14px] font-semibold leading-snug ${
-                    timing === t
-                      ? "border-mint bg-mint-soft text-ink ring-2 ring-mint/30"
-                      : "border-line bg-white text-ink/65"
-                  }`}
-                >
-                  <span className="block text-[12px] font-semibold text-mint-strong">
-                    {t === "before" ? "1주차" : "4주차"}
-                  </span>
-                  {t === "before" ? "사전 진단 (Before)" : "사후 진단 (After)"}
-                </button>
-              ))}
-            </div>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label htmlFor="checkup-inquiries" className="block">
-                <span className="mb-1.5 block text-[15px] font-semibold">
-                  최근 1주일 온라인 문의·예약 건수{" "}
-                  <span className="font-normal text-ink/50">(선택)</span>
-                </span>
-                <span className="flex items-center gap-2">
-                  <input
-                    id="checkup-inquiries"
-                    type="text"
-                    inputMode="numeric"
-                    value={weeklyInquiries}
-                    placeholder="예) 3"
-                    onChange={(e) =>
-                      setWeeklyInquiries(
-                        e.target.value.replace(/\D/g, "").slice(0, 6),
-                      )
-                    }
-                    className="h-12 w-full rounded-xl border border-line bg-white px-3 text-[16px] focus:border-navy focus:outline-none"
-                  />
-                  <span className="shrink-0 text-[15px] text-ink/60">건</span>
-                </span>
-              </label>
-              <label htmlFor="checkup-memo" className="block">
-                <span className="mb-1.5 block text-[15px] font-semibold">
-                  가장 답답한 점·목표 한 줄{" "}
-                  <span className="font-normal text-ink/50">(선택)</span>
-                </span>
-                <input
-                  id="checkup-memo"
-                  type="text"
-                  value={memo}
-                  maxLength={120}
-                  placeholder="예) 릴스 올려도 문의가 0건 / 4주 뒤 주간 문의 3건"
-                  onChange={(e) => setMemo(e.target.value)}
-                  className="h-12 w-full rounded-xl border border-line bg-white px-3 text-[16px] focus:border-navy focus:outline-none"
-                />
-              </label>
-            </div>
-            <p className="mt-3 text-[13px] text-ink/50">
-              1주차와 4주차에 같은 기준으로 응답하면 점수와 주간 문의 변화를 자동으로
-              비교해 드려요. 처음 값은 5점(보통)이에요.
-            </p>
-          </section>
+                    <nav aria-label="진단 단계" className="rounded-2xl border border-line bg-white p-2 shadow-sm">
+                      <ol className="grid grid-cols-3 gap-1.5">
+                        {CHECKUP_STEPS.map((st) => {
+                          const on = step === st.n;
+                          const done = step > st.n;
+                          return (
+                            <li key={st.n}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setStep(st.n);
+                                  topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                }}
+                                aria-current={on ? "step" : undefined}
+                                className={`flex w-full flex-col items-center rounded-xl px-1.5 py-2 text-center transition ${
+                                  on
+                                    ? "bg-navy text-white shadow-sm"
+                                    : done
+                                      ? "bg-mint-soft text-mint-strong"
+                                      : "bg-bg text-ink/50"
+                                }`}
+                              >
+                                <span className={`text-[10.5px] font-bold tracking-wide ${on ? "text-mint" : ""}`}>
+                                  {done ? "✓ " : ""}
+                                  {st.sub}
+                                </span>
+                                <span className="mt-0.5 text-[12px] leading-tight font-bold sm:text-[13px]">
+                                  {st.label}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+                        <div
+                          className="h-full rounded-full bg-mint transition-[width] duration-300"
+                          style={{ width: `${(step / 3) * 100}%` }}
+                        />
+                      </div>
+                    </nav>
 
-          {/* 실시간 합계 */}
-          <section className={card}>
-            <h2 className="text-[17px] font-bold">
-              🧭 4방향 고객 나침반 위치 찾기{" "}
-              <span className="text-[13px] font-semibold text-ink/45">
-                (3칸 · 선택)
-              </span>
-            </h2>
-            <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
-              응답하면 결과 화면의 2×2 나침반에서 대표님의 현재 위치를
-              표시하고, 추천 주력 채널을 채널 최적화·콘텐츠 스튜디오에 먼저
-              띄워 드려요. 고르지 않으면 점수로 자동 추정해요.
-            </p>
+                    {step === 1 && (
+                      <>
+                        <section className={`${card} scroll-mt-20`} id="checkup-store">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-full bg-navy px-2.5 py-1 text-[11.5px] font-bold text-mint">Step 1</span>
+                            <h2 className="text-[18px] font-bold">우리 가게 기본 정보</h2>
+                          </div>
+                          <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
+                            1주차 설문과 같은 기본 정보예요. 상호명·업종·지역·운영 기간·종사자 수·월 마케팅 예산은
+                            나침반 리포트와 AI 처방 문장에 그대로 반영됩니다.
+                          </p>
+                          <div className="mt-4 flex flex-col gap-4">
+                            <label htmlFor="store-name" className="block">
+                              <span className="mb-1.5 block text-[15px] font-semibold">
+                                상호명(가게 이름) <span className="text-[12px] font-bold text-mint-strong">필수</span>
+                              </span>
+                              <input
+                                id="store-name"
+                                type="text"
+                                value={store.name}
+                                maxLength={40}
+                                placeholder="예) 온기제과"
+                                onChange={(e) => setStoreField("name", e.target.value)}
+                                className="h-12 w-full rounded-xl border border-line bg-white px-3 text-[16px] focus:border-navy focus:outline-none"
+                              />
+                            </label>
 
-            <fieldset className="mt-4">
-              <legend className="text-[14px] font-bold">
-                업종{" "}
-                <span className="font-normal text-ink/50">(선택)</span>
-              </legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {CHECKUP_INDUSTRIES.map((it) => {
-                  const on = industry === it;
-                  return (
-                    <button
-                      key={it}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => setIndustry(on ? "" : it)}
-                      className={`min-h-10 rounded-full border px-3 py-1.5 text-[13px] font-semibold ${on ? "border-mint bg-mint-soft text-ink ring-2 ring-mint/30" : "border-line bg-white text-ink/65"}`}
-                    >
-                      {it}
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
+                            <fieldset>
+                              <legend className="text-[15px] font-semibold">
+                                업종 <span className="text-[12px] font-bold text-mint-strong">필수</span>
+                              </legend>
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                {STORE_INDUSTRIES.map((it) => {
+                                  const on = store.industryKey === it;
+                                  return (
+                                    <button
+                                      key={it}
+                                      type="button"
+                                      aria-pressed={on}
+                                      onClick={() => setStoreField("industryKey", on ? "" : it)}
+                                      className={`min-h-10 rounded-xl border px-3 py-2 text-[13px] font-semibold ${
+                                        on ? "border-mint bg-mint-soft text-ink ring-2 ring-mint/30" : "border-line bg-white text-ink/65"
+                                      }`}
+                                    >
+                                      {it}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              {store.industryKey === STORE_INDUSTRY_ETC && (
+                                <input
+                                  type="text"
+                                  value={store.industryCustom}
+                                  maxLength={30}
+                                  placeholder="업종을 직접 적어 주세요 (예) 반려동물 미용"
+                                  aria-label="업종 직접 입력"
+                                  onChange={(e) => setStoreField("industryCustom", e.target.value)}
+                                  className="mt-2 h-12 w-full rounded-xl border border-line bg-white px-3 text-[16px] focus:border-navy focus:outline-none"
+                                />
+                              )}
+                            </fieldset>
 
-            <fieldset className="mt-4">
-              <legend className="text-[14px] font-bold">
-                손님이 주로 어떻게 찾아오나요?{" "}
-                <span className="font-normal text-ink/50">(유입 방식)</span>
-              </legend>
-              <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                {CHECKUP_INFLOWS.map((it) => {
-                  const on = inflowType === it.key;
-                  return (
-                    <button
-                      key={it.key}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => setInflowType(on ? "" : it.key)}
-                      className={`rounded-xl border px-3 py-2 text-left ${on ? "border-mint bg-mint-soft ring-2 ring-mint/30" : "border-line bg-white hover:bg-bg"}`}
-                    >
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="text-[14px] font-bold">{it.label}</span>
-                        <span className="shrink-0 text-[11px] font-semibold text-ink/45">
-                          {it.scope === "local" ? "동네" : "온라인"}
-                        </span>
-                      </span>
-                      <span className="mt-0.5 block text-[12px] leading-snug text-ink/55">
-                        {it.hint}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
+                            <label htmlFor="store-area" className="block">
+                              <span className="mb-1.5 block text-[15px] font-semibold">
+                                지역/상권 <span className="text-[12px] font-bold text-mint-strong">필수</span>
+                              </span>
+                              <input
+                                id="store-area"
+                                type="text"
+                                value={store.area}
+                                maxLength={40}
+                                placeholder="예) 구미 신평동 · 성수동 카페거리"
+                                onChange={(e) => setStoreField("area", e.target.value)}
+                                className="h-12 w-full rounded-xl border border-line bg-white px-3 text-[16px] focus:border-navy focus:outline-none"
+                              />
+                            </label>
 
-            <fieldset className="mt-4">
-              <legend className="text-[14px] font-bold">
-                우리 가게 강점은 무엇으로 보여 주나요?{" "}
-                <span className="font-normal text-ink/50">(강점 응답)</span>
-              </legend>
-              <div className="mt-2 grid gap-2 sm:grid-cols-3">
-                {CHECKUP_STRENGTHS.map((it) => {
-                  const on = strengthType === it.key;
-                  return (
-                    <button
-                      key={it.key}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => setStrengthType(on ? "" : it.key)}
-                      className={`rounded-xl border px-3 py-2 text-left ${on ? "border-mint bg-mint-soft ring-2 ring-mint/30" : "border-line bg-white hover:bg-bg"}`}
-                    >
-                      <span className="block text-[14px] leading-snug font-bold">
-                        {it.label}
-                      </span>
-                      <span className="mt-0.5 block text-[12px] leading-snug text-ink/55">
-                        {it.hint}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
+                            <fieldset>
+                              <legend className="text-[15px] font-semibold">
+                                운영 기간 <span className="text-[12px] font-bold text-mint-strong">필수</span>
+                              </legend>
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                {STORE_TENURES.map((it) => {
+                                  const on = store.tenure === it;
+                                  return (
+                                    <button
+                                      key={it}
+                                      type="button"
+                                      aria-pressed={on}
+                                      onClick={() => setStoreField("tenure", on ? "" : it)}
+                                      className={`min-h-10 rounded-xl border px-3 py-2 text-[13px] font-semibold ${
+                                        on ? "border-mint bg-mint-soft text-ink ring-2 ring-mint/30" : "border-line bg-white text-ink/65"
+                                      }`}
+                                    >
+                                      {it}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </fieldset>
 
-            <p className="mt-4 rounded-xl bg-navy px-4 py-3 text-[13px] leading-relaxed text-white">
-              <span className="font-bold text-mint">
-                🧭 지금 응답 기준 예상 위치
-              </span>{" "}
-              <b className="tabular-nums">{previewCompass.bearing}</b>{" "}
-              <span className="text-white/70">
-                ({previewCompass.label}) · 추천 주력 채널{" "}
-              </span>
-              <b>
-                {previewCompass.channels[0]} · {previewCompass.channels[1]}
-              </b>
-            </p>
-          </section>
+                            <fieldset>
+                              <legend className="text-[15px] font-semibold">
+                                종사자 수 <span className="text-[12px] font-bold text-mint-strong">필수</span>
+                              </legend>
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                {STORE_STAFFS.map((it) => {
+                                  const on = store.staff === it;
+                                  return (
+                                    <button
+                                      key={it}
+                                      type="button"
+                                      aria-pressed={on}
+                                      onClick={() => setStoreField("staff", on ? "" : it)}
+                                      className={`min-h-10 rounded-xl border px-3 py-2 text-[13px] font-semibold ${
+                                        on ? "border-mint bg-mint-soft text-ink ring-2 ring-mint/30" : "border-line bg-white text-ink/65"
+                                      }`}
+                                    >
+                                      {it}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </fieldset>
 
-          <div className="sticky top-14 z-10 rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-sm backdrop-blur lg:top-2">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
-                <span>
-                  유입 <b className="tabular-nums">{liveAreas.inflow}</b>
-                  <span className="text-ink/45">/30</span>
-                </span>
-                <span>
-                  신뢰 <b className="tabular-nums">{liveAreas.trust}</b>
-                  <span className="text-ink/45">/40</span>
-                </span>
-                <span>
-                  전환 <b className="tabular-nums">{liveAreas.conversion}</b>
-                  <span className="text-ink/45">/30</span>
-                </span>
-              </div>
-              <span className="text-[22px] leading-none font-bold tabular-nums">
-                {liveTotal}
-                <span className="text-[13px] font-medium text-ink/50">
-                  {" "}
-                  /100점
-                </span>
-              </span>
-            </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
-              <div
-                className="h-full rounded-full bg-mint transition-[width] duration-200"
-                style={{ width: `${liveTotal}%` }}
-              />
-            </div>
-          </div>
-
-          {/* 10문항 */}
-          {CHECKUP_SECTIONS.map((sec) => {
-            const qs = CHECKUP_QUESTIONS.filter((q) => q.area === sec.area);
-            return (
-              <section key={sec.area} className={card}>
-                <header className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[22px]" aria-hidden>
-                      {sec.emoji}
-                    </span>
-                    <div>
-                      <h2 className="text-[18px] font-bold">
-                        {sec.label} 진단{" "}
-                        <span className="text-[14px] font-semibold text-ink/50">
-                          ({sec.max}점)
-                        </span>
-                      </h2>
-                      <p className="text-[13px] text-ink/55">{sec.desc}</p>
-                    </div>
-                  </div>
-                  <span className="rounded-full bg-mint-soft px-3 py-1 text-[14px] font-bold text-mint-strong tabular-nums">
-                    {liveAreas[sec.area]} / {sec.max}
-                  </span>
-                </header>
-
-                <div className="mt-4 flex flex-col gap-4">
-                  {qs.map((q) => {
-                    const v = scores[q.id];
-                    const nearest = v <= 3 ? 0 : v <= 7 ? 5 : 10;
-                    return (
-                      <fieldset
-                        key={q.id}
-                        className="rounded-xl border border-line p-4"
-                      >
-                        <legend className="sr-only">{q.title}</legend>
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[16px] leading-snug font-bold">
-                              {q.title}
+                            <fieldset>
+                              <legend className="text-[15px] font-semibold">
+                                월 온라인/마케팅 투자 비용 <span className="text-[12px] font-bold text-mint-strong">필수</span>
+                              </legend>
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                {STORE_BUDGETS.map((it) => {
+                                  const on = store.marketingBudget === it;
+                                  return (
+                                    <button
+                                      key={it}
+                                      type="button"
+                                      aria-pressed={on}
+                                      onClick={() => setStoreField("marketingBudget", on ? "" : it)}
+                                      className={`min-h-10 rounded-xl border px-3 py-2 text-[13px] font-semibold ${
+                                        on ? "border-mint bg-mint-soft text-ink ring-2 ring-mint/30" : "border-line bg-white text-ink/65"
+                                      }`}
+                                    >
+                                      {it}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </fieldset>
+                          </div>
+                          {storeError && (
+                            <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3.5 py-2.5 text-[13px] font-semibold text-red-700">
+                              {storeError}
                             </p>
+                          )}
+                        </section>
+
+              {/* 시점 · 주간 문의 */}
+                        <section className={card}>
+                          <h2 className="text-[17px] font-bold">언제 하는 진단인가요?</h2>
+                          <div className="mt-3 grid grid-cols-2 gap-2">
+                            {(["before", "after"] as CheckupTiming[]).map((t) => (
+                              <button
+                                key={t}
+                                type="button"
+                                aria-pressed={timing === t}
+                                onClick={() => setTiming(t)}
+                                className={`min-h-14 rounded-xl border px-3 py-2 text-left text-[14px] font-semibold leading-snug ${
+                                  timing === t
+                                    ? "border-mint bg-mint-soft text-ink ring-2 ring-mint/30"
+                                    : "border-line bg-white text-ink/65"
+                                }`}
+                              >
+                                <span className="block text-[12px] font-semibold text-mint-strong">
+                                  {t === "before" ? "1주차" : "4주차"}
+                                </span>
+                                {t === "before" ? "사전 진단 (Before)" : "사후 진단 (After)"}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                            <label htmlFor="checkup-inquiries" className="block">
+                              <span className="mb-1.5 block text-[15px] font-semibold">
+                                최근 1주일 온라인 문의·예약 건수{" "}
+                                <span className="font-normal text-ink/50">(선택)</span>
+                              </span>
+                              <span className="flex items-center gap-2">
+                                <input
+                                  id="checkup-inquiries"
+                                  type="text"
+                                  inputMode="numeric"
+                                  value={weeklyInquiries}
+                                  placeholder="예) 3"
+                                  onChange={(e) =>
+                                    setWeeklyInquiries(
+                                      e.target.value.replace(/\D/g, "").slice(0, 6),
+                                    )
+                                  }
+                                  className="h-12 w-full rounded-xl border border-line bg-white px-3 text-[16px] focus:border-navy focus:outline-none"
+                                />
+                                <span className="shrink-0 text-[15px] text-ink/60">건</span>
+                              </span>
+                            </label>
+                            <label htmlFor="checkup-memo" className="block">
+                              <span className="mb-1.5 block text-[15px] font-semibold">
+                                가장 답답한 점·목표 한 줄{" "}
+                                <span className="font-normal text-ink/50">(선택)</span>
+                              </span>
+                              <input
+                                id="checkup-memo"
+                                type="text"
+                                value={memo}
+                                maxLength={120}
+                                placeholder="예) 릴스 올려도 문의가 0건 / 4주 뒤 주간 문의 3건"
+                                onChange={(e) => setMemo(e.target.value)}
+                                className="h-12 w-full rounded-xl border border-line bg-white px-3 text-[16px] focus:border-navy focus:outline-none"
+                              />
+                            </label>
+                          </div>
+                          <p className="mt-3 text-[13px] text-ink/50">
+                            1주차와 4주차에 같은 기준으로 응답하면 점수와 주간 문의 변화를 자동으로
+                            비교해 드려요. 처음 값은 5점(보통)이에요.
+                          </p>
+                        </section>
+                        <button
+                          type="button"
+                          onClick={goNextFromStep1}
+                          className="h-14 w-full rounded-2xl bg-navy text-[16px] font-bold text-white shadow-sm hover:bg-slate-800"
+                        >
+                          다음 · 100점 마케팅 건강 진단 →
+                        </button>
+                      </>
+                    )}
+                    {step === 2 && (
+                      <>
+                        <section className={`${card} flex flex-wrap items-center justify-between gap-2`}>
+                          <div className="min-w-0">
+                            <span className="rounded-full bg-navy px-2.5 py-1 text-[11.5px] font-bold text-mint">Step 2</span>
+                            <h2 className="mt-1.5 text-[18px] font-bold">100점 마케팅 건강 진단</h2>
                             <p className="mt-0.5 text-[13px] leading-relaxed text-ink/60">
-                              {q.hint}
+                              유입 30 · 신뢰 40 · 전환 30, 10문항이에요. 0/5/10 기준선을 보고 끌어서 맞춰 주세요.
                             </p>
                           </div>
-                          <span className="rounded-lg bg-navy px-2.5 py-1 text-[15px] font-bold text-white tabular-nums">
-                            {v}점
+                          <span className="shrink-0 rounded-full bg-mint-soft px-3 py-1 text-[15px] font-bold text-mint-strong tabular-nums">
+                            {liveTotal} / 100점
                           </span>
-                        </div>
+                        </section>
+              <div className="sticky top-14 z-10 rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-sm backdrop-blur lg:top-2">
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
+                              <span>
+                                유입 <b className="tabular-nums">{liveAreas.inflow}</b>
+                                <span className="text-ink/45">/30</span>
+                              </span>
+                              <span>
+                                신뢰 <b className="tabular-nums">{liveAreas.trust}</b>
+                                <span className="text-ink/45">/40</span>
+                              </span>
+                              <span>
+                                전환 <b className="tabular-nums">{liveAreas.conversion}</b>
+                                <span className="text-ink/45">/30</span>
+                              </span>
+                            </div>
+                            <span className="text-[22px] leading-none font-bold tabular-nums">
+                              {liveTotal}
+                              <span className="text-[13px] font-medium text-ink/50">
+                                {" "}
+                                /100점
+                              </span>
+                            </span>
+                          </div>
+                          <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
+                            <div
+                              className="h-full rounded-full bg-mint transition-[width] duration-200"
+                              style={{ width: `${liveTotal}%` }}
+                            />
+                          </div>
+                        </div>    {/* 10문항 */}
+                        {CHECKUP_SECTIONS.map((sec) => {
+                          const qs = CHECKUP_QUESTIONS.filter((q) => q.area === sec.area);
+                          return (
+                            <section key={sec.area} className={card}>
+                              <header className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[22px]" aria-hidden>
+                                    {sec.emoji}
+                                  </span>
+                                  <div>
+                                    <h2 className="text-[18px] font-bold">
+                                      {sec.label} 진단{" "}
+                                      <span className="text-[14px] font-semibold text-ink/50">
+                                        ({sec.max}점)
+                                      </span>
+                                    </h2>
+                                    <p className="text-[13px] text-ink/55">{sec.desc}</p>
+                                  </div>
+                                </div>
+                                <span className="rounded-full bg-mint-soft px-3 py-1 text-[14px] font-bold text-mint-strong tabular-nums">
+                                  {liveAreas[sec.area]} / {sec.max}
+                                </span>
+                              </header>
 
-                        <div className="mt-3 grid grid-cols-3 gap-1.5">
-                          {(
-                            [
-                              { n: 0, t: q.guide0 },
-                              { n: 5, t: q.guide5 },
-                              { n: 10, t: q.guide10 },
-                            ] as const
-                          ).map((g) => (
-                            <button
-                              key={g.n}
-                              type="button"
-                              onClick={() => setScore(q.id, g.n)}
-                              aria-pressed={nearest === g.n && v === g.n}
-                              className={`rounded-lg border px-2 py-2 text-left text-[12px] leading-snug ${
-                                nearest === g.n
-                                  ? "border-mint bg-mint-soft text-ink"
-                                  : "border-line bg-bg text-ink/60"
-                              }`}
-                            >
-                              <b className="block text-[12px] font-bold text-mint-strong">
-                                {g.n}점
+                              <div className="mt-4 flex flex-col gap-4">
+                                {qs.map((q) => {
+                                  const v = scores[q.id];
+                                  const nearest = v <= 3 ? 0 : v <= 7 ? 5 : 10;
+                                  return (
+                                    <fieldset
+                                      key={q.id}
+                                      className="rounded-xl border border-line p-4"
+                                    >
+                                      <legend className="sr-only">{q.title}</legend>
+                                      <div className="flex flex-wrap items-start justify-between gap-2">
+                                        <div className="min-w-0 flex-1">
+                                          <p className="text-[16px] leading-snug font-bold">
+                                            {q.title}
+                                          </p>
+                                          <p className="mt-0.5 text-[13px] leading-relaxed text-ink/60">
+                                            {q.hint}
+                                          </p>
+                                        </div>
+                                        <span className="rounded-lg bg-navy px-2.5 py-1 text-[15px] font-bold text-white tabular-nums">
+                                          {v}점
+                                        </span>
+                                      </div>
+
+                                      <div className="mt-3 grid grid-cols-3 gap-1.5">
+                                        {(
+                                          [
+                                            { n: 0, t: q.guide0 },
+                                            { n: 5, t: q.guide5 },
+                                            { n: 10, t: q.guide10 },
+                                          ] as const
+                                        ).map((g) => (
+                                          <button
+                                            key={g.n}
+                                            type="button"
+                                            onClick={() => setScore(q.id, g.n)}
+                                            aria-pressed={nearest === g.n && v === g.n}
+                                            className={`rounded-lg border px-2 py-2 text-left text-[12px] leading-snug ${
+                                              nearest === g.n
+                                                ? "border-mint bg-mint-soft text-ink"
+                                                : "border-line bg-bg text-ink/60"
+                                            }`}
+                                          >
+                                            <b className="block text-[12px] font-bold text-mint-strong">
+                                              {g.n}점
+                                            </b>
+                                            {g.t}
+                                          </button>
+                                        ))}
+                                      </div>
+
+                                      <div className="mt-3 flex items-center gap-2">
+                                        <button
+                                          type="button"
+                                          onClick={() => setScore(q.id, v - 1)}
+                                          disabled={v <= 0}
+                                          aria-label={`${q.title} 1점 내리기`}
+                                          className="h-10 w-10 shrink-0 rounded-lg border border-line bg-white text-[20px] leading-none font-bold disabled:opacity-35"
+                                        >
+                                          −
+                                        </button>
+                                        <input
+                                          type="range"
+                                          min={0}
+                                          max={10}
+                                          step={1}
+                                          value={v}
+                                          onChange={(e) =>
+                                            setScore(q.id, Number(e.target.value))
+                                          }
+                                          aria-label={`${q.title} 점수 (0~10점)`}
+                                          className="h-9 min-w-0 flex-1 accent-[#10b981]"
+                                        />
+                                        <button
+                                          type="button"
+                                          onClick={() => setScore(q.id, v + 1)}
+                                          disabled={v >= 10}
+                                          aria-label={`${q.title} 1점 올리기`}
+                                          className="h-10 w-10 shrink-0 rounded-lg border border-line bg-white text-[20px] leading-none font-bold disabled:opacity-35"
+                                        >
+                                          +
+                                        </button>
+                                      </div>
+                                    </fieldset>
+                                  );
+                                })}
+                              </div>
+                            </section>
+                          );
+                        })}
+                        <div className="grid grid-cols-[auto_1fr] gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStep(1);
+                              topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            }}
+                            className="h-14 rounded-2xl border border-line bg-white px-4 text-[15px] font-semibold"
+                          >
+                            ← 이전
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStep(3);
+                              topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            }}
+                            className="h-14 rounded-2xl bg-navy px-4 text-[16px] font-bold text-white shadow-sm hover:bg-slate-800"
+                          >
+                            다음 · 비즈니스 DNA 정밀 나침반 →
+                          </button>
+                        </div>
+                      </>
+                    )}
+                    {step === 3 && (
+                      <>
+                        <section className={card}>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-full bg-navy px-2.5 py-1 text-[11.5px] font-bold text-mint">Step 3</span>
+                            <h2 className="text-[18px] font-bold">🧬 우리 가게 비즈니스 DNA 정밀 분석</h2>
+                          </div>
+                          <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
+                            12문항 · 1~5점. 가로축(동네 상권 ↔ 온라인 확장) 6문항과 세로축(실력·검증 ↔ 분위기·감성)
+                            6문항으로 0°~359° 연속 각도를 계산하고, 22.5° 간격 16방위로 16가지 비즈니스 DNA 유형
+                            이름표를 붙여 드려요.
+                          </p>
+                          <div className="mt-4 flex flex-col gap-5">
+                            {(["scope", "style"] as const).map((axis) => {
+                              const qs = CHECKUP_DNA_QUESTIONS.filter((q) => q.axis === axis);
+                              return (
+                                <div key={axis} className="flex flex-col gap-3">
+                                  <h3 className="flex flex-wrap items-center gap-2 text-[13.5px] font-bold">
+                                    <span
+                                      className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-bold ${
+                                        axis === "scope"
+                                          ? "bg-mint-soft text-mint-strong"
+                                          : "bg-violet-50 text-violet-700"
+                                      }`}
+                                    >
+                                      {axis === "scope" ? "가로축" : "세로축"}
+                                    </span>
+                                    {axis === "scope"
+                                      ? "동네 상권 ↔ 온라인 확장 (6문항)"
+                                      : "실력·검증 ↔ 분위기·감성 (6문항)"}
+                                  </h3>
+                                  {qs.map((q, qi) => {
+                                    const v = dna[q.id];
+                                    return (
+                                      <fieldset key={q.id} className="rounded-xl border border-line p-3.5 sm:p-4">
+                                        <legend className="sr-only">{q.title}</legend>
+                                        <div className="flex items-start justify-between gap-2">
+                                          <div className="min-w-0 flex-1">
+                                            <p className="text-[15px] leading-snug font-bold">
+                                              <span className="mr-1.5 text-[12px] font-bold text-mint-strong tabular-nums">
+                                                {qi + 1}.
+                                              </span>
+                                              {q.title}
+                                            </p>
+                                            <p className="mt-0.5 text-[12.5px] leading-snug text-ink/55">{q.hint}</p>
+                                          </div>
+                                          <span className="shrink-0 rounded-lg bg-navy px-2 py-0.5 text-[13px] font-bold text-white tabular-nums">
+                                            {v}점
+                                          </span>
+                                        </div>
+                                        <div className="mt-2 flex items-start justify-between gap-2 text-[11.5px] leading-snug font-semibold">
+                                          <span className="flex-1 text-mint-strong">1 · {q.lowLabel}</span>
+                                          <span className="flex-1 text-right text-violet-700">5 · {q.highLabel}</span>
+                                        </div>
+                                        <div
+                                          role="radiogroup"
+                                          aria-label={q.title}
+                                          className="mt-2 grid grid-cols-5 gap-1.5"
+                                        >
+                                          {[1, 2, 3, 4, 5].map((n) => {
+                                            const on = v === n;
+                                            return (
+                                              <button
+                                                key={n}
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={on}
+                                                aria-label={`${q.title} ${n}점`}
+                                                onClick={() => setDnaAnswer(q.id, n)}
+                                                className={`h-10 rounded-lg border text-[15px] font-bold tabular-nums transition ${
+                                                  on
+                                                    ? "border-navy bg-navy text-white shadow-sm"
+                                                    : "border-line bg-white text-ink/60 hover:bg-bg"
+                                                }`}
+                                              >
+                                                {n}
+                                              </button>
+                                            );
+                                          })}
+                                        </div>
+                                      </fieldset>
+                                    );
+                                  })}
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <details className="mt-4 rounded-xl border border-line bg-bg/60 p-4">
+                            <summary className="cursor-pointer text-[13.5px] font-bold">
+                              보조 응답 (선택) · 손님이 주로 어떻게 찾아오나요 / 강점 표현
+                            </summary>
+                            <p className="mt-1 text-[12.5px] leading-relaxed text-ink/55">
+                              DNA 12문항을 모두 3점(가운데)으로 두고 저장하면 이 응답과 100점 점수로 각도를
+                              추정해요.
+                            </p>
+                            <div className="mt-3 flex flex-col gap-4">
+                              <fieldset className="mt-4">
+                                            <legend className="text-[14px] font-bold">
+                                              손님이 주로 어떻게 찾아오나요?{" "}
+                                              <span className="font-normal text-ink/50">(유입 방식)</span>
+                                            </legend>
+                                            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                                              {CHECKUP_INFLOWS.map((it) => {
+                                                const on = inflowType === it.key;
+                                                return (
+                                                  <button
+                                                    key={it.key}
+                                                    type="button"
+                                                    aria-pressed={on}
+                                                    onClick={() => setInflowType(on ? "" : it.key)}
+                                                    className={`rounded-xl border px-3 py-2 text-left ${on ? "border-mint bg-mint-soft ring-2 ring-mint/30" : "border-line bg-white hover:bg-bg"}`}
+                                                  >
+                                                    <span className="flex items-center justify-between gap-2">
+                                                      <span className="text-[14px] font-bold">{it.label}</span>
+                                                      <span className="shrink-0 text-[11px] font-semibold text-ink/45">
+                                                        {it.scope === "local" ? "동네" : "온라인"}
+                                                      </span>
+                                                    </span>
+                                                    <span className="mt-0.5 block text-[12px] leading-snug text-ink/55">
+                                                      {it.hint}
+                                                    </span>
+                                                  </button>
+                                                );
+                                              })}
+                                            </div>
+                                          </fieldset>
+                              <fieldset className="mt-4">
+                                            <legend className="text-[14px] font-bold">
+                                              우리 가게 강점은 무엇으로 보여 주나요?{" "}
+                                              <span className="font-normal text-ink/50">(강점 응답)</span>
+                                            </legend>
+                                            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                                              {CHECKUP_STRENGTHS.map((it) => {
+                                                const on = strengthType === it.key;
+                                                return (
+                                                  <button
+                                                    key={it.key}
+                                                    type="button"
+                                                    aria-pressed={on}
+                                                    onClick={() => setStrengthType(on ? "" : it.key)}
+                                                    className={`rounded-xl border px-3 py-2 text-left ${on ? "border-mint bg-mint-soft ring-2 ring-mint/30" : "border-line bg-white hover:bg-bg"}`}
+                                                  >
+                                                    <span className="block text-[14px] leading-snug font-bold">
+                                                      {it.label}
+                                                    </span>
+                                                    <span className="mt-0.5 block text-[12px] leading-snug text-ink/55">
+                                                      {it.hint}
+                                                    </span>
+                                                  </button>
+                                                );
+                                              })}
+                                            </div>
+                                          </fieldset>
+                            </div>
+                          </details>
+
+                          <div className="mt-4 rounded-2xl bg-navy px-4 py-3.5 text-white">
+                            <p className="text-[12px] font-bold text-mint">
+                              🧬 비즈니스 DNA 좌표 ·{" "}
+                              <span className="tabular-nums">{previewCompass.angle}°</span>
+                            </p>
+                            <p className="mt-1 text-[18px] leading-snug font-extrabold">
+                              {previewDnaType.emoji} {previewDnaType.name}
+                            </p>
+                            <p className="mt-0.5 text-[12.5px] text-white/75">{previewDnaType.tagline}</p>
+                            <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/70">
+                              {previewCompass.zoneLabel} · 추천 주력 채널{" "}
+                              <b className="text-white">
+                                {previewCompass.primaryChannel ?? previewCompass.channels[0]} ·{" "}
+                                {previewCompass.channels[1]}
                               </b>
-                              {g.t}
-                            </button>
-                          ))}
-                        </div>
+                            </p>
+                            {previewCompass.axisShare && (
+                              <p className="mt-1 text-[11.5px] text-white/55 tabular-nums">
+                                가로(동네↔온라인) {previewCompass.axisShare.scope}% · 세로(실력↔감성){" "}
+                                {previewCompass.axisShare.style}%
+                              </p>
+                            )}
+                            <p className="mt-1 text-[12px] leading-relaxed text-white/60">
+                              1순위 채널 전략 · {previewDnaType.strategy}
+                            </p>
+                          </div>
+                        </section>
 
-                        <div className="mt-3 flex items-center gap-2">
+                        <div className="grid grid-cols-[auto_1fr] gap-2">
                           <button
                             type="button"
-                            onClick={() => setScore(q.id, v - 1)}
-                            disabled={v <= 0}
-                            aria-label={`${q.title} 1점 내리기`}
-                            className="h-10 w-10 shrink-0 rounded-lg border border-line bg-white text-[20px] leading-none font-bold disabled:opacity-35"
+                            onClick={() => {
+                              setStep(2);
+                              topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            }}
+                            className="h-14 rounded-2xl border border-line bg-white px-4 text-[15px] font-semibold"
                           >
-                            −
+                            ← 이전
                           </button>
-                          <input
-                            type="range"
-                            min={0}
-                            max={10}
-                            step={1}
-                            value={v}
-                            onChange={(e) =>
-                              setScore(q.id, Number(e.target.value))
-                            }
-                            aria-label={`${q.title} 점수 (0~10점)`}
-                            className="h-9 min-w-0 flex-1 accent-[#10b981]"
-                          />
                           <button
                             type="button"
-                            onClick={() => setScore(q.id, v + 1)}
-                            disabled={v >= 10}
-                            aria-label={`${q.title} 1점 올리기`}
-                            className="h-10 w-10 shrink-0 rounded-lg border border-line bg-white text-[20px] leading-none font-bold disabled:opacity-35"
+                            onClick={submit}
+                            disabled={saving}
+                            className="h-14 rounded-2xl bg-navy px-4 text-[16px] font-bold text-white shadow-sm hover:bg-slate-800 disabled:opacity-60"
                           >
-                            +
+                            {saving
+                              ? "결과를 정리하는 중…"
+                              : `${timing === "before" ? "1주차 Before" : "4주차 After"} 진단 결과 보기 (${liveTotal}점)`}
                           </button>
                         </div>
-                      </fieldset>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
-
-          <button
-            type="button"
-            onClick={submit}
-            disabled={saving}
-            className="h-14 w-full rounded-2xl bg-navy text-[17px] font-bold text-white shadow-sm hover:bg-slate-800 disabled:opacity-60"
-          >
-            {saving
-              ? "결과를 정리하는 중…"
-              : `${timing === "before" ? "1주차 Before" : "4주차 After"} 진단 결과 보기 (${liveTotal}점)`}
-          </button>
-          <p className="text-center text-[13px] text-ink/50">
-            누르면 이 기기에 저장하고, 계정에도 함께 저장합니다. AI 호출은 없어요.
-          </p>
-        </div>
+                        <p className="text-center text-[13px] text-ink/50">
+                          누르면 이 기기에 저장하고, 계정에도 함께 저장합니다. AI 호출은 없어요.
+                        </p>
+                      </>
+                    )}        </div>
       )}
 
       {tab === "result" && (
@@ -1017,7 +1472,7 @@ export default function CheckupView() {
             <section className={`${card} text-center`}>
               <p className="text-[18px] font-bold">아직 진단 기록이 없어요.</p>
               <p className="mt-1 text-[15px] text-ink/60">
-                10문항에 답하면 100점 점수와 4대 병목 유형을 바로 보여 드려요.
+                가게 정보와 22문항(100점 진단 10 + 비즈니스 DNA 12)에 답하면 100점 점수·병목 유형·비즈니스 DNA 유형을 바로 보여 드려요.
               </p>
               <button
                 type="button"

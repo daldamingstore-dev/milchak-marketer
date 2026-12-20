@@ -1,3 +1,5 @@
+import { normalizeDnaAnswers } from "@/lib/dna";
+import { normalizeStoreInfo, storeIndustry } from "@/lib/storeInfo";
 import type {
   BottleneckType,
   CheckupArea,
@@ -291,12 +293,17 @@ export function normalizeCheckupProfile(raw: unknown): CheckupProfileAnswers | n
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 40) : "");
-  const profile = {
-    industry: str(o.industry),
+  const dna = normalizeDnaAnswers(o.dna);
+  const store = normalizeStoreInfo(o.store);
+  const industry = str(o.industry) || storeIndustry(store);
+  const profile: CheckupProfileAnswers = {
+    industry,
     inflowType: str(o.inflowType),
     strengthType: str(o.strengthType),
+    ...(dna ? { dna } : {}),
+    ...(store ? { store } : {}),
   };
-  return profile.industry || profile.inflowType || profile.strengthType
+  return profile.industry || profile.inflowType || profile.strengthType || dna || store
     ? profile
     : null;
 }

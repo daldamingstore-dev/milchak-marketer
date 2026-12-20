@@ -14,6 +14,7 @@ import {
 } from "@/lib/channelKit";
 import { copyText } from "@/lib/clipboard";
 import { readSavedCompass, sectorInfoFor } from "@/lib/compass";
+import { dnaTypeForAngle } from "@/lib/dna";
 import { normalizeBrand } from "@/lib/questions";
 import { SAMPLE_BRAND, sampleKit } from "@/lib/sample";
 import { authHeader } from "@/lib/supabase/client";
@@ -413,6 +414,13 @@ export default function ChannelKitView() {
     (k) => done[channel]?.[k as "intro"],
   ).length;
   const sector = compass ? sectorInfoFor(compass) : null;
+  const dnaType = dnaTypeForAngle(compass?.angle ?? 315);
+  const recPrimary =
+    compass?.primaryChannel ?? sector?.primaryChannel ?? (locked ? "네이버 플레이스" : spec.label);
+  const recSecond = compass?.channels?.[1] ?? sector?.channels[1] ?? "";
+  const recZone = compass?.zoneLabel ?? sector?.shortLabel ?? (locked ? "동네×실력 (샘플)" : "");
+  const recPrescription =
+    compass?.prescription ?? sector?.prescription ?? "샘플 나침반 기준으로 추천 채널을 먼저 보여 드려요.";
 
   return (
     <div className="flex flex-col gap-4">
@@ -424,20 +432,26 @@ export default function ChannelKitView() {
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-2 text-[11.5px] font-bold">
               <span className="rounded-full bg-mint px-2.5 py-0.5 text-night">
-                🧭 4방향 고객 나침반 추천
+                🧬 비즈니스 DNA · {dnaType.emoji} {dnaType.name}
               </span>
               <span className="text-white/70 tabular-nums">
                 {(compass?.angle ?? 315) + "° "}
-                {sector?.shortLabel ?? (locked ? "동네×실력 (샘플)" : "")}
+                {recZone}
               </span>
             </p>
+            <p className="mt-1 text-[12px] font-semibold text-mint">
+              {dnaType.tagline}
+            </p>
             <p className="mt-1.5 text-[16px] leading-snug font-bold">
-              추천 주력 채널: {sector?.primaryChannel ?? spec.label}{" "}
+              추천 주력 채널: {recPrimary}{" "}
               <span className="text-white/40">·</span>{" "}
-              {sector?.channels[1] ?? ""}
+              {recSecond}
             </p>
             <p className="mt-0.5 text-[12.5px] leading-relaxed text-white/65">
-              {sector?.prescription ?? "샘플 나침반 기준으로 추천 채널을 먼저 보여 드려요."}
+              {recPrescription}
+            </p>
+            <p className="mt-1 text-[12px] leading-relaxed text-white/55">
+              1순위 채널 전략 · {dnaType.strategy}
             </p>
           </div>
           <Link

@@ -9,6 +9,7 @@ import { readSavedCompass, sectorInfoFor } from "@/lib/compass";
 import { SAMPLE_BRAND, SAMPLE_COMPASS } from "@/lib/sample";
 import { openPaywall, useEntitlement } from "@/lib/useEntitlement";
 import { resolveCompassFromAnswers } from "@/lib/compass";
+import { dnaTypeForAngle } from "@/lib/dna";
 import type { CompassPoint } from "@/types";
 
 // 홈 — 밀착마케터 첫 화면 (stitch HomeCompass)
@@ -77,6 +78,10 @@ export default function HomeView() {
   const isSample = locked || (ent.status === "active" && checked && !real);
   const point = locked ? SAMPLE_COMPASS : (real ?? SAMPLE_COMPASS);
   const sector = sectorInfoFor(point);
+  const primaryChannel = point.primaryChannel ?? sector.primaryChannel;
+  const secondChannel = point.channels?.[1] ?? sector.channels[1];
+  const prescription = point.prescription ?? sector.prescription;
+  const dnaType = dnaTypeForAngle(point.angle);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pt-6 pb-6">
@@ -121,8 +126,16 @@ export default function HomeView() {
               ◉
             </span>
             <p className="text-[13px] leading-snug text-ink">
+              <span className="block text-[11.5px] font-bold text-mint-strong">
+                🧬 비즈니스 DNA · {dnaType.emoji} {dnaType.name}
+              </span>
               {sector.scope === "local" ? "동네 단골 중심의" : "온라인 확장 중심의"}{" "}
               <b>{sector.shortLabel}</b> 포지션
+              {point.zoneLabel && (
+                <span className="block text-[11.5px] font-semibold text-ink/50">
+                  {point.zoneLabel}
+                </span>
+              )}
             </p>
           </div>
           <Link
@@ -141,17 +154,21 @@ export default function HomeView() {
             ✓ SEO · GEO · AEO 최적화 반영
           </span>
           <span className="text-[11px] font-semibold text-ink/40">
-            {point.angle}° {sector.shortLabel} 처방
+            비즈니스 DNA 좌표 · {point.angle}° {sector.shortLabel}
           </span>
         </div>
         <h2 className="text-[18px] leading-snug font-extrabold">
           지금 1순위 주력 채널:{" "}
-          <span className="text-mint-strong">{sector.primaryChannel}</span>
+          <span className="text-mint-strong">{primaryChannel}</span>
           <span className="ml-1.5 text-[13px] font-semibold text-ink/45">
-            &amp; {sector.channels[1]}
+            &amp; {secondChannel}
           </span>
         </h2>
-        <p className="text-[13.5px] leading-relaxed text-ink/65">{sector.prescription}</p>
+        <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-ink/70">
+          <b className="text-mint-strong">{dnaType.emoji} {dnaType.name}</b> · {dnaType.tagline}
+          <span className="mt-0.5 block">1순위 채널 전략 · {dnaType.strategy}</span>
+        </p>
+        <p className="text-[13.5px] leading-relaxed text-ink/65">{prescription}</p>
         <ul className="flex flex-col gap-1.5 rounded-xl border border-line bg-slate-50 px-3.5 py-3">
           {sector.checklist.map((c) => (
             <li key={c} className="flex gap-2 text-[13px] leading-snug text-ink/80">

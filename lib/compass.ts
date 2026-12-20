@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from "@/lib/brand";
+import { dnaAngle } from "@/lib/dna";
 import type {
   CheckupProfileAnswers,
   CheckupScores,
@@ -136,27 +137,160 @@ export const COMPASS_SECTOR_ORDER: CompassSectorKey[] = [
   "national-mood",
 ];
 
-/** 예전 이름 유지: 4방향 고객 나침반 기본 4칸 */
+// ── 8구역 정밀 처방 (사분면을 스코프 축/스타일 축으로 반씩 나눈 8칸) ─────────
+// 같은 사분면 안에서도 세로축(실력·감성) 비중이 높은 각도와 가로축(동네·온라인) 비중이
+// 높은 각도는 1·2순위 주력 채널과 처방이 달라집니다. (정확히 대각선 45°/135°/225°/315°
+// 부근은 각 사분면의 기본 처방을 그대로 씁니다.)
+
+export interface CompassZoneDetail {
+  /** 어느 축이 더 무거운 구역인지 설명하는 이름 */
+  zoneLabel: string;
+  channels: [string, string];
+  kitChannels: [KitChannelKey, KitChannelKey];
+  studioChannels: [PostChannel, PostChannel];
+  prescription: string;
+}
+
+const COMPASS_ZONES: Record<string, CompassZoneDetail> = {
+  "local-proof-scope": {
+    zoneLabel: "동네 상권 중심 · 실력·검증 보강",
+    channels: ["네이버 플레이스", "당근 비즈프로필"],
+    kitChannels: ["place", "daangn"],
+    studioChannels: ["place", "daangn"],
+    prescription:
+      "동네 상권 노출이 먼저인 구간이에요. 네이버 플레이스 첫 문장에 '지역+업종+대표 상품'을 넣고 대표 키워드 5개를 채운 뒤, 당근 비즈프로필 소식글로 반경 2km 이웃에게 단골 혜택을 매주 알리세요. 두 채널 소개글에 후기·실적 숫자를 같은 표현으로 넣으면 실력·검증 신뢰도 함께 올라갑니다.",
+  },
+  "local-proof-style": {
+    zoneLabel: "실력·검증 중심 · 동네 상권 밀착",
+    channels: ["네이버 플레이스", "구글 비즈니스 프로필"],
+    kitChannels: ["place", "google"],
+    studioChannels: ["place", "blog"],
+    prescription:
+      "실력·검증이 먼저 보여야 손님이 움직이는 구간이에요. 네이버 플레이스와 구글 비즈니스 프로필에 연차·건수·후기 숫자처럼 같은 근거를 나란히 넣고, 블로그 후기·사례 글을 주 1회 발행해 검색에서 다시 만나게 하세요. 당근 소식글은 단골 재방문 안내용으로 가볍게 쓰세요.",
+  },
+  "national-proof-style": {
+    zoneLabel: "실력·검증 중심 · 온라인 확장",
+    channels: ["구글 비즈니스 프로필", "인스타그램"],
+    kitChannels: ["google", "instagram"],
+    studioChannels: ["blog", "instagram"],
+    prescription:
+      "실력·검증을 무기로 온라인에서 찾게 하는 구간이에요. 구글 비즈니스 프로필 업체 설명에 실적·후기 숫자를 넣어 지도·AI 검색에서 먼저 잡히게 하고, 인스타그램 프로필 첫 줄에 '누구에게 뭘 잘하는지'를 3초 안에 보여 주세요. 블로그 사례 글로 검색 신뢰를 쌓으면 문의 전환이 빨라집니다.",
+  },
+  "national-proof-scope": {
+    zoneLabel: "온라인 확장 중심 · 실력·검증 보강",
+    channels: ["인스타그램", "구글 비즈니스 프로필"],
+    kitChannels: ["instagram", "google"],
+    studioChannels: ["instagram", "blog"],
+    prescription:
+      "온라인 확장 속도가 중요한 구간이에요. 인스타그램 릴스·카드뉴스로 도달을 넓히면서 프로필 바이오와 고정 게시물에 실적·후기 숫자를 박아 신뢰를 같이 올리세요. 구글 비즈니스 프로필 새 소식과 블로그 후기 글이 검색에서 받쳐 주면 문의가 끊기지 않습니다.",
+  },
+  "national-mood-scope": {
+    zoneLabel: "온라인 확장 중심 · 분위기·감성",
+    channels: ["인스타그램", "구글 비즈니스 프로필"],
+    kitChannels: ["instagram", "google"],
+    studioChannels: ["instagram", "blog"],
+    prescription:
+      "온라인 확장을 감성·비주얼로 밀어붙이는 구간이에요. 인스타그램 첫 장·첫 줄을 시선을 붙잡는 장면으로 만들고 해시태그 8~10개로 도달을 넓히세요. 구글 비즈니스 프로필 사진·소개를 같은 톤으로 맞추면 '어디서 파는지' 검색하는 손님이 바로 찾습니다.",
+  },
+  "national-mood-style": {
+    zoneLabel: "분위기·감성 중심 · 온라인 확장",
+    channels: ["인스타그램", "네이버 플레이스"],
+    kitChannels: ["instagram", "place"],
+    studioChannels: ["instagram", "place"],
+    prescription:
+      "감성·분위기가 선택 이유인 구간이에요. 인스타그램 피드를 한 가지 무드로 통일하고 주 2~3회 발행하며, 첫 장은 분위기 사진·첫 줄은 공감 문장으로 시작하세요. 매장·상품이 있다면 네이버 플레이스 사진과 소식도 같은 무드로 맞춰 '저장'하게 만들면 재방문과 저장이 함께 늘어요.",
+  },
+  "local-mood-style": {
+    zoneLabel: "분위기·감성 중심 · 동네 상권",
+    channels: ["인스타그램", "당근 비즈프로필"],
+    kitChannels: ["instagram", "daangn"],
+    studioChannels: ["instagram", "daangn"],
+    prescription:
+      "근처 손님이 사진과 분위기로 고르는 구간이에요. 인스타그램 첫 장은 분위기 사진, 캡션 첫 줄은 후킹 문장으로 올리고 해시태그에 동네 이름을 넣으세요. 당근 비즈프로필 소식글에는 같은 사진과 단골 혜택·예약 방법을 함께 올리면 동네 재방문이 붙습니다.",
+  },
+  "local-mood-scope": {
+    zoneLabel: "동네 상권 중심 · 분위기·감성 보강",
+    channels: ["당근 비즈프로필", "인스타그램"],
+    kitChannels: ["daangn", "instagram"],
+    studioChannels: ["daangn", "instagram"],
+    prescription:
+      "동네 이웃에게 먼저 닿는 구간이에요. 당근 비즈프로필 한 줄 소개에 동네 이름과 가게 이름을 넣고 주 1회 소식글로 단골 혜택을 알리세요. 인스타그램에는 같은 분위기 사진을 모아 두고 동네 해시태그를 섞으면 '동네 맛집·가게'로 검색될 때 함께 보입니다.",
+  },
+};
+
+/** 0~359로 정규화한 정수 각도 */
+export function normalizeCompassAngle(angle: number): number {
+  if (!Number.isFinite(angle)) return 315;
+  return ((Math.round(angle) % 360) + 360) % 360;
+}
+
+export interface CompassDetail {
+  zone: string;
+  zoneLabel: string;
+  channels: [string, string];
+  kitChannels: [KitChannelKey, KitChannelKey];
+  studioChannels: [PostChannel, PostChannel];
+  primaryKey: KitChannelKey;
+  primaryChannel: string;
+  prescription: string;
+  axisShare: { scope: number; style: number };
+}
+
+/**
+ * 각도(0~359°) 하나로 세부 구역·1·2순위 채널·처방을 계산합니다.
+ * - x = sin(각도) → + 온라인 확장 / - 동네 상권
+ * - y = cos(각도) → + 실력·검증 / - 분위기·감성
+ * - |x|와 |y| 중 큰 쪽이 그 각도의 무게중심(가로 스코프 축 vs 세로 스타일 축)
+ */
+export function compassDetailAtAngle(angle: number): CompassDetail {
+  const a = normalizeCompassAngle(angle);
+  const rad = (a * Math.PI) / 180;
+  const x = Math.sin(rad);
+  const y = Math.cos(rad);
+  const sectorKey = sectorForAngle(a);
+  const sector = COMPASS_SECTORS[sectorKey];
+  const w = Math.abs(x);
+  const h = Math.abs(y);
+  const scopeShare = Math.round((w / (w + h)) * 100);
+  const styleShare = 100 - scopeShare;
+  const scopeWord = x >= 0 ? "온라인 확장" : "동네 상권";
+  const styleWord = y >= 0 ? "실력·검증" : "분위기·감성";
+  // 정확히 대각선(45°·135°·225°·315°) 부근은 사분면 기본 처방
+  const dominant = Math.abs(w - h) < 0.03 ? null : w > h ? "scope" : "style";
+  const zone = dominant ? COMPASS_ZONES[`${sectorKey}-${dominant}`] : null;
+  const channels = zone?.channels ?? sector.channels;
+  const kitChannels = zone?.kitChannels ?? sector.kitChannels;
+  const studioChannels = zone?.studioChannels ?? sector.studioChannels;
+  const zoneLabel = zone?.zoneLabel ?? `${sector.shortLabel} 중심`;
+  let note: string;
+  if (styleShare >= 78) {
+    note = `${styleWord} 쪽으로 무게가 실려 있어요. 첫 줄·첫 장에서 강점을 바로 보여 주세요.`;
+  } else if (scopeShare >= 78) {
+    note = `${scopeWord} 쪽으로 무게가 실려 있어요. 가게를 찾는 범위를 넓히는 채널에 시간을 더 쓰세요.`;
+  } else if (Math.abs(scopeShare - 50) <= 6) {
+    note = "가로·세로 축이 거의 균형이에요. 소개글과 피드에서 범위와 강점을 함께 보여 주면 좋아요.";
+  } else {
+    note = `두 축을 고루 보여 주되, 조금 더 무거운 ${scopeShare >= styleShare ? scopeWord : styleWord} 쪽 문장을 앞에 두세요.`;
+  }
+  const basePrescription = zone?.prescription ?? sector.prescription;
+  return {
+    zone: `${sectorKey}-${dominant ?? "center"}`,
+    zoneLabel,
+    channels,
+    kitChannels,
+    studioChannels,
+    primaryKey: kitChannels[0],
+    primaryChannel: channels[0],
+    prescription: `${basePrescription} 지금 각도(${a}°)는 ${scopeWord} ${scopeShare}% · ${styleWord} ${styleShare}% 비율이에요. ${note}`,
+    axisShare: { scope: scopeShare, style: styleShare },
+  };
+}
+
+/** 예전 이름 유지: 4방향 고객 나침반 기본 4칸 (각 사분면 중심 각도의 정밀 처방 포함) */
 export const COMPASS_POINTS: Record<CompassKey, CompassPoint> = Object.fromEntries(
   (Object.keys(COMPASS_SECTORS) as CompassSectorKey[]).map((k) => {
     const s = COMPASS_SECTORS[k];
-    const point: CompassPoint = {
-      scope: s.scope,
-      style: s.style,
-      angle: s.center,
-      bearing: `${s.center}° ${s.shortLabel}`,
-      label: s.label,
-      shortLabel: s.shortLabel,
-      summary: s.summary,
-      channels: s.channels,
-      kitChannels: s.kitChannels,
-      studioChannels: s.studioChannels,
-      primaryKey: s.primaryKey,
-      primaryChannel: s.primaryChannel,
-      prescription: s.prescription,
-      sector: s.key,
-    };
-    return [k, point];
+    return [k, compassPointAtAngle(s.center)];
   }),
 ) as Record<CompassKey, CompassPoint>;
 
@@ -176,36 +310,38 @@ export function compassKeyOf(scope: CompassScope, style: CompassStyle): CompassK
   return `${scope}-${style}`;
 }
 
-/** 0~360 각도 → 사분면(섹터) 키. 0°=위(실력·검증), 시계 방향. */
+/** 0~359 각도 → 사분면(섹터) 키. 0°=위(실력·검증), 시계 방향. */
 export function sectorForAngle(angle: number): CompassSectorKey {
-  const a = ((angle % 360) + 360) % 360;
+  const a = normalizeCompassAngle(angle);
   if (a >= 270) return "local-proof";
   if (a < 90) return "national-proof";
   if (a < 180) return "national-mood";
   return "local-mood";
 }
 
-/** 각도(0~360)로 나침반 위치·1순위 채널·처방을 만듭니다. */
+/** 각도(0~359)로 나침반 위치·세부 구역·1순위 채널·처방을 만듭니다. */
 export function compassPointAtAngle(angle: number): CompassPoint {
-  const a = Math.round(((angle % 360) + 360) % 360);
+  const a = normalizeCompassAngle(angle);
   const sector = COMPASS_SECTORS[sectorForAngle(a)];
-  // 같은 사분면 안에서도 각도만큼 세부 위치를 그대로 보여 줍니다(예: 318°).
-  const bearing = `${a}° ${sector.shortLabel}`;
+  const detail = compassDetailAtAngle(a);
   return {
     scope: sector.scope,
     style: sector.style,
     angle: a,
-    bearing,
+    bearing: `${a}° ${sector.shortLabel}`,
     label: sector.label,
     shortLabel: sector.shortLabel,
     summary: sector.summary,
-    channels: sector.channels,
-    kitChannels: sector.kitChannels,
-    studioChannels: sector.studioChannels,
-    primaryKey: sector.primaryKey,
-    primaryChannel: sector.primaryChannel,
-    prescription: sector.prescription,
+    channels: detail.channels,
+    kitChannels: detail.kitChannels,
+    studioChannels: detail.studioChannels,
+    primaryKey: detail.primaryKey,
+    primaryChannel: detail.primaryChannel,
+    prescription: detail.prescription,
     sector: sector.key,
+    zone: detail.zone,
+    zoneLabel: detail.zoneLabel,
+    axisShare: detail.axisShare,
   };
 }
 
@@ -299,50 +435,52 @@ const clampNum = (v: unknown, fallback: number): number => {
 };
 
 /**
- * 고객 진단 답변(업종·유입·강점) + 10문항 점수(0~10)로 나침반 세부 각도(0~360°)를 계산합니다.
- * - 가로(동네↔온라인): 유입 방식이 기준, Q8(문의 동선)·Q10(온라인 문의 성과)과 Q2(지역 검색 노출)가 미세 조정
- * - 세로(실력·검증↔분위기·감성): 강점 방식이 기준, Q5·Q6·Q9(근거·숫자)와 Q3·Q4(첫인상·소개글)가 미세 조정
+ * 나침반 정밀 각도(0°~359° 연속)를 계산합니다.
+ * 1) 비즈니스 DNA 8문항(1~5점)이 있으면 그 X/Y 좌표로 Math.atan2 정밀 계산 (최우선)
+ * 2) 없으면 고객 진단 응답(유입·강점) + 10문항 점수(0~10)를 연속 X/Y 좌표로 환산
+ *    - 가로 X: -1 동네 상권 ↔ +1 온라인 확장
+ *    - 세로 Y: +1 실력·검증 ↔ -1 분위기·감성
+ *    - 0° = 위(실력·검증), 시계 방향. 결과는 0~359 정수.
  */
 export function resolveCompassAngle(
   profile: CheckupProfileAnswers | null | undefined,
   scores?: Partial<CheckupScores> | null,
 ): number {
+  // 1) 비즈니스 DNA 8문항이 답해졌으면 그것으로 바로 계산
+  const dna = dnaAngle(profile?.dna ?? null);
+  if (dna !== null) return dna;
+
   const flow = CHECKUP_INFLOWS.find((f) => f.key === profile?.inflowType);
   const strength = CHECKUP_STRENGTHS.find((s) => s.key === profile?.strengthType);
   const sc = scores ?? {};
+  const n = (v: unknown, fallback = 5) => clampNum(v, fallback);
 
-  // 가로축: +1 = 온라인 확장, -1 = 동네 상권
+  // 가로축 X: 유입 방식 기준 + 점수 미세 조정
   let x: number;
-  if (flow) x = flow.scope === "national" ? 1 : -1;
-  else if (profile?.industry === "교육·컨설팅") x = 0.5;
-  else x = -0.6;
+  if (flow?.key === "visit") x = -0.72;
+  else if (flow?.key === "reserve") x = -0.55;
+  else if (flow?.key === "online") x = 0.55;
+  else if (flow?.key === "expand") x = 0.72;
+  else if (profile?.industry === "교육·컨설팅") x = 0.35;
+  else x = -0.45;
+  const onlineFine =
+    (n(sc.q8) + n(sc.q10)) / 20 - n(sc.q2) / 10; // -1..1
+  x += onlineFine * 0.38;
 
-  // 세로축: +1 = 실력·검증, -1 = 분위기·감성
+  // 세로축 Y: 강점 방식 기준 + 점수 미세 조정
+  const proofFine =
+    (n(sc.q5) + n(sc.q6) + n(sc.q9)) / 30 - (n(sc.q3) + n(sc.q4)) / 20; // -1..1
   let y: number;
-  if (strength?.style) {
-    y = strength.style === "proof" ? 1 : -1;
-  } else {
-    const proofScore = clampNum(sc.q5, 5) + clampNum(sc.q6, 5) + clampNum(sc.q9, 5);
-    const moodScore = clampNum(sc.q3, 5) + clampNum(sc.q4, 5);
-    y = proofScore / 30 >= moodScore / 20 ? 1 : -1;
-  }
+  if (strength?.style === "proof") y = 0.72 + proofFine * 0.38;
+  else if (strength?.style === "mood") y = -0.72 + proofFine * 0.38;
+  else y = (proofFine >= 0 ? 0.3 : -0.3) + proofFine * 0.55;
 
-  // 점수에 따른 미세 조정(±0.45) — 답만 같아도 점수에 따라 각도가 달라집니다.
-  const onlinePull =
-    (clampNum(sc.q8, 5) + clampNum(sc.q10, 5)) / 20 - clampNum(sc.q2, 5) / 10; // -1..1
-  const proofPull =
-    (clampNum(sc.q5, 5) + clampNum(sc.q6, 5) + clampNum(sc.q9, 5)) / 30 -
-    (clampNum(sc.q3, 5) + clampNum(sc.q4, 5)) / 20; // -1..1
-  x += onlinePull * 0.45;
-  y += proofPull * 0.45;
-
-  // 0에 가까우면 방향이 흔들리므로 최소 크기를 보장
-  if (Math.hypot(x, y) < 0.25) {
-    x = x < 0 ? -0.4 : 0.4;
-    y = y < 0 ? -0.4 : 0.4;
+  if (Math.hypot(x, y) < 0.2) {
+    x = x < 0 ? -0.35 : 0.35;
+    y = y < 0 ? -0.35 : 0.35;
   }
   const deg = (Math.atan2(x, y) * 180) / Math.PI;
-  return Math.round((deg + 360) % 360);
+  return normalizeCompassAngle(deg);
 }
 
 /** 업종·유입 방식·강점 응답(+점수)으로 동그란 나침반 위치를 정합니다. */
@@ -358,10 +496,12 @@ export function profileAnswersText(
 ): string {
   const flow = CHECKUP_INFLOWS.find((f) => f.key === profile?.inflowType);
   const strength = CHECKUP_STRENGTHS.find((s) => s.key === profile?.strengthType);
+  const hasDna = !!profile?.dna && Object.values(profile.dna).some((v) => v !== 3);
   return [
     `업종 ${profile?.industry || "선택 안 함"}`,
     `유입 ${flow?.label ?? "선택 안 함"}`,
     `강점 ${strength?.label ?? "선택 안 함"}`,
+    ...(hasDna ? ["비즈니스 DNA 8문항 반영"] : []),
   ].join(" · ");
 }
 
