@@ -272,7 +272,7 @@ export default function LandingPage() {
             }
             desc="밀착 나침반(0°~359°)으로 방향을 잡고, 그 각도에 맞는 4대 채널 실행표가 밀착 매트릭스예요."
           />
-          <CompassMatrixFlow className="mb-8" />
+          <CompassMatrixFlow className="mb-8" concise />
           <div className="mb-8 flex justify-center">
             <CompassDemo />
           </div>
@@ -290,8 +290,7 @@ export default function LandingPage() {
               동네 상권형 ↔ 온라인 확장형 × 실력·검증형 ↔ 분위기·감성형
             </h3>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink/60">
-              나침반 각도가 정해지면 우리 가게가 선 4분면의 4대 채널별 실행 항목을 그대로
-              쓰면 돼요. 나침반으로 방향을 잡고, 매트릭스로 매일 실행합니다.
+              궁금한 분면을 누르면 4대 채널별 실행 항목과 전략 코멘트가 펼쳐져요.
             </p>
           </div>
           <LandingSectorCards />

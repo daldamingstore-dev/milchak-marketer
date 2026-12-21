@@ -147,6 +147,7 @@ export function CompassDemo() {
       <CompassAngleGuide
         point={point}
         compact
+        defaultCollapsed
         className="mt-4 w-full max-w-[440px] text-left"
       />
     </div>
@@ -238,55 +239,96 @@ export function SubscribeButton({
 
 export function LandingSectorCards() {
   const keys = ["local-proof", "national-proof", "national-mood", "local-mood"] as const;
+  const [openKey, setOpenKey] = useState<(typeof keys)[number] | null>(null);
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="flex flex-col gap-2.5">
       {keys.map((k) => {
         const s = COMPASS_SECTORS[k];
         const t = COMPASS_TINTS[k];
         const plan = MATRIX_QUADRANTS[k];
+        const isOpen = openKey === k;
+        const panelId = `sector-panel-${k}`;
         return (
-          <article key={k} className="mil-card relative flex flex-col overflow-hidden p-5">
+          <article
+            key={k}
+            className={`mil-card relative overflow-hidden transition-shadow ${
+              isOpen ? "shadow-[0_18px_44px_-26px_rgba(36,18,54,0.32)]" : ""
+            }`}
+          >
             <span
-              className="absolute inset-x-0 top-0 h-1"
-              style={{ background: `linear-gradient(90deg, ${t.from}, ${t.to})` }}
+              className="absolute inset-y-0 left-0 w-1"
+              style={{ background: `linear-gradient(180deg, ${t.from}, ${t.to})` }}
               aria-hidden
             />
-            <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setOpenKey((cur) => (cur === k ? null : k))}
+              aria-expanded={isOpen}
+              aria-controls={panelId}
+              className="flex w-full items-start gap-2.5 py-3.5 pr-4 pl-5 text-left transition active:bg-[#fbf4f7]"
+            >
               <span
-                className="inline-flex items-center gap-1.5 text-[12px] font-bold tabular-nums"
-                style={{ color: t.stroke }}
-              >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ background: t.dot }}
-                  aria-hidden
-                />
-                {s.center}° · {s.shortLabel}
-              </span>
-              <span className="rounded-full bg-[#f8f1f4] px-2 py-0.5 text-[11px] font-semibold text-ink/60">
-                1순위 {s.primaryChannel}
-              </span>
-            </div>
-            <h3 className="mt-1.5 text-[17px] leading-snug font-bold">{s.label}</h3>
-            <p className="mt-1 text-[13px] text-ink/55">{s.summary}</p>
-            <p className="mt-2.5 text-[12px] leading-relaxed text-ink/65">
-              <b className="text-mint-strong">🗺️ 밀착 매트릭스</b> · {plan.vibe}
-            </p>
-            <ul className="mt-2 flex flex-col gap-1.5 rounded-xl border border-line bg-bg/60 px-3 py-2.5">
-              {plan.channels.map((ch) => (
-                <li key={ch.key} className="text-[12.5px] leading-snug text-ink/75">
-                  <b className="font-bold text-ink">
-                    <span aria-hidden>{ch.emoji}</span> {ch.label}
-                  </b>
-                  <span className="mt-0.5 block text-[12px] text-ink/60">
-                    {ch.fills.join(" · ")}
+                className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ background: t.dot }}
+                aria-hidden
+              />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center justify-between gap-2">
+                  <span
+                    className="text-[12px] font-bold tabular-nums"
+                    style={{ color: t.stroke }}
+                  >
+                    {s.center}° · {s.shortLabel}
                   </span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2.5 rounded-xl bg-[#faf4f7] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-ink/70">
-              {s.prescription}
-            </p>
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-0.5 rounded-full border px-2.5 py-1 text-[11.5px] font-bold transition ${
+                      isOpen
+                        ? "border-mint/60 bg-mint-soft text-mint-strong"
+                        : "border-line bg-white text-ink/55"
+                    }`}
+                  >
+                    {isOpen ? "접기" : "자세히"}
+                    <span
+                      aria-hidden
+                      className={`inline-block text-[10px] transition-transform duration-200 ${
+                        isOpen ? "rotate-180" : ""
+                      }`}
+                    >
+                      ▾
+                    </span>
+                  </span>
+                </span>
+                <span className="mt-0.5 block text-[16px] leading-snug font-extrabold text-ink">
+                  {s.label}
+                </span>
+                <span className="mt-1.5 inline-flex rounded-full bg-[#f8f1f4] px-2 py-0.5 text-[10.5px] font-semibold text-ink/60">
+                  1순위 {s.primaryChannel}
+                </span>
+              </span>
+            </button>
+            {isOpen && (
+              <div id={panelId} className="border-t border-line px-4 pt-3.5 pb-4">
+                <p className="text-[13px] leading-relaxed text-ink/60">{s.summary}</p>
+                <p className="mt-2 text-[12px] leading-relaxed text-ink/65">
+                  <b className="text-mint-strong">🗺️ 밀착 매트릭스</b> · {plan.vibe}
+                </p>
+                <ul className="mt-2.5 flex flex-col gap-1.5 rounded-xl border border-line bg-bg/60 px-3 py-2.5">
+                  {plan.channels.map((ch) => (
+                    <li key={ch.key} className="text-[12.5px] leading-snug text-ink/75">
+                      <b className="font-bold text-ink">
+                        <span aria-hidden>{ch.emoji}</span> {ch.label}
+                      </b>
+                      <span className="mt-0.5 block text-[12px] text-ink/60">
+                        {ch.fills.join(" · ")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2.5 rounded-xl bg-[#faf4f7] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-ink/70">
+                  {s.prescription}
+                </p>
+              </div>
+            )}
           </article>
         );
       })}

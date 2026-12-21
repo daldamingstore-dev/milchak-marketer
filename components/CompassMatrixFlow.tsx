@@ -6,13 +6,22 @@ import { COMPASS_MATRIX_CONCEPT } from "@/lib/matrixPlan";
 export default function CompassMatrixFlow({
   className = "",
   tone = "light",
+  concise = false,
 }: {
   className?: string;
   /** dark = 딥 플럼 히어로 위 / light = 웜 아이보리 본문 위 */
   tone?: "light" | "dark";
+  /** true면 카드마다 핵심 1문장만 남긴 간결 버전(랜딩 01 섹션용) */
+  concise?: boolean;
 }) {
   const c = COMPASS_MATRIX_CONCEPT;
   const dark = tone === "dark";
+  const compactCopy = {
+    compass: "10문항 정밀 진단 + 비즈니스 DNA 16문항으로 내 위치 각도를 계산해, 1순위 주력 채널과 처방을 알려 줘요.",
+    matrix: "우리 가게가 선 4분면의 4대 채널별 실행 항목을 알려 드려요.",
+  };
+  const compassLine = concise ? compactCopy.compass : c.compass.role;
+  const matrixLine = concise ? compactCopy.matrix : c.matrix.role;
   const cardBase = dark
     ? "rounded-2xl border border-white/12 bg-white/[0.05] p-4"
     : "rounded-2xl border border-line bg-white p-4 shadow-sm";
@@ -42,15 +51,17 @@ export default function CompassMatrixFlow({
               dark ? "text-white/70" : "text-ink/70"
             }`}
           >
-            {c.compass.role}
+            {compassLine}
           </p>
-          <p
-            className={`mt-2 text-[12px] leading-relaxed ${
-              dark ? "text-white/45" : "text-ink/50"
-            }`}
-          >
-            {c.compass.how}
-          </p>
+          {!concise && (
+            <p
+              className={`mt-2 text-[12px] leading-relaxed ${
+                dark ? "text-white/45" : "text-ink/50"
+              }`}
+            >
+              {c.compass.how}
+            </p>
+          )}
         </article>
 
         <div
@@ -83,24 +94,28 @@ export default function CompassMatrixFlow({
               dark ? "text-white/70" : "text-ink/70"
             }`}
           >
-            {c.matrix.role}
+            {matrixLine}
           </p>
-          <p
-            className={`mt-2 text-[12px] leading-relaxed ${
-              dark ? "text-white/45" : "text-ink/50"
-            }`}
-          >
-            {c.matrix.how}
-          </p>
+          {!concise && (
+            <p
+              className={`mt-2 text-[12px] leading-relaxed ${
+                dark ? "text-white/45" : "text-ink/50"
+              }`}
+            >
+              {c.matrix.how}
+            </p>
+          )}
         </article>
       </div>
-      <p
-        className={`mt-3 text-center text-[13.5px] font-bold ${
-          dark ? "text-[#E8B89A]" : "text-mint-strong"
-        }`}
-      >
-        🧭 {c.flow}
-      </p>
+      {!concise && (
+        <p
+          className={`mt-3 text-center text-[13.5px] font-bold ${
+            dark ? "text-[#E8B89A]" : "text-mint-strong"
+          }`}
+        >
+          🧭 {c.flow}
+        </p>
+      )}
     </section>
   );
 }
