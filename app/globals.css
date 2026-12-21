@@ -134,3 +134,52 @@ body {
   background-clip: text;
   color: transparent;
 }
+
+/* 랜딩 핵심 기능 시트: 모바일은 아래에서 올라오고 데스크톱은 중앙 모달로 떠오릅니다.
+   애니메이션이 끝나면 transform이 남지 않아(채움 모드 없음) 안쪽 모달의 fixed 위치가 그대로 유지됩니다. */
+@keyframes mil-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes mil-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes mil-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.mil-sheet-backdrop {
+  animation: mil-fade-in 160ms ease-out;
+}
+.mil-sheet-panel {
+  animation: mil-sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 768px) {
+  .mil-sheet-panel {
+    animation-name: mil-modal-in;
+    animation-duration: 200ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mil-sheet-backdrop,
+  .mil-sheet-panel {
+    animation: none;
+  }
+}
