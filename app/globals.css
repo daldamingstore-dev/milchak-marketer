@@ -134,15 +134,3 @@ body {
   background-clip: text;
   color: transparent;
 }
-
-/* 3D 나침반 비주얼 카드 뒤 은은한 로즈골드 글로우 */
-.mil-compass-glow {
-  border-radius: 40px;
-  background: radial-gradient(
-    circle at 68% 62%,
-    rgba(242, 166, 190, 0.32),
-    rgba(232, 184, 154, 0.14) 42%,
-    transparent 70%
-  );
-  filter: blur(28px);
-}

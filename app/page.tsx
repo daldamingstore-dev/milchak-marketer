@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import BrandLogo from "@/components/Logo";
 import CompassMatrixFlow from "@/components/CompassMatrixFlow";
@@ -12,13 +11,15 @@ import {
   SubscribeButton,
 } from "@/components/landing/LandingClient";
 import { KIT_CHANNELS, textLength } from "@/lib/channelKit";
-import { AI_TRIAL_LIMIT, PLAN_CARD_LIST, TRIAL_NOTE } from "@/lib/plans";
+import { AI_TRIAL_LIMIT, PLAN_CARD_LIST } from "@/lib/plans";
 import { SAMPLE_BRAND, SAMPLE_COACH_EXAMPLES, sampleKit } from "@/lib/sample";
 
 // 밀착마케터 쇼룸형 하이브리드 랜딩 (/)
 // 2026-12-20 하이엔드 리뉴얼: 딥 플럼 블랙 × 로즈 핑크 × 샴페인 골드 × 웜 아이보리 (「밀착 명함」 쇼룸 패밀리 톤)
-// 상단 딥 플럼 히어로(3D 로즈골드 나침반 비주얼) + 웜 아이보리 클린 본문. 비로그인·미인증 사용자는
-// 샘플 가게 '온기제과' 기준 맛보기 미리보기만 보고, [초대 쿠폰으로 7일 시작 →]로 가입합니다.
+// 상단 딥 플럼 히어로(2026-12-22 미니멀 타이포 중심 다이어트: 3D 나침반 카드·요약 박스 4개 제거,
+// 390px 첫 화면 안에 배지·헤드라인·서브카피·CTA·한 줄 지표만 여백 있게) + 웜 아이보리 클린 본문.
+// 비로그인·미인증 사용자는 샘플 가게 '온기제과' 기준 맛보기 미리보기만 보고,
+// [초대 쿠폰으로 7일 시작 →]로 가입합니다.
 
 const CARD_SWATCHES: {
   name: string;
@@ -113,7 +114,7 @@ function SectionHead({
   icon,
 }: {
   no: string;
-  kicker: string;
+  kicker: React.ReactNode;
   title: React.ReactNode;
   desc: React.ReactNode;
   /** 제목 줄 우측 상단에 놓을 작은 비주얼(예: 01 미니 나침반) */
@@ -147,8 +148,8 @@ export default function LandingPage() {
       <HomeRedirectIfActive />
 
       {/* ── 하이엔드 딥 플럼 히어로 ─────────────────────────────── */}
-      <header className="mil-hero-grid relative overflow-hidden bg-night text-white">
-        <div className="relative mx-auto w-full max-w-6xl px-5 pt-4 pb-10 lg:px-10 lg:pt-6 lg:pb-16">
+      <header className="mil-hero-grid relative flex min-h-dvh flex-col overflow-hidden bg-night text-white lg:min-h-0">
+        <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pt-4 pb-7 lg:px-10 lg:pt-6 lg:pb-14">
           <nav className="flex items-center justify-between gap-2">
             <BrandLogo href="/" tone="light" showTagline={false} />
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -173,117 +174,75 @@ export default function LandingPage() {
             </div>
           </nav>
 
-          <div className="mt-7 grid items-center gap-7 lg:mt-12 lg:grid-cols-[1.04fr_0.96fr] lg:gap-12">
-            <div className="min-w-0">
-              <p className="inline-flex items-center gap-2 rounded-full border border-[#F2A6BE]/30 bg-[#F2A6BE]/[0.08] px-3 py-1 text-[11.5px] font-semibold tracking-[0.02em] text-[#F5B6CA]">
+          <div className="flex flex-1 flex-col items-center justify-center py-8 text-center sm:py-12 lg:py-24">
+            <div className="w-full min-w-0">
+              <p className="inline-flex items-center gap-2 rounded-full border border-[#F2A6BE]/30 bg-[#F2A6BE]/[0.08] px-3.5 py-1.5 text-[11.5px] font-semibold tracking-[0.04em] text-[#F5B6CA]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#E8B89A]" aria-hidden />
                 소상공인 AI 마케팅 비서 · BETA
               </p>
-              <h1 className="mt-4 text-[27px] leading-[1.25] font-extrabold tracking-[-0.03em] break-keep text-white sm:text-[40px] lg:text-[46px]">
+              <h1 className="mt-6 text-[30px] leading-[1.32] font-extrabold tracking-[-0.03em] break-keep text-white sm:mt-7 sm:text-[48px] sm:leading-[1.24] lg:text-[58px]">
                 열심히 올리는데 매출이
                 <br />
                 안 오르는 이유,
                 <br />
                 <span className="mil-text-rosegold">방향이 달라서입니다.</span>
               </h1>
-              <p className="mt-3.5 max-w-xl text-[14px] leading-[1.72] break-keep text-white/70 sm:mt-5 sm:text-[15.5px]">
-                <b className="font-bold text-white">7년·1,500명 현장 데이터</b>로 찾은{" "}
-                <span className="font-bold text-[#F5B2C8]">내 가게 밀착 나침반</span>.{" "}
-                <br className="hidden sm:block" />
-                <span className="font-semibold text-[#E8B89A]">채널 최적화 세팅</span>부터{" "}
-                <span className="font-semibold text-[#E8B89A]">매일의 콘텐츠</span>까지,{" "}
-                <span className="font-bold text-[#F5B2C8]">전담 밀착 비서가 매출로 연결</span>해
-                드립니다.
+              <p className="mx-auto mt-5 max-w-[335px] text-[14.5px] leading-[1.75] break-keep text-balance text-white/65 sm:mt-6 sm:max-w-xl sm:text-[17px]">
+                <b className="font-bold text-white">7년·1,500명 데이터</b>로
+                <br className="sm:hidden" />{" "}
+                <span className="font-bold text-[#F5B2C8]">내 가게 방향</span>부터{" "}
+                <span className="font-semibold text-[#E8B89A]">4대 채널 실행</span>까지.
               </p>
 
-              <div className="mt-5 flex items-stretch gap-2 sm:mt-7">
-                <StartCta className="mil-cta-rose inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-4 text-[15px] font-extrabold whitespace-nowrap transition active:scale-[0.99] sm:h-14 sm:flex-none sm:rounded-2xl sm:px-6 sm:text-[16px]">
+              <div className="mt-8 flex w-full items-stretch justify-center gap-2 sm:mt-9">
+                <StartCta className="mil-cta-rose inline-flex h-[52px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl px-4 text-[15px] font-extrabold whitespace-nowrap transition active:scale-[0.99] sm:h-14 sm:flex-none sm:px-8 sm:text-[16.5px]">
                   초대 쿠폰으로 7일 시작 <span aria-hidden>→</span>
                 </StartCta>
                 <SubscribeButton
                   plan="pro"
-                  className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E8B89A]/60 bg-white/[0.05] px-4 text-[15px] font-bold whitespace-nowrap text-[#F5D9C6] transition hover:bg-white/10 sm:h-14 sm:rounded-2xl sm:px-6 sm:text-[16px]"
+                  className="inline-flex h-[52px] shrink-0 items-center justify-center rounded-2xl border border-[#E8B89A]/50 bg-white/[0.05] px-4 text-[15px] font-bold whitespace-nowrap text-[#F5D9C6] transition hover:bg-white/10 sm:h-14 sm:px-8 sm:text-[16.5px]"
                 >
                   구독하기
                 </SubscribeButton>
               </div>
-              <p className="mt-2.5 text-[11.5px] leading-relaxed text-white/50">
-                {TRIAL_NOTE} · 체험 기간 AI {AI_TRIAL_LIMIT}회
+              <p className="mt-3.5 text-[11.5px] leading-relaxed tracking-[0.01em] text-white/45">
+                카드 등록 0원 · 자동결제 없음 · 체험 AI {AI_TRIAL_LIMIT}회
               </p>
-            </div>
-
-            {/* 럭셔리 3D 로즈골드 나침반 비주얼 카드 */}
-            <div className="relative mx-auto w-full max-w-[440px] lg:max-w-[460px]">
-              <div
-                className="mil-compass-glow pointer-events-none absolute -inset-6"
-                aria-hidden
-              />
-              <figure className="relative rounded-[28px] bg-gradient-to-br from-[#F2A6BE]/75 via-[#E8B89A]/40 to-[#3A1B4D]/70 p-px shadow-[0_34px_90px_-34px_rgba(242,166,190,0.55)]">
-                <div className="relative aspect-[16/10] overflow-hidden rounded-[27px] bg-[#140C1C] sm:aspect-[16/9] lg:aspect-[4/3]">
-                  <Image
-                    src="/images/hero-compass.jpg"
-                    alt="로즈골드 3D 밀착 나침반 — 내 가게의 방향을 찾아주는 나침반"
-                    fill
-                    sizes="(max-width: 1024px) 360px, 460px"
-                    className="object-cover object-[64%_70%]"
-                    preload
-                  />
-                  <div
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-[#140C1C]/65 via-transparent to-[#140C1C]/5"
-                    aria-hidden
-                  />
-                  <div className="absolute top-3.5 right-4 left-4">
-                    <p className="text-[9.5px] font-bold tracking-[0.28em] text-[#E8B89A]">
-                      MILCHAK COMPASS
-                    </p>
-                    <p className="mt-1 text-[13.5px] leading-tight font-bold text-white">
-                      내 가게 밀착 나침반
-                    </p>
-                  </div>
-                  <div className="absolute right-4 bottom-3.5 left-4 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F2A6BE]/30 bg-[#140C1C]/55 px-2.5 py-1 text-[10.5px] font-semibold whitespace-nowrap text-white/90 backdrop-blur-sm">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#F2A6BE]" aria-hidden />
-                      0°~359° 정밀 나침반 처방
-                    </span>
-                  </div>
-                </div>
-              </figure>
             </div>
           </div>
 
-          <dl className="mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:grid-cols-4 sm:gap-2.5">
-            {[
-              ["200종", "카드뉴스 템플릿"],
-              ["4대 채널", "플레이스·당근·인스타·구글"],
-              ["0°~359°", "동적 나침반 처방"],
-              ["SEO·GEO·AEO", "AI 검색 최적화"],
-            ].map(([v, l]) => (
-              <div
-                key={l}
-                className="rounded-2xl border border-[#F2A6BE]/15 bg-white/[0.03] px-3.5 py-2.5 sm:py-3"
-              >
-                <dt className="text-[16px] leading-none font-extrabold text-[#F2A6BE] tabular-nums sm:text-[17px]">
-                  {v}
-                </dt>
-                <dd className="mt-1.5 text-[11px] leading-snug text-white/55 sm:text-[11.5px]">
-                  {l}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <div className="border-t border-white/[0.08] pt-5">
+            <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] leading-none font-medium tracking-[0.01em] text-white/45 tabular-nums sm:gap-x-2.5 sm:text-[12.5px]">
+              <span>
+                <b className="font-semibold text-white/70">1,500명</b> 현장 데이터
+              </span>
+              <span className="text-white/20" aria-hidden>
+                ·
+              </span>
+              <span>
+                <b className="font-semibold text-white/70">16종</b> 비즈니스 DNA
+              </span>
+              <span className="text-white/20" aria-hidden>
+                ·
+              </span>
+              <span>
+                <b className="font-semibold text-white/70">4대 채널</b> 실행
+              </span>
+            </p>
+          </div>
         </div>
         <div className="h-px bg-gradient-to-r from-transparent via-[#E8B89A]/45 to-transparent" />
       </header>
 
       {/* 맛보기 안내 띠 */}
       <div className="border-b border-line bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-5 py-3 lg:px-10">
-          <p className="text-[12.5px] text-ink/55">
-            아래 쇼룸은 모두 <b className="text-ink">샘플 가게 {SAMPLE_BRAND.name}</b> 기준
-            맛보기 미리보기예요. 실제 내 가게 정보 입력·AI 생성·복사·PNG 저장·밀착코치
-            질문은 이용권을 열면 바로 됩니다.
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3 lg:px-10">
+          <p className="text-[12px] leading-relaxed break-keep text-ink/50 sm:text-[12.5px]">
+            아래 쇼룸은{" "}
+            <b className="font-semibold text-ink/75">샘플 가게 {SAMPLE_BRAND.name}</b> 기준
+            맛보기예요. 실제 기능은 이용권을 열면 바로 써요.
           </p>
-          <span className="inline-flex items-center gap-1 rounded-full border border-rose/25 bg-rose-soft px-2.5 py-1 text-[11px] font-bold text-rose-strong">
+          <span className="hidden shrink-0 items-center gap-1 rounded-full border border-rose/25 bg-rose-soft px-2.5 py-1 text-[11px] font-bold whitespace-nowrap text-rose-strong sm:inline-flex">
             <span className="h-1.5 w-1.5 rounded-full bg-rose" aria-hidden />
             밀착 명함처럼 한눈에 보는 쇼룸
           </span>
@@ -295,7 +254,12 @@ export default function LandingPage() {
         <section id="compass" className="mx-auto max-w-6xl px-5 py-14 lg:px-10 lg:py-20">
           <SectionHead
             no="01"
-            kicker="밀착 나침반 → 밀착 매트릭스 · 비즈니스 DNA 16종"
+            kicker={
+              <>
+                밀착 나침반 → 밀착 매트릭스
+                <span className="hidden sm:inline"> · 비즈니스 DNA 16종</span>
+              </>
+            }
             icon={
               <CompassMark className="h-[52px] w-[52px] drop-shadow-[0_10px_20px_rgba(242,166,190,0.38)] sm:h-[60px] sm:w-[60px] lg:h-[68px] lg:w-[68px]" />
             }
@@ -306,7 +270,7 @@ export default function LandingPage() {
                 <br className="hidden sm:block" /> 그 각도에 맞는 4대 채널 실행표를 드려요.
               </>
             }
-            desc="밀착 나침반(0°~359°)은 100점 정밀 진단 + 비즈니스 DNA 16문항으로 지금 우리 가게가 어느 방향으로 가야 하는지 잡는 방향 나침반이에요. 밀착 매트릭스는 나침반으로 방향을 잡은 뒤 4대 채널(인스타그램·네이버 플레이스·당근·구글)에 무엇을 채울지 짜 주는 실행 전략표예요."
+            desc="밀착 나침반(0°~359°)으로 방향을 잡고, 그 각도에 맞는 4대 채널 실행표가 밀착 매트릭스예요."
           />
           <CompassMatrixFlow className="mb-8" />
           <div className="mb-8 flex justify-center">
