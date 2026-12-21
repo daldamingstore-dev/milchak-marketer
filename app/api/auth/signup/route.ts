@@ -1,4 +1,6 @@
 import { checkProfile, MIN_PASSWORD, type SignupProfile } from "@/lib/signup";
+import { applyReferralCode } from "@/lib/referral";
+import { normalizeReferralCode } from "@/lib/referralShared";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 // 회원가입: 메일 확인 없이 '확인 완료' 상태로 계정을 만듭니다(서버 비밀 키, 서버에서만).
@@ -27,8 +29,10 @@ function tooMany(ip: string): boolean {
   return false;
 }
 
-const json = (body: { ok: boolean; message: string }, status = 200) =>
-  Response.json(body, { status, headers: { "cache-control": "no-store" } });
+const json = (
+  body: { ok: boolean; message: string; referral?: { applied: boolean; message: string } },
+  status = 200,
+) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
@@ -47,6 +51,8 @@ export async function POST(request: Request) {
     industry: str(body.industry),
     age_group: str(body.age_group) as SignupProfile["age_group"],
   };
+
+  const referralCode = normalizeReferralCode(body.referral_code ?? body.ref ?? "");
 
   if (!EMAIL_RE.test(email) || email.length > MAX_EMAIL) {
     return json(
@@ -77,7 +83,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { error } = await createServerSupabase().auth.admin.createUser({
+    const { data: created, error } = await createServerSupabase().auth.admin.createUser({
       email,
       password,
       email_confirm: true,
@@ -103,8 +109,33 @@ export async function POST(request: Request) {
       }
       throw new Error(error.code ?? error.message);
     }
-    console.log(`[signup] ok age_group=${profile.age_group}`);
-    return json({ ok: true, message: "가입했어요." });
+
+    // 추천인 코드(선택)가 있으면 가입 직후 바로 등록:
+    // 추천인에게 'AI 10회 즉시 리셋권' 1장 누적 + 이 신규 친구에게 첫 AI +10회 보너스.
+    // 실패해도 가입은 그대로 성공시키고, 안내 문구만 돌려줍니다(가입 직후 /referral 에서 다시 입력 가능).
+    let referral: { applied: boolean; message: string } | undefined;
+    const newUserId = created?.user?.id;
+    if (referralCode && newUserId) {
+      try {
+        const r = await applyReferralCode(newUserId, referralCode);
+        referral = { applied: r.ok, message: r.message };
+      } catch (e) {
+        console.log(
+          `[signup] 추천인 코드 처리 실패 reason="${e instanceof Error ? e.message : String(e)}"`,
+        );
+        referral = {
+          applied: false,
+          message: "추천인 코드를 확인하지 못했어요. 가입 후 추천인 화면에서 다시 입력해 주세요.",
+        };
+      }
+    }
+
+    console.log(`[signup] ok age_group=${profile.age_group} referral=${referral?.applied ? "yes" : "no"}`);
+    return json({
+      ok: true,
+      message: "가입했어요.",
+      ...(referral ? { referral } : {}),
+    });
   } catch (e) {
     console.log(
       `[signup] 실패 reason="${e instanceof Error ? e.message : String(e)}"`,

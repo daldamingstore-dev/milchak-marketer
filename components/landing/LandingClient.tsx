@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import CompassAngleGuide from "@/components/CompassAngleGuide";
 import CustomerCompass, { COMPASS_TINTS } from "@/components/CustomerCompass";
 import { compassPointAtAngle, COMPASS_SECTORS } from "@/lib/compass";
+import { MATRIX_QUADRANTS } from "@/lib/matrixPlan";
+import type { PlanKey } from "@/lib/plans";
 import { useAuth } from "@/lib/supabase/useAuth";
 import { openPaywall, useEntitlement } from "@/lib/useEntitlement";
 
@@ -137,9 +141,14 @@ export function CompassDemo() {
         </div>
       </div>
       <p className="mt-3 text-center text-[12px] leading-relaxed text-ink/55">
-        고객 답변·점수에 따라 0°~360° 사이 각도가 계산되고, 그 각도의 1순위 채널과 처방이
+        고객 답변·점수에 따라 0°~359° 사이 각도가 계산되고, 그 각도의 1순위 채널과 처방이
         바로 바뀝니다.
       </p>
+      <CompassAngleGuide
+        point={point}
+        compact
+        className="mt-4 w-full max-w-[440px] text-left"
+      />
     </div>
   );
 }
@@ -205,6 +214,28 @@ export function StartCta({
   );
 }
 
+/** 랜딩 [구독하기] — 비로그인은 선택한 요금제를 들고 로그인/간편 가입으로, 로그인 상태면 /pricing 으로 */
+export function SubscribeButton({
+  plan,
+  children,
+  className = "",
+}: {
+  plan: PlanKey;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const auth = useAuth();
+  const href =
+    auth.status === "in"
+      ? `/pricing?plan=${plan}`
+      : `/login?plan=${plan}&mode=signup&next=${encodeURIComponent(`/pricing?plan=${plan}`)}`;
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
+}
+
 export function LandingSectorCards() {
   const keys = ["local-proof", "national-proof", "national-mood", "local-mood"] as const;
   return (
@@ -212,6 +243,7 @@ export function LandingSectorCards() {
       {keys.map((k) => {
         const s = COMPASS_SECTORS[k];
         const t = COMPASS_TINTS[k];
+        const plan = MATRIX_QUADRANTS[k];
         return (
           <article key={k} className="mil-card relative flex flex-col overflow-hidden p-5">
             <span
@@ -237,17 +269,24 @@ export function LandingSectorCards() {
             </div>
             <h3 className="mt-1.5 text-[17px] leading-snug font-bold">{s.label}</h3>
             <p className="mt-1 text-[13px] text-ink/55">{s.summary}</p>
-            <p className="mt-2.5 rounded-xl bg-[#faf4f7] px-3.5 py-2.5 text-[13px] leading-relaxed text-ink/75">
-              {s.prescription}
+            <p className="mt-2.5 text-[12px] leading-relaxed text-ink/65">
+              <b className="text-mint-strong">🗺️ 밀착 매트릭스</b> · {plan.vibe}
             </p>
-            <ul className="mt-2.5 flex flex-col gap-1">
-              {s.checklist.map((c) => (
-                <li key={c} className="flex gap-1.5 text-[12.5px] leading-snug text-ink/65">
-                  <span className="font-bold text-mint-strong">✓</span>
-                  {c}
+            <ul className="mt-2 flex flex-col gap-1.5 rounded-xl border border-line bg-bg/60 px-3 py-2.5">
+              {plan.channels.map((ch) => (
+                <li key={ch.key} className="text-[12.5px] leading-snug text-ink/75">
+                  <b className="font-bold text-ink">
+                    <span aria-hidden>{ch.emoji}</span> {ch.label}
+                  </b>
+                  <span className="mt-0.5 block text-[12px] text-ink/60">
+                    {ch.fills.join(" · ")}
+                  </span>
                 </li>
               ))}
             </ul>
+            <p className="mt-2.5 rounded-xl bg-[#faf4f7] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-ink/70">
+              {s.prescription}
+            </p>
           </article>
         );
       })}

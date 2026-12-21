@@ -9,6 +9,8 @@ import {
 } from "@/lib/entitlement";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getUserFromRequest } from "@/lib/supabase/auth";
+import { attachPendingSignupBonus } from "@/lib/referral";
+import { bonusPeriodKey, getRemaining } from "@/lib/usage";
 import { AI_TRIAL_LIMIT } from "@/lib/plans";
 
 // 무료 체험 쿠폰 등록(기본 7일). 카드 등록·자동 결제 0원.
@@ -167,6 +169,18 @@ export async function POST(request: Request) {
       .abortSignal(AbortSignal.timeout(5_000));
     if (entErr) throw new Error(`${entErr.code ?? ""} ${entErr.message}`.trim());
 
+    // 추천인 코드로 가입해 대기 중이던 첫 AI +10회 보너스('trial')를 이번 체험 기간에 붙입니다.
+    await attachPendingSignupBonus(user.id, bonusPeriodKey({
+      status: "active",
+      plan: "coupon",
+      planLabel: "",
+      expiresAt,
+      startedAt: nowIso,
+      daysLeft: days,
+      isAdmin: false,
+      dbReady: true,
+    }));
+
     await db
       .from("coupons")
       .update({ used_count: used + 1 })
@@ -174,10 +188,20 @@ export async function POST(request: Request) {
       .abortSignal(AbortSignal.timeout(5_000));
 
     const info = await getEntitlementForUser(user.id, user.email);
+    // 추천인 코드로 가입해 받은 첫 AI +10회 보너스가 있으면 안내에 함께 적어 줍니다.
+    let bonusNote = "";
+    try {
+      const rem = await getRemaining(user.id, info);
+      if (rem.bonus > 0) {
+        bonusNote = ` 추천인 보너스 +${rem.bonus}회가 더해져 이번 체험 기간 AI ${rem.limit + rem.bonus}회를 쓸 수 있어요.`;
+      }
+    } catch {
+      // 보너스 안내는 실패해도 쿠폰 등록은 그대로 성공
+    }
     return json({
       ok: true,
       dbReady: true,
-      message: `초대 쿠폰으로 ${days}일 무료 체험 이용권이 열렸어요. AI ${AI_TRIAL_LIMIT}회가 함께 열립니다. ${
+      message: `초대 쿠폰으로 ${days}일 무료 체험 이용권이 열렸어요. AI ${AI_TRIAL_LIMIT}회가 함께 열립니다.${bonusNote} ${
         info.expiresAt
           ? new Date(info.expiresAt).toLocaleDateString("ko-KR", {
               timeZone: "Asia/Seoul",

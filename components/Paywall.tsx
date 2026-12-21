@@ -149,10 +149,10 @@ function PlanRequestButton({ plan }: { plan: PlanKey }) {
   if (auth.status !== "in") {
     return (
       <Link
-        href="/login"
-        className="flex h-11 w-full items-center justify-center rounded-xl bg-navy text-[14px] font-bold text-white"
+        href={`/login?plan=${plan}&mode=signup&next=${encodeURIComponent(`/pricing?plan=${plan}`)}`}
+        className="flex min-h-11 w-full items-center justify-center rounded-xl bg-navy px-2 text-center text-[13.5px] font-bold text-white"
       >
-        로그인 후 신청하기
+        구독하기 →
       </Link>
     );
   }

@@ -2,12 +2,13 @@ import { connection } from "next/server";
 import { checkAdmin } from "@/lib/admin";
 import { daysLeftUntil, isMissingTable, planLabel } from "@/lib/entitlement";
 import { PLAN_CARDS, isPaidPlan, type PlanKey } from "@/lib/plans";
+import { attachPendingSignupBonus } from "@/lib/referral";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 // 대표 전용 /admin — 요금제 결제 신청 목록과 1클릭 승인.
 // GET  → { ok, dbReady, requests: AdminRequest[] }
 // POST { id, action: "approve" | "reject" } → { ok, dbReady, message }
-// 승인하면 member_entitlements 에 그 요금제로 30일 이용권을 열어 줍니다.
+// 승인하면 member_entitlements 에 그 요금제로 30일 이용권을 열어 줍니다(추천인 대기 보너스도 현재 기간에 붙임).
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -142,6 +143,13 @@ export async function POST(request: Request) {
       )
       .abortSignal(AbortSignal.timeout(5_000));
     if (entErr) throw new Error(`${entErr.code ?? ""} ${entErr.message}`.trim());
+
+    // 추천인 코드로 가입해 대기 중이던 첫 AI +10회 보너스를 이번 구독 기간에 붙입니다.
+    const kst = new Date(now.getTime() + 9 * 3_600_000);
+    await attachPendingSignupBonus(
+      req.user_id,
+      `month:${kst.getUTCFullYear()}-${String(kst.getUTCMonth() + 1).padStart(2, "0")}`,
+    );
 
     const { error: upErr } = await db
       .from("subscription_requests")

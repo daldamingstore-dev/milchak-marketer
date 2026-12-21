@@ -13,6 +13,8 @@ import { USAGE_EVENT } from "@/lib/usageEvents";
 interface UsageInfo {
   remaining: number;
   limit: number;
+  bonus: number;
+  tokensAvailable: number;
   unlimited: boolean;
   scope: "trial" | "month" | "unlimited" | "locked";
 }
@@ -24,6 +26,8 @@ async function fetchRemaining(): Promise<UsageInfo | null> {
     const data = (await res.json()) as {
       remaining?: unknown;
       limit?: unknown;
+      bonus?: unknown;
+      tokensAvailable?: unknown;
       unlimited?: unknown;
       scope?: unknown;
     };
@@ -38,6 +42,9 @@ async function fetchRemaining(): Promise<UsageInfo | null> {
     return {
       remaining: data.remaining,
       limit: typeof data.limit === "number" ? data.limit : 0,
+      bonus: typeof data.bonus === "number" ? data.bonus : 0,
+      tokensAvailable:
+        typeof data.tokensAvailable === "number" ? data.tokensAvailable : 0,
       unlimited: data.unlimited === true,
       scope,
     };
@@ -69,7 +76,7 @@ export default function AuthStatus({ auth }: { auth: AuthState }) {
       setUsage((prev) =>
         prev
           ? { ...prev, remaining: n }
-          : { remaining: n, limit: 0, unlimited: false, scope: "month" },
+          : { remaining: n, limit: 0, bonus: 0, tokensAvailable: 0, unlimited: false, scope: "month" },
       );
     };
     window.addEventListener(USAGE_EVENT, onUsage);
@@ -101,7 +108,7 @@ export default function AuthStatus({ auth }: { auth: AuthState }) {
 
   const ratio =
     usage && usage.limit > 0
-      ? Math.max(0, Math.min(1, usage.remaining / usage.limit))
+      ? Math.max(0, Math.min(1, usage.remaining / (usage.limit + usage.bonus)))
       : 0;
 
   return (
@@ -124,6 +131,22 @@ export default function AuthStatus({ auth }: { auth: AuthState }) {
           </div>
         )}
         {usage && <p className="mt-2 text-[12px] text-ink/45">{usageHint(usage)}</p>}
+        {usage && !usage.unlimited && usage.bonus > 0 && (
+          <p className="mt-1 text-[11.5px] font-semibold text-mint-strong tabular-nums">
+            리셋권 보너스 +{usage.bonus}회 포함
+          </p>
+        )}
+        <Link
+          href="/referral"
+          className="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-mint-soft px-2.5 py-2 text-[12px] font-bold text-mint-strong transition hover:brightness-95"
+        >
+          <span>🎁 친구 초대 → AI 10회 리셋권</span>
+          <span className="shrink-0 tabular-nums">
+            {usage && usage.tokensAvailable > 0
+              ? `${usage.tokensAvailable}장 보유`
+              : "+10회"}
+          </span>
+        </Link>
       </div>
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-[13px] text-ink/60">{auth.email}</span>

@@ -115,10 +115,10 @@ export function MatrixSection({
 
   if (!matrix) {
     return (
-      <section aria-label="4방향 밀착 나침반" className={className}>
-        <Title no={1} title="4방향 밀착 나침반" />
+      <section aria-label="밀착 매트릭스 · 4대 채널 실행표" className={className}>
+        <Title no={1} title="밀착 매트릭스 · 4대 채널 실행표" />
         <p className="mt-1 text-[13px] text-ink/45">
-          밀착 채널 매트릭스 — 가로축(동네 ↔ 온라인) × 세로축(실력·검증 ↔ 분위기·감성)
+          밀착 매트릭스 — 가로축(동네 상권 ↔ 온라인 확장) × 세로축(실력·검증 ↔ 분위기·감성) 4분면
         </p>
         <p className="mt-3 text-[15px] text-ink/60">
           이 결과는 4방향 고객 나침반이 생기기 전에 만든 진단이에요. 새로
@@ -134,17 +134,17 @@ export function MatrixSection({
   ].join("\n");
   return (
     <section
-      aria-label="4방향 밀착 나침반 (밀착 채널 매트릭스)"
+      aria-label="밀착 매트릭스 · 4대 채널 실행표"
       className={className}
     >
       <Title
         no={1}
-        title="4방향 밀착 나침반"
+        title="밀착 매트릭스 · 4대 채널 실행표"
         example={example}
         right={<CopyButton text={planText} label="채널 처방 전체" />}
       />
       <p className="mt-1 text-[13px] text-ink/45">
-        밀착 채널 매트릭스 — 가로축(동네 ↔ 온라인) × 세로축(실력·검증 ↔ 분위기·감성)
+        밀착 나침반으로 방향을 잡고, 4분면(동네 상권 ↔ 온라인 확장 × 실력·검증 ↔ 분위기·감성)에 맞춰 4대 채널에 무엇을 채울지 정리했어요
       </p>
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {/* 2×2 나침반 도표 */}

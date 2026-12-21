@@ -3,6 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import CustomerCompass from "@/components/CustomerCompass";
+import CompassAngleGuide from "@/components/CompassAngleGuide";
+import CompassMatrixFlow from "@/components/CompassMatrixFlow";
+import MatrixPlanCard from "@/components/MatrixPlanCard";
+import {
+  DnaEncyclopediaLauncher,
+  DnaTypeProfile,
+} from "@/components/DnaEncyclopedia";
 import { PreviewBanner } from "@/components/Paywall";
 import ScoreDonut from "@/app/history/ScoreDonut";
 import { STORAGE_KEYS } from "@/lib/brand";
@@ -18,6 +25,7 @@ import {
   CHECKUP_DNA_QUESTIONS,
   DEFAULT_DNA_ANSWERS,
   dnaTypeForAngle,
+  dnaTypeRangeLabel,
 } from "@/lib/dna";
 import {
   EMPTY_LEAN_CANVAS,
@@ -418,13 +426,13 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
         )}
       </section>
 
-      {/* 비즈니스 DNA · 밀착 나침반 (각도별 맞춤 처방) */}
+      {/* 🧭 밀착 나침반 (0°~359°) — 방향을 잡는 자리 */}
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[18px] font-bold">
             🧭 밀착 나침반{" "}
             <span className="text-[13px] font-semibold text-ink/45">
-              비즈니스 DNA · 각도별 맞춤 처방
+              방향 나침반 · 0°~359° · 비즈니스 DNA
             </span>
           </h2>
           <span className="rounded-full bg-navy px-3 py-1 text-[13px] font-bold text-white tabular-nums">
@@ -433,33 +441,52 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
         </div>
         <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
           가게 기본 정보·100점 진단 점수·비즈니스 DNA 16문항으로 0°~359° 사이에서 계산한
-          대표님의 현재 위치예요.{" "}
+          지금 우리 가게의 방향이에요. 나침반으로 방향을 잡고, 아래 밀착 매트릭스로
+          매일의 4대 채널 실행을 짜요.{" "}
           <span className="text-ink/45">({profileAnswersText(record.profile)})</span>
         </p>
         <div className="mt-3">
           <CustomerCompass point={compass} highlightLabel="대표님의 현재 위치" />
         </div>
-        <div className="mt-4 rounded-xl border border-line bg-white px-4 py-3 shadow-sm">
-          <p className="text-[12.5px] font-bold text-mint-strong">
-            1순위 채널 전략 · {dnaType.emoji} {dnaType.name}
-          </p>
-          <p className="mt-0.5 text-[13px] leading-relaxed text-ink/70">{dnaType.strategy}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Link
-              href="/channel-kit"
-              className="inline-flex min-h-10 items-center rounded-xl bg-navy px-3.5 py-2 text-[14px] font-semibold text-white shadow-sm hover:bg-slate-800"
-            >
-              채널 최적화에서 1순위 채널로 만들기 →
-            </Link>
-            <Link
-              href="/studio"
-              className="inline-flex min-h-10 items-center rounded-xl border border-line bg-white px-3.5 py-2 text-[14px] font-semibold shadow-sm hover:bg-bg"
-            >
-              콘텐츠 스튜디오에서 원고 보기 →
-            </Link>
+        <CompassAngleGuide point={compass} className="mt-4" />
+      </section>
+
+      {/* 🧬 내 비즈니스 DNA 유형 상세 (강점·주의점·추천 채널·핵심 액션) + 16종 전체 도감 */}
+      <section className={card} aria-label="내 비즈니스 DNA 유형 상세">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p className="text-[12px] font-bold text-mint-strong">
+              🧬 비즈니스 DNA 16종 중 내 유형
+            </p>
+            <h2 className="mt-0.5 text-[20px] leading-snug font-extrabold">
+              {dnaType.emoji} {dnaType.name}
+            </h2>
+            <p className="mt-0.5 text-[13px] text-ink/60">{dnaType.tagline}</p>
           </div>
+          <span className="shrink-0 rounded-full bg-mint-soft px-2.5 py-1 text-[11.5px] font-bold text-mint-strong tabular-nums">
+            {compass.angle}° · {dnaTypeRangeLabel(dnaType)}
+          </span>
+        </div>
+        <DnaTypeProfile type={dnaType} className="mt-3" />
+        <div className="mt-4 flex flex-wrap gap-2">
+          <DnaEncyclopediaLauncher currentAngle={compass.angle} />
+          <Link
+            href="/channel-kit"
+            className="inline-flex min-h-11 items-center rounded-xl bg-navy px-3.5 py-2 text-[14px] font-semibold text-white shadow-sm hover:bg-slate-800"
+          >
+            채널 최적화에서 1순위 채널로 만들기 →
+          </Link>
+          <Link
+            href="/studio"
+            className="inline-flex min-h-11 items-center rounded-xl border border-line bg-white px-3.5 py-2 text-[14px] font-semibold shadow-sm hover:bg-bg"
+          >
+            콘텐츠 스튜디오에서 원고 보기 →
+          </Link>
         </div>
       </section>
+
+      {/* 🗺️ 밀착 매트릭스 · 4대 채널 실행표 */}
+      <MatrixPlanCard angle={compass.angle} />
 
       {/* 비즈니스 캔버스 · 고객 가치 설계 (Step 4) */}
       {lean && hasLeanCanvasSignal(lean) && (
@@ -600,6 +627,7 @@ function CheckupPreview() {
   return (
     <div className="flex flex-col gap-4">
       <PreviewBanner sampleName={SAMPLE_BRAND.name} />
+      <CompassMatrixFlow />
       <section className={`${card} flex flex-col items-center gap-3`}>
         <div className="flex w-full items-center justify-between gap-2">
           <h2 className="text-[16px] font-bold">종합 마케팅 점수 · 맛보기</h2>
@@ -641,7 +669,15 @@ function CheckupPreview() {
         <div className="mt-3">
           <CustomerCompass point={SAMPLE_COMPASS} highlightLabel="샘플 위치" />
         </div>
-        <div className="mt-4 rounded-2xl bg-[#0F172A] px-4 py-3.5 text-white">
+        <CompassAngleGuide point={SAMPLE_COMPASS} compact className="mt-4 w-full" />
+        <div className="mt-3 w-full">
+          <DnaEncyclopediaLauncher
+            currentAngle={SAMPLE_COMPASS.angle}
+            className="w-full"
+          />
+        </div>
+        <MatrixPlanCard angle={SAMPLE_COMPASS.angle} className="mt-3 w-full" />
+        <div className="mt-4 w-full rounded-2xl bg-[#0F172A] px-4 py-3.5 text-white">
           <p className="text-[12px] font-bold text-mint">
             🧩 비즈니스 캔버스 맛보기 · {leanCanvasIndustryLabel("food")} 기준
           </p>
@@ -1693,6 +1729,17 @@ export default function CheckupView() {
                               1순위 채널 전략 · {previewDnaType.strategy}
                             </p>
                           </div>
+                          <div className="mt-3">
+                            <DnaEncyclopediaLauncher
+                              currentAngle={previewCompass.angle}
+                              className="w-full"
+                            />
+                          </div>
+                          <CompassAngleGuide
+                            point={previewCompass}
+                            compact
+                            className="mt-3"
+                          />
                         </section>
 
                         <div className="grid grid-cols-[auto_1fr] gap-2">

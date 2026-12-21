@@ -42,7 +42,10 @@ const GROUPS: {
     key: "home",
     label: "홈",
     home: { href: "/home", label: "내 마케팅 나침반", icon: icon("M4 11.5 12 4l8 7.5V20h-5v-6H9v6H4z") },
-    items: [],
+    items: [
+      { href: "/pricing", label: "요금제 · 구독하기", icon: icon("M4 7h16v10H4zM4 11h16") },
+      { href: "/referral", label: "친구 초대 · AI 10회 리셋권", icon: icon("M12 3v18M5 8h14v4H5zM7 20h10") },
+    ],
   },
   {
     key: "diagnose",
@@ -182,7 +185,7 @@ function NavGroups({
               onClick={onNavigate}
               aria-current={homeActive ? "page" : undefined}
               className={`flex h-10 items-center gap-2.5 rounded-xl px-3 text-[14px] ${
-                homeActive && g.items.length === 0
+                homeActive
                   ? "bg-navy font-semibold text-white"
                   : "font-semibold text-ink hover:bg-slate-50"
               }`}

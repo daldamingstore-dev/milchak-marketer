@@ -3,6 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { secondaryButton } from "@/components/BottomBar";
+import { PLAN_CARDS, isPaidPlan, type PlanKey } from "@/lib/plans";
+import {
+  normalizeReferralCode,
+  REFERRAL_REF_STORAGE_KEY,
+} from "@/lib/referralShared";
 import { STORAGE_KEYS } from "@/lib/brand";
 import { hasAnyAnswer, normalizeBrand } from "@/lib/questions";
 import {
@@ -17,12 +22,14 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/useAuth";
 
 // 로그인 뒤 돌아갈 곳. 앱 안 경로만 허용합니다. 기본은 새 홈(/home)이고,
-// ?start=coupon 이면 홈에서 쿠폰 입력 모달이 바로 열립니다.
+// ?start=coupon 이면 홈에서 쿠폰 입력 모달이 바로 열립니다. ?plan=pro 면 /pricing?plan=pro 로.
 function nextPath(): string {
   const params = new URLSearchParams(window.location.search);
   const next = params.get("next") ?? "";
   if (next.startsWith("/") && !next.startsWith("//")) return next;
   if (params.get("start") === "coupon") return "/home?coupon=1";
+  const plan = params.get("plan");
+  if (isPaidPlan(plan)) return `/pricing?plan=${plan}`;
   return "/home";
 }
 
@@ -83,13 +90,35 @@ export default function LoginForm() {
   // 막 가입한 사람은 가게 인터뷰부터 시작합니다.
   const justSignedUp = useRef(false);
   const [startCoupon, setStartCoupon] = useState(false);
+  // ?plan=pro (랜딩·요금제의 [구독하기] 후) · ?ref=MING-XXXX (친구 초대 링크)
+  const [planParam, setPlanParam] = useState<PlanKey | null>(null);
+  const [referralCode, setReferralCode] = useState("");
   // 비밀번호 재설정 링크로 들어온 상태(새 비밀번호 설정 화면)
   const [recovery, setRecovery] = useState(false);
   const [newPassword, setNewPassword] = useState("");
 
   useEffect(() => {
     try {
-      setStartCoupon(new URLSearchParams(window.location.search).get("start") === "coupon");
+      const params = new URLSearchParams(window.location.search);
+      setStartCoupon(params.get("start") === "coupon");
+      const plan = params.get("plan");
+      if (isPaidPlan(plan)) setPlanParam(plan);
+      const ref = normalizeReferralCode(params.get("ref") ?? "");
+      if (ref.length >= 3) {
+        setReferralCode(ref);
+        setMode("signup");
+        try {
+          localStorage.setItem(REFERRAL_REF_STORAGE_KEY, ref);
+        } catch {
+          // 저장 공간이 없어도 가입은 그대로
+        }
+      } else {
+        const saved = normalizeReferralCode(
+          localStorage.getItem(REFERRAL_REF_STORAGE_KEY) ?? "",
+        );
+        if (saved.length >= 3) setReferralCode(saved);
+      }
+      if (params.get("mode") === "signup") setMode("signup");
     } catch {
       // ignore
     }
@@ -115,8 +144,10 @@ export default function LoginForm() {
   // 이미 로그인했거나, 메일 확인 링크로 막 돌아온 경우 바로 이동 (비밀번호 재설정 중에는 그대로 둡니다)
   useEffect(() => {
     if (auth.status === "in" && !recovery)
-      router.replace(justSignedUp.current ? "/interview" : nextPath());
-  }, [auth.status, router, recovery]);
+      router.replace(
+        justSignedUp.current && !planParam ? "/interview" : nextPath(),
+      );
+  }, [auth.status, router, recovery, planParam]);
 
   const passwordShort = password.length > 0 && password.length < MIN_PASSWORD;
   const basicsOk = email.trim().length > 0 && password.length >= MIN_PASSWORD;
@@ -168,11 +199,19 @@ export default function LoginForm() {
         const res = await fetch("/api/auth/signup", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ email: email.trim(), password, ...profile }),
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+            ...profile,
+            ...(referralCode.trim()
+              ? { referral_code: referralCode.trim() }
+              : {}),
+          }),
         });
         const d = (await res.json().catch(() => ({}))) as {
           ok?: boolean;
           message?: string;
+          referral?: { applied?: boolean; message?: string };
         };
         if (!d.ok) {
           setNotice({
@@ -187,6 +226,11 @@ export default function LoginForm() {
         // 2) 바로 로그인 → useAuth 가 'in' 이 되면 위 effect 가 /interview 로 이동시킵니다.
         justSignedUp.current = true;
         seedInterview(profile);
+        try {
+          localStorage.removeItem(REFERRAL_REF_STORAGE_KEY);
+        } catch {
+          // ignore
+        }
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
@@ -376,6 +420,21 @@ export default function LoginForm() {
           창이 바로 열려요. (계정당 1회 · 카드 등록·자동 결제 0원)
         </p>
       )}
+      {planParam && (
+        <p className="mt-3 rounded-xl border border-mint/40 bg-mint-soft px-4 py-3 text-[13px] leading-relaxed text-mint-strong">
+          <b>
+            {PLAN_CARDS[planParam].label} {PLAN_CARDS[planParam].price} 구독
+          </b>
+          으로 이어집니다. 로그인하거나 간편 회원가입한 뒤 선택한 요금제로 결제 신청
+          화면이 열려요. (카드 등록·자동 결제 없음)
+        </p>
+      )}
+      {referralCode && (
+        <p className="mt-3 rounded-xl border border-[#E8B89A]/50 bg-gold-soft px-4 py-3 text-[13px] leading-relaxed text-ink/80">
+          🎁 초대 코드 <b className="font-mono tracking-wide text-mint-strong">{referralCode}</b>
+          이 입력돼 있어요. 간편 회원가입으로 시작하면 첫 AI +10회 보너스가 들어가요.
+        </p>
+      )}
 
       <form
         className="mt-8 flex flex-col gap-5"
@@ -472,6 +531,25 @@ export default function LoginForm() {
               </div>
             </div>
           </fieldset>
+        )}
+
+        {mode === "signup" && (
+          <label className="flex flex-col gap-2">
+            <span className="text-[16px] font-semibold">
+              추천인 코드 <span className="text-[14px] font-normal text-ink/45">(선택)</span>
+            </span>
+            <input
+              value={referralCode}
+              onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+              placeholder="예) MING-7K2P"
+              autoComplete="off"
+              maxLength={24}
+              className={`${inputClass} font-mono tracking-wide uppercase`}
+            />
+            <span className="text-[13.5px] leading-relaxed text-ink/50">
+              친구 초대 코드를 넣으면 가입 후 첫 AI +10회 보너스가 자동으로 들어가요.
+            </span>
+          </label>
         )}
 
         {notice && (

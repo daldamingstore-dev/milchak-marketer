@@ -16,6 +16,8 @@ const WIDE = [
   "/photo",
   "/board",
   "/chat",
+  "/pricing",
+  "/referral",
 ];
 
 export const isFullScreen = (pathname: string) =>

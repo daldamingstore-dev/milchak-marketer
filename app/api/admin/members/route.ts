@@ -5,6 +5,7 @@ import { compassPointAtAngle, resolveCompassAngle } from "@/lib/compass";
 import { dnaTypeForAngle } from "@/lib/dna";
 import { adminEmails, daysLeftUntil, isMissingTable, planLabel } from "@/lib/entitlement";
 import { storeIndustry } from "@/lib/storeInfo";
+import { attachPendingSignupBonus } from "@/lib/referral";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type {
   CheckupDnaAnswers,
@@ -403,6 +404,17 @@ export async function POST(request: Request) {
       )
       .abortSignal(AbortSignal.timeout(5_000));
     if (error) throw new Error(`${error.code ?? ""} ${error.message}`.trim());
+
+    // 추천인 코드로 가입해 대기 중이던 첫 AI +10회 보너스를 현재 기간에 붙입니다.
+    if (plan === "coupon") {
+      await attachPendingSignupBonus(userId, `trial:${nowIso}`);
+    } else {
+      const kst = new Date(now.getTime() + 9 * 3_600_000);
+      await attachPendingSignupBonus(
+        userId,
+        `month:${kst.getUTCFullYear()}-${String(kst.getUTCMonth() + 1).padStart(2, "0")}`,
+      );
+    }
 
     return json({
       ok: true,

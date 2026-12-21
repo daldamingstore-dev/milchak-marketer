@@ -1,12 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import BrandLogo from "@/components/Logo";
+import CompassMatrixFlow from "@/components/CompassMatrixFlow";
+import { DnaEncyclopediaLauncher } from "@/components/DnaEncyclopedia";
 import {
   CompassDemo,
   HomeRedirectIfActive,
   LandingSectorCards,
   LockedCopyButton,
   StartCta,
+  SubscribeButton,
 } from "@/components/landing/LandingClient";
 import { KIT_CHANNELS, textLength } from "@/lib/channelKit";
 import { AI_TRIAL_LIMIT, PLAN_CARD_LIST, TRIAL_NOTE } from "@/lib/plans";
@@ -161,9 +164,12 @@ export default function LandingPage() {
               >
                 로그인
               </Link>
-              <StartCta className="mil-cta-rose inline-flex h-9 shrink-0 items-center justify-center rounded-full px-3.5 text-[13px] font-bold whitespace-nowrap transition hover:brightness-105 sm:px-4">
-                초대 쿠폰
-              </StartCta>
+              <SubscribeButton
+                plan="pro"
+                className="mil-cta-rose inline-flex h-9 shrink-0 items-center justify-center rounded-full px-3.5 text-[13px] font-bold whitespace-nowrap text-white shadow-sm transition hover:brightness-105 sm:px-4"
+              >
+                구독하기
+              </SubscribeButton>
             </div>
           </nav>
 
@@ -194,12 +200,12 @@ export default function LandingPage() {
                 <StartCta className="mil-cta-rose inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-4 text-[15px] font-extrabold whitespace-nowrap transition active:scale-[0.99] sm:h-14 sm:flex-none sm:rounded-2xl sm:px-6 sm:text-[16px]">
                   초대 쿠폰으로 7일 시작 <span aria-hidden>→</span>
                 </StartCta>
-                <Link
-                  href="/login"
-                  className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/[0.04] px-4 text-[15px] font-bold whitespace-nowrap text-white transition hover:bg-white/10 sm:h-14 sm:rounded-2xl sm:px-6 sm:text-[16px]"
+                <SubscribeButton
+                  plan="pro"
+                  className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E8B89A]/60 bg-white/[0.05] px-4 text-[15px] font-bold whitespace-nowrap text-[#F5D9C6] transition hover:bg-white/10 sm:h-14 sm:rounded-2xl sm:px-6 sm:text-[16px]"
                 >
-                  로그인
-                </Link>
+                  구독하기
+                </SubscribeButton>
               </div>
               <p className="mt-2.5 text-[11.5px] leading-relaxed text-white/50">
                 {TRIAL_NOTE} · 체험 기간 AI {AI_TRIAL_LIMIT}회
@@ -237,7 +243,7 @@ export default function LandingPage() {
                   <div className="absolute right-4 bottom-3.5 left-4 flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F2A6BE]/30 bg-[#140C1C]/55 px-2.5 py-1 text-[10.5px] font-semibold whitespace-nowrap text-white/90 backdrop-blur-sm">
                       <span className="h-1.5 w-1.5 rounded-full bg-[#F2A6BE]" aria-hidden />
-                      0°~360° 정밀 나침반 처방
+                      0°~359° 정밀 나침반 처방
                     </span>
                   </div>
                 </div>
@@ -249,7 +255,7 @@ export default function LandingPage() {
             {[
               ["200종", "카드뉴스 템플릿"],
               ["4대 채널", "플레이스·당근·인스타·구글"],
-              ["0°~360°", "동적 나침반 처방"],
+              ["0°~359°", "동적 나침반 처방"],
               ["SEO·GEO·AEO", "AI 검색 최적화"],
             ].map(([v, l]) => (
               <div
@@ -285,11 +291,11 @@ export default function LandingPage() {
       </div>
 
       <main>
-        {/* ① 나침반 각도별 처방 */}
+        {/* ① 밀착 나침반 → 밀착 매트릭스 (방향 → 4대 채널 실행) */}
         <section id="compass" className="mx-auto max-w-6xl px-5 py-14 lg:px-10 lg:py-20">
           <SectionHead
             no="01"
-            kicker="밀착 나침반 & 비즈니스 DNA"
+            kicker="밀착 나침반 → 밀착 매트릭스 · 비즈니스 DNA 16종"
             icon={
               <CompassMark className="h-[52px] w-[52px] drop-shadow-[0_10px_20px_rgba(242,166,190,0.38)] sm:h-[60px] sm:w-[60px] lg:h-[68px] lg:w-[68px]" />
             }
@@ -297,13 +303,32 @@ export default function LandingPage() {
               <>
                 사장님 가게의 방향을{" "}
                 <span className="text-rose-strong">각도</span>로 찾아,
-                <br className="hidden sm:block" /> 그 각도에 맞는 처방을 드려요.
+                <br className="hidden sm:block" /> 그 각도에 맞는 4대 채널 실행표를 드려요.
               </>
             }
-            desc="100점 정밀 진단 + 16가지 비즈니스 DNA 유형·비즈니스 캔버스로 0°~360° 내 가게 각도를 찾고, 딱 맞는 1순위 주력 채널과 맞춤 처방을 드려요."
+            desc="밀착 나침반(0°~359°)은 100점 정밀 진단 + 비즈니스 DNA 16문항으로 지금 우리 가게가 어느 방향으로 가야 하는지 잡는 방향 나침반이에요. 밀착 매트릭스는 나침반으로 방향을 잡은 뒤 4대 채널(인스타그램·네이버 플레이스·당근·구글)에 무엇을 채울지 짜 주는 실행 전략표예요."
           />
+          <CompassMatrixFlow className="mb-8" />
           <div className="mb-8 flex justify-center">
             <CompassDemo />
+          </div>
+          <div className="mb-8 flex flex-col items-center gap-2">
+            <DnaEncyclopediaLauncher />
+            <p className="text-center text-[12px] text-ink/45">
+              16가지 비즈니스 DNA 유형의 강점·주의점·추천 채널·핵심 액션을 한눈에 볼 수 있어요.
+            </p>
+          </div>
+          <div className="mb-3">
+            <p className="text-[12px] font-bold text-mint-strong">
+              🗺️ 밀착 매트릭스 · 4분면별 4대 채널 실행표
+            </p>
+            <h3 className="mt-1 text-[20px] leading-snug font-extrabold sm:text-[24px]">
+              동네 상권형 ↔ 온라인 확장형 × 실력·검증형 ↔ 분위기·감성형
+            </h3>
+            <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink/60">
+              나침반 각도가 정해지면 우리 가게가 선 4분면의 4대 채널별 실행 항목을 그대로
+              쓰면 돼요. 나침반으로 방향을 잡고, 매트릭스로 매일 실행합니다.
+            </p>
           </div>
           <LandingSectorCards />
         </section>
@@ -677,6 +702,21 @@ export default function LandingPage() {
                       </li>
                     ))}
                   </ul>
+                  <div className="mt-5">
+                    <SubscribeButton
+                      plan={p.key}
+                      className={
+                        p.recommended
+                          ? "mil-cta-rose flex h-12 w-full items-center justify-center rounded-xl text-[15px] font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-[0.99]"
+                          : "flex h-12 w-full items-center justify-center rounded-xl border border-white/25 bg-white/[0.06] text-[15px] font-extrabold text-white transition hover:bg-white/10 active:scale-[0.99]"
+                      }
+                    >
+                      {p.label} 구독하기
+                    </SubscribeButton>
+                    <p className="mt-1.5 text-center text-[11px] leading-snug text-white/40">
+                      로그인·간편 가입 후 이 요금제로 결제 신청 → 대표 확인 후 열림
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>
@@ -700,9 +740,17 @@ export default function LandingPage() {
               박미희 대표 직접 1:1 서면 확답 · 카피 첨삭 · 여백 넉넉한 5쪽 VIP 풀 컨설팅 보고서 PDF로 드려요.
             </p>
             <div className="mt-8 flex flex-col items-center gap-3">
-              <StartCta className="mil-cta-rose inline-flex h-14 w-full max-w-[360px] items-center justify-center gap-1.5 rounded-2xl px-6 text-[15.5px] font-extrabold whitespace-nowrap transition active:scale-[0.99] sm:w-auto sm:px-7 sm:text-[16px]">
-                초대 쿠폰으로 7일 시작 <span aria-hidden>→</span>
-              </StartCta>
+              <div className="flex w-full max-w-[420px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-center">
+                <SubscribeButton
+                  plan="pro"
+                  className="mil-cta-rose inline-flex h-14 w-full items-center justify-center gap-1.5 rounded-2xl px-6 text-[15.5px] font-extrabold whitespace-nowrap transition active:scale-[0.99] sm:w-auto sm:px-7 sm:text-[16px]"
+                >
+                  구독하기 <span aria-hidden>→</span>
+                </SubscribeButton>
+                <StartCta className="inline-flex h-14 w-full items-center justify-center gap-1.5 rounded-2xl border border-white/25 bg-white/[0.05] px-6 text-[15px] font-extrabold whitespace-nowrap text-white transition hover:bg-white/10 sm:w-auto sm:px-6">
+                  초대 쿠폰으로 7일 시작
+                </StartCta>
+              </div>
               <p className="text-[12px] text-white/40">
                 이미 계정이 있다면{" "}
                 <Link href="/login" className="underline hover:text-white">

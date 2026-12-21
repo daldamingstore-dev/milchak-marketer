@@ -3,7 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import CustomerCompass from "@/components/CustomerCompass";
+import CompassAngleGuide from "@/components/CompassAngleGuide";
+import MatrixPlanCard from "@/components/MatrixPlanCard";
+import {
+  DnaEncyclopediaLauncher,
+  DnaTypeProfile,
+} from "@/components/DnaEncyclopedia";
 import FirstDayMission from "@/components/FirstDayMission";
+import ReferralTeaser from "@/components/ReferralTeaser";
 import { PreviewBanner } from "@/components/Paywall";
 import { STORAGE_KEYS } from "@/lib/brand";
 import { readSavedCompass, sectorInfoFor } from "@/lib/compass";
@@ -150,6 +157,9 @@ export default function HomeView() {
         </div>
       </section>
 
+      {/* 🧭 밀착 나침반 각도 해석 — 왜 이 각도인지 · 현재 위치 · 다음 방향 */}
+      <CompassAngleGuide point={point} />
+
       {/* 각도별 맞춤 처방 카드 */}
       <section className="mil-card flex flex-col gap-2.5 p-5" aria-label="맞춤 처방">
         <div className="flex flex-wrap items-center gap-2">
@@ -171,6 +181,12 @@ export default function HomeView() {
           <b className="text-mint-strong">{dnaType.emoji} {dnaType.name}</b> · {dnaType.tagline}
           <span className="mt-0.5 block">1순위 채널 전략 · {dnaType.strategy}</span>
         </p>
+        <details className="rounded-xl border border-line bg-white p-3.5">
+          <summary className="cursor-pointer text-[13px] font-bold text-mint-strong">
+            🧬 내 유형 자세히 보기 — 강점 · 주의점 · 추천 채널 · 핵심 액션
+          </summary>
+          <DnaTypeProfile type={dnaType} className="mt-3" />
+        </details>
         <p className="text-[13.5px] leading-relaxed text-ink/65">{prescription}</p>
         <ul className="flex flex-col gap-1.5 rounded-xl border border-line bg-slate-50 px-3.5 py-3">
           {sector.checklist.map((c) => (
@@ -208,7 +224,17 @@ export default function HomeView() {
             {locked ? "진단 맛보기" : "나침반 다시 찾기"}
           </Link>
         </div>
+        <DnaEncyclopediaLauncher
+          currentAngle={point.angle}
+          className="mt-1 w-full"
+        />
       </section>
+
+      {/* 🗺️ 밀착 매트릭스 — 나침반으로 잡은 방향을 4대 채널 실행표로 */}
+      <MatrixPlanCard angle={point.angle} />
+
+      {/* 🎁 친구 초대 → AI 10회 즉시 리셋권 */}
+      <ReferralTeaser />
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {[

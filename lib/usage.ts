@@ -31,6 +31,8 @@ export interface Remaining {
   /** 플랜 한도. 0 = 제한 없음(대표) · 잠김 */
   limit: number;
   remaining: number;
+  /** 이번 기간에 적용된 'AI 10회 즉시 리셋권' 보너스 합계 (015 SQL 전이면 0) */
+  bonus: number;
   /** false = 건수를 세지 못함(이때는 막지 않고 진행) */
   counted: boolean;
   unlimited: boolean;
@@ -67,15 +69,41 @@ export function usagePeriodStart(ent: EntitlementInfo, now = new Date()): Date {
   return kstMonthStart(now);
 }
 
+/**
+ * 'AI 10회 즉시 리셋권' 등 보너스 크레딧이 붙는 기간 키(015 ai_bonus_credits.period_key).
+ * - 무료 체험(coupon): 'trial' (체험 전 대기 보너스) + `trial:{시작 시각}`
+ * - 유료 구독(light·pro·vip): `month:YYYY-MM` (한국 시간 기준 매월 1일 초기화)
+ * - 대표·잠김: 없음
+ */
+export function bonusPeriodKeys(ent: EntitlementInfo, now = new Date()): string[] {
+  if (ent.status !== "active" || ent.isAdmin || ent.plan === "admin") return [];
+  if (ent.plan === "coupon" || !ent.plan) {
+    const s = ent.startedAt ? new Date(ent.startedAt) : null;
+    const iso =
+      s && Number.isFinite(s.getTime()) ? s.toISOString() : kstMonthStart(now).toISOString();
+    return ["trial", `trial:${iso}`];
+  }
+  const kst = new Date(now.getTime() + 9 * 3_600_000);
+  const ym = `${kst.getUTCFullYear()}-${String(kst.getUTCMonth() + 1).padStart(2, "0")}`;
+  return [`month:${ym}`];
+}
+
+/** 리셋권을 사용할 때 크레딧이 붙는 현재 기간 키 (잠김·대표는 null) */
+export function bonusPeriodKey(ent: EntitlementInfo, now = new Date()): string | null {
+  const keys = bonusPeriodKeys(ent, now);
+  if (keys.length === 0) return null;
+  return keys[keys.length - 1];
+}
+
 export function limitMessageFor(
   ent: Pick<EntitlementInfo, "plan" | "isAdmin" | "status">,
 ): string {
   const q = quotaFor(ent);
   if (q.scope === "trial") {
-    return `${TRIAL_LABEL} 기간에 쓸 수 있는 AI ${q.limit}회를 모두 썼어요. 요금제로 올리면 바로 이어서 쓸 수 있어요.`;
+    return `${TRIAL_LABEL} 기간에 쓸 수 있는 AI ${q.limit}회를 모두 썼어요. 요금제로 올리면 바로 이어서 쓸 수 있어요. 친구를 초대하면 'AI 10회 즉시 리셋권'을 받아 바로 +10회 충전할 수 있어요.`;
   }
   if (q.scope === "month") {
-    return `이번 달 AI ${q.limit}회를 모두 썼어요. 다음 달 1일(한국 시간)에 다시 채워집니다.`;
+    return `이번 달 AI ${q.limit}회를 모두 썼어요. 다음 달 1일(한국 시간)에 다시 채워집니다. 친구를 초대하면 'AI 10회 즉시 리셋권'으로 바로 +10회 충전할 수 있어요.`;
   }
   return "지금은 AI 호출을 쓸 수 없어요.";
 }
@@ -92,9 +120,35 @@ export async function getRemaining(
     plan: entitlement.plan,
   };
   if (q.scope === "unlimited" || q.scope === "locked") {
-    return { ...base, limit: 0, remaining: 0 };
+    return { ...base, limit: 0, remaining: 0, bonus: 0 };
   }
   const since = usagePeriodStart(entitlement).toISOString();
+  // 이번 기간에 적용된 보너스(AI 10회 즉시 리셋권 등). 015 SQL 전이거나 조회 실패 시 0으로 조용히 넘어갑니다.
+  let bonus = 0;
+  try {
+    const keys = bonusPeriodKeys(entitlement);
+    if (keys.length > 0) {
+      const isTrial = keys.includes("trial");
+      const { data: rows, error: bErr } = await createServerSupabase()
+        .from("ai_bonus_credits")
+        .select("amount, period_key")
+        .eq("user_id", userId)
+        .eq("status", "applied")
+        .abortSignal(AbortSignal.timeout(5_000));
+      if (!bErr && Array.isArray(rows)) {
+        for (const r of rows as { amount?: unknown; period_key?: unknown }[]) {
+          const pk = typeof r.period_key === "string" ? r.period_key : "";
+          // 체험 기간에는 'trial' 대기 보너스와 trial:* 로 붙은 보너스를 모두 합칩니다.
+          const match = isTrial
+            ? pk === "trial" || pk.startsWith("trial:")
+            : keys.includes(pk);
+          if (match) bonus += Number(r.amount) || 0;
+        }
+      }
+    }
+  } catch {
+    bonus = 0;
+  }
   try {
     const { count, error } = await createServerSupabase()
       .from("usage_logs")
@@ -108,14 +162,15 @@ export async function getRemaining(
       ...base,
       counted: true,
       limit: q.limit,
-      remaining: Math.max(0, q.limit - used),
+      remaining: Math.max(0, q.limit + bonus - used),
+      bonus,
     };
   } catch (e) {
     // 세지 못하면 화면을 막지 않습니다(CLAUDE.md 실패 대비). 로그로 원인을 남깁니다.
     console.log(
       `[usage] 건수 확인 실패 reason="${e instanceof Error ? e.message : String(e)}"`,
     );
-    return { ...base, limit: q.limit, remaining: q.limit };
+    return { ...base, limit: q.limit, remaining: q.limit + bonus, bonus };
   }
 }
 
