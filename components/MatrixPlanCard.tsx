@@ -83,9 +83,9 @@ export default function MatrixPlanCard({
                     style={{ background: col.dot }}
                     aria-hidden
                   />
-                  {q.shortLabel}
+                  <span className="min-w-0 truncate">{q.shortLabel}</span>
                   {mine && (
-                    <span className="ml-auto rounded-full bg-navy px-1.5 py-0.5 text-[9.5px] font-bold text-white">
+                    <span className="ml-auto shrink-0 rounded-full bg-navy px-1.5 py-0.5 text-[9.5px] font-bold whitespace-nowrap text-white">
                       우리 칸
                     </span>
                   )}
