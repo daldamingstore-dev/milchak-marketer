@@ -5,6 +5,7 @@ import { LOGO_VARIANTS, LogoMark } from "@/components/Logo";
 import { authHeader } from "@/lib/supabase/client";
 import BillingAdmin from "./BillingAdmin";
 import BrandDetail from "./BrandDetail";
+import DiagnosisStats from "./DiagnosisStats";
 import FeedbackAdmin from "./feedback/FeedbackAdmin";
 
 interface Stats {
@@ -38,6 +39,12 @@ type State =
 
 const card = "rounded-2xl border border-line bg-white shadow-sm";
 
+// 운영자 보드 상단 탭 — 기존 운영 보드는 그대로 두고, 진단 통계 탭을 추가했습니다.
+const TABS: { key: "board" | "stats"; label: string }[] = [
+  { key: "board", label: "📋 운영 보드" },
+  { key: "stats", label: "📊 진단 통계" },
+];
+
 function formatDate(at: string): string {
   const d = new Date(at);
   return !at || Number.isNaN(d.getTime())
@@ -60,6 +67,7 @@ async function load(): Promise<State> {
 export default function AdminBoard() {
   const [state, setState] = useState<State>({ status: "loading" });
   const [selected, setSelected] = useState<string | null>(null);
+  const [tab, setTab] = useState<"board" | "stats">("board");
 
   useEffect(() => {
     let alive = true;
@@ -95,19 +103,55 @@ export default function AdminBoard() {
 
   return (
     <div className="flex flex-col gap-8 pt-8 pb-16">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1 text-[12px] font-semibold text-white">
-            <span className="h-1.5 w-1.5 rounded-full bg-mint" />
-            운영자 모드
-          </span>
-          <h1 className="mt-2 text-[26px] leading-snug font-bold">운영자 보드</h1>
-          <p className="mt-1 text-[15px] text-ink/55">
-            계정 이메일은 일부를 가려서 보여 드려요. 브랜드 행을 누르면 아래에 상세가 펼쳐져요.
-          </p>
+      <header>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1 text-[12px] font-semibold text-white">
+              <span className="h-1.5 w-1.5 rounded-full bg-mint" />
+              운영자 모드
+            </span>
+            <h1 className="mt-2 text-[26px] leading-snug font-bold">운영자 보드</h1>
+            <p className="mt-1 text-[15px] text-ink/55">
+              계정 이메일은 일부를 가려서 보여 드려요. 브랜드 행을 누르면 아래에 상세가 펼쳐져요.
+            </p>
+          </div>
+        </div>
+        <div role="tablist" aria-label="운영자 보드 메뉴" className="mt-4 flex items-center gap-2">
+          {TABS.map((t) => {
+            const on = tab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                id={`admin-tab-${t.key}`}
+                aria-selected={on}
+                aria-controls={`admin-panel-${t.key}`}
+                onClick={() => setTab(t.key)}
+                className={`inline-flex h-11 flex-1 items-center justify-center rounded-full px-4 text-[14px] font-bold transition-colors sm:flex-none ${
+                  on
+                    ? "bg-navy text-white shadow-sm"
+                    : "border border-line bg-white text-ink/60 hover:bg-slate-50 hover:text-ink"
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
         </div>
       </header>
 
+      {tab === "stats" ? (
+        <div role="tabpanel" id="admin-panel-stats" aria-labelledby="admin-tab-stats">
+          <DiagnosisStats />
+        </div>
+      ) : (
+        <div
+          role="tabpanel"
+          id="admin-panel-board"
+          aria-labelledby="admin-tab-board"
+          className="flex flex-col gap-8"
+        >
       <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {tiles.map((t) => (
           <div key={t.label} className={`${card} p-5`}>
@@ -264,6 +308,8 @@ export default function AdminBoard() {
         </h2>
         <FeedbackAdmin />
       </section>
+        </div>
+      )}
     </div>
   );
 }
