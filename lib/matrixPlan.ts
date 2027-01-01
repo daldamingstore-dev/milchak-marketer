@@ -45,12 +45,22 @@ export interface MatrixQuadrantPlan {
 
 const CHANNEL_META: Record<KitChannelKey, { emoji: string; label: string }> = {
   instagram: { emoji: "📸", label: "인스타그램" },
+  threads: { emoji: "🧵", label: "스레드" },
   place: { emoji: "📍", label: "네이버 플레이스" },
+  blog: { emoji: "📝", label: "네이버 블로그" },
   daangn: { emoji: "🥕", label: "당근 비즈프로필" },
   google: { emoji: "🗺️", label: "구글 비즈니스 프로필" },
 };
 
-const ORDER: KitChannelKey[] = ["instagram", "place", "daangn", "google"];
+// 6대 채널 순서: 인스타그램 · 스레드 · 네이버 플레이스 · 네이버 블로그 · 당근 비즈프로필 · 구글 비즈니스 프로필
+const ORDER: KitChannelKey[] = [
+  "instagram",
+  "threads",
+  "place",
+  "blog",
+  "daangn",
+  "google",
+];
 
 function withMeta(
   key: CompassSectorKey,
@@ -77,10 +87,18 @@ export const MATRIX_QUADRANTS: Record<CompassSectorKey, MatrixQuadrantPlan> = {
         "캡션에 후기 숫자와 지역 해시태그",
         "프로필 첫 줄에 지역+업종",
       ],
+      threads: [
+        "고정 첫 글: 동네에서 가장 자신 있는 한 가지",
+        "주제 태그에 지역+업종, 질문형 스레드로 댓글",
+      ],
       place: [
         "소개글 첫 문장: 지역+업종+연차·실적",
         "대표 키워드 5개: 지역명+상품",
         "소식글: 후기 사진 + 예약 안내",
+      ],
+      blog: [
+        "블로그명·별명에 지역+가게 이름",
+        "작업 과정·후기 글을 검색 키워드와 함께 주 1회",
       ],
       daangn: [
         "한 줄 소개: 동네 이름+가게 이름+전문 분야",
@@ -103,9 +121,17 @@ export const MATRIX_QUADRANTS: Record<CompassSectorKey, MatrixQuadrantPlan> = {
         "프로필 첫 줄: 누구에게 무엇을 잘하는지",
         "고정 게시물: 실적·후기·사례 숫자",
       ],
+      threads: [
+        "실적·사례 숫자를 짧은 스레드로 연재",
+        "고정 첫 글에 전문 분야와 대표 성과 고정",
+      ],
       place: [
         "소개글: 전문 분야+대표 실적",
         "대표 키워드 5개: 업종·지역 검색어",
+      ],
+      blog: [
+        "사례 글 제목에 지역+업종+숫자",
+        "카테고리를 사례·후기·이용 안내로 정리",
       ],
       daangn: [
         "동네 재방문 안내용 소식만 가볍게",
@@ -128,9 +154,17 @@ export const MATRIX_QUADRANTS: Record<CompassSectorKey, MatrixQuadrantPlan> = {
         "첫 장: 공간·분위기 사진",
         "캡션 첫 줄 공감 문장+동네 해시태그",
       ],
+      threads: [
+        "공간·상품 사진 한 장과 짧은 공감 문장",
+        "이웃에게 묻는 질문 스레드로 대화 시작",
+      ],
       place: [
         "사진: 외관·공간·대표 상품을 같은 톤으로",
         "소식: 계절·신메뉴 무드 사진",
+      ],
+      blog: [
+        "블로그명·소개글을 같은 무드의 말투로",
+        "방문 후기·공간 사진을 카테고리별로 정리",
       ],
       daangn: [
         "한 줄 소개: 동네 이름+가게 이름+한 줄 무드",
@@ -153,9 +187,17 @@ export const MATRIX_QUADRANTS: Record<CompassSectorKey, MatrixQuadrantPlan> = {
         "피드를 한 가지 무드로 통일",
         "주 2~3회 카드뉴스·릴스 · 해시태그 8~10개",
       ],
+      threads: [
+        "취향·무드 이야기로 공감 훅 스레드 발행",
+        "고정 첫 글에 브랜드 세계관과 저장할 이유",
+      ],
       place: [
         "매장·상품 사진을 인스타와 같은 무드로",
         "소식: 브랜드 이야기·시즌 한정",
+      ],
+      blog: [
+        "블로그명·별명·카테고리를 브랜드 무드로 통일",
+        "시즌 한정·브랜드 이야기 글을 해시태그와 함께",
       ],
       daangn: [
         "동네 손님용 소식에 같은 무드 사진 재활용",

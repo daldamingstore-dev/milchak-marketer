@@ -420,11 +420,11 @@ export interface CompassPoint {
   summary: string;
   /** 추천 주력 채널 1·2순위 (쉬운 이름) */
   channels: [string, string];
-  /** 채널 최적화 도구(4대 채널)에서 먼저 추천할 채널 */
+  /** 채널 최적화 도구(6대 채널)에서 먼저 추천할 채널 */
   kitChannels: [KitChannelKey, KitChannelKey];
   /** 콘텐츠 스튜디오에서 먼저 보여 줄 채널 */
   studioChannels: [PostChannel, PostChannel];
-  /** 1순위 주력 채널 key (4대 채널) — 동적 각도 처방 */
+  /** 1순위 주력 채널 key (6대 채널) · 동적 각도 처방 */
   primaryKey?: KitChannelKey;
   /** 1순위 주력 채널 이름 (예: 네이버 플레이스) */
   primaryChannel?: string;
@@ -462,8 +462,15 @@ export interface CheckupComparison {
   inquiries: { before: number | null; after: number | null; diff: number | null };
 }
 
-// ── V2: 4대 채널 3초 최적화 (/channel-kit) ─────────────────────────
-export type KitChannelKey = "place" | "daangn" | "google" | "instagram";
+// ── V2: 6대 채널 3초 최적화 (/channel-kit) ─────────────────────────
+// 인스타그램 · 스레드 · 네이버 플레이스 · 네이버 블로그 · 당근 비즈프로필 · 구글 비즈니스 프로필
+export type KitChannelKey =
+  | "instagram"
+  | "threads"
+  | "place"
+  | "blog"
+  | "daangn"
+  | "google";
 export interface ChannelKitInput {
   channel: KitChannelKey;
   who: string;
@@ -475,14 +482,16 @@ export interface ChannelKitInput {
   leanCanvas?: CheckupLeanCanvas | null;
 }
 export interface ChannelKitResult {
-  /** 3초 소개글 */
+  /** 소개글 (스레드는 프로필 소개글, 블로그는 블로그 소개글) */
   intro: string;
-  /** 대표 키워드 */
+  /** 대표 키워드 · 해시태그 · 대화 주제 태그 */
   keywords: string[];
-  /** 소식글 */
+  /** 소식글 · 고정 첫 글 (블로그처럼 소식글 칸이 없는 채널은 빈 문자열) */
   news: string;
-  /** 예약 안내 문구 */
+  /** 예약 안내 문구 · 첫 댓글 CTA · 하단 공통 서명 */
   booking: string;
+  /** 채널별 추가 입력 칸 (스레드 표시 이름, 블로그 블로그명·별명·카테고리 등). 예전 4종 저장 데이터에는 없을 수 있음 */
+  extras?: Record<string, string | string[]>;
 }
 export interface ChannelKitResponse {
   ok: boolean;

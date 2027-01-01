@@ -8,10 +8,12 @@ import { STORAGE_KEYS } from "@/lib/brand";
 import {
   KIT_CHANNELS,
   KIT_CHANNEL_MAP,
-  KIT_FIELD_GUIDES,
   SEO_GEO_AEO_NOTE,
   buildFallbackKit,
+  kitFieldCopyText,
+  kitFieldValue,
   textLength,
+  type KitFieldSpec,
 } from "@/lib/channelKit";
 import { copyText } from "@/lib/clipboard";
 import { readSavedCompass, sectorInfoFor } from "@/lib/compass";
@@ -50,7 +52,7 @@ interface SavedKit {
   savedAt: string;
 }
 type SavedMap = Partial<Record<KitChannelKey, SavedKit>>;
-type DoneMap = Partial<Record<KitChannelKey, Partial<Record<"intro" | "keywords" | "news" | "booking", boolean>>>>;
+type DoneMap = Partial<Record<KitChannelKey, Partial<Record<string, boolean>>>>;
 
 const DONE_KEY = "milchak:kit-done-v1";
 
@@ -168,6 +170,7 @@ function KitCopyButton({
 function FieldBlock({
   title,
   guide,
+  tip,
   locked,
   checked,
   onToggle,
@@ -178,6 +181,7 @@ function FieldBlock({
 }: {
   title: string;
   guide: string;
+  tip?: string;
   locked: boolean;
   checked: boolean;
   onToggle: () => void;
@@ -193,6 +197,9 @@ function FieldBlock({
         <KitCopyButton text={copyTextValue} label={copyLabel} locked={locked} />
       </div>
       <p className="text-[12px] leading-snug text-mint-strong">{guide}</p>
+      {tip && (
+        <p className="text-[11.5px] leading-snug text-ink/55">💡 {tip}</p>
+      )}
       <div className="rounded-xl border border-line bg-slate-50 px-3.5 py-3 text-[13.5px] leading-relaxed whitespace-pre-wrap text-ink/85">
         {children}
       </div>
@@ -241,7 +248,7 @@ export default function ChannelKitView() {
   const isLightPlan = !locked && ent.plan === "light";
 
   const spec = KIT_CHANNEL_MAP[channel];
-  const guides = KIT_FIELD_GUIDES[channel];
+  const fields = spec.fields;
 
   // 잠금 상태면 샘플 가게의 재료·결과를 그대로 보여 줍니다(맛보기).
   const sampleInput: Omit<ChannelKitInput, "channel"> = {
@@ -407,10 +414,10 @@ export default function ChannelKitView() {
     }
   }
 
-  function toggleDone(field: "intro" | "keywords" | "news" | "booking") {
+  function toggleDone(fieldKey: string) {
     setDone((prev) => {
       const cur = { ...(prev[channel] ?? {}) };
-      cur[field] = !cur[field];
+      cur[fieldKey] = !cur[fieldKey];
       const next: DoneMap = { ...prev, [channel]: cur };
       writeDone(next);
       return next;
@@ -418,30 +425,16 @@ export default function ChannelKitView() {
   }
 
   const canRun = who.trim().length > 0 && pain.trim().length > 0 && proof.trim().length > 0;
-  const keywordText = shownResult
-    ? channel === "instagram"
-      ? shownResult.keywords.join(" ")
-      : shownResult.keywords.join(", ")
-    : "";
+  const fieldText = (f: KitFieldSpec) => kitFieldCopyText(f, shownResult);
   const allText = shownResult
     ? [
         `[${spec.label}]`,
-        `■ ${spec.introLabel}`,
-        shownResult.intro,
-        "",
-        `■ ${spec.keywordsLabel}`,
-        keywordText,
-        "",
-        `■ ${spec.newsLabel}`,
-        shownResult.news,
-        "",
-        "■ 예약 안내 문구",
-        shownResult.booking,
-      ].join("\n")
+        ...fields.flatMap((f) => [`■ ${f.label}`, fieldText(f), ""]),
+      ]
+        .join("\n")
+        .trimEnd()
     : "";
-  const doneCount = ["intro", "keywords", "news", "booking"].filter(
-    (k) => done[channel]?.[k as "intro"],
-  ).length;
+  const doneCount = fields.filter((f) => done[channel]?.[f.key]).length;
   const sector = compass ? sectorInfoFor(compass) : null;
   const dnaType = dnaTypeForAngle(compass?.angle ?? 315);
   const recPrimary =
@@ -595,7 +588,7 @@ export default function ChannelKitView() {
                     </span>
                   ) : (
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-ink/50">
-                      {c.key === "place" ? "동네 검색" : c.key === "daangn" ? "동네 단골" : c.key === "instagram" ? "브랜딩" : "지도·검색"}
+                      {c.badge}
                     </span>
                   )}
                 </span>
@@ -624,7 +617,7 @@ export default function ChannelKitView() {
             </h2>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink/60">
               라이트 플랜은 1순위 주력 채널{" "}
-              <b className="text-ink">{KIT_CHANNEL_MAP[primaryKit].label}</b> 1곳에 집중해요. 나머지 3개
+              <b className="text-ink">{KIT_CHANNEL_MAP[primaryKit].label}</b> 1곳에 집중해요. 나머지 5개
               채널을 동시에 최적화하고 채널별로 돌아가며 글을 쓰시려면 프로로 올려 주세요.
             </p>
           </div>
@@ -790,7 +783,7 @@ export default function ChannelKitView() {
                 ✓ SEO · GEO · AEO 최적화 반영
               </span>
               <span className="rounded-full border border-line bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-ink/55">
-                반영 완료 {doneCount}/4
+                반영 완료 {doneCount}/{fields.length}
               </span>
             </div>
             <h2 className="text-[19px] leading-snug font-extrabold">
@@ -805,64 +798,53 @@ export default function ChannelKitView() {
             </p>
           )}
 
-          <FieldBlock
-            title={`${spec.introLabel}`}
-            guide={guides.intro}
-            locked={locked}
-            checked={!!done[channel]?.intro}
-            onToggle={() => toggleDone("intro")}
-            copyTextValue={shownResult.intro}
-            copyLabel={spec.introLabel}
-            charCount={<CharCount text={shownResult.intro} max={spec.introMax} />}
-          >
-            {shownResult.intro}
-          </FieldBlock>
-
-          <FieldBlock
-            title={`${spec.keywordsLabel} (${shownResult.keywords.length}개)`}
-            guide={guides.keywords}
-            locked={locked}
-            checked={!!done[channel]?.keywords}
-            onToggle={() => toggleDone("keywords")}
-            copyTextValue={keywordText}
-            copyLabel={spec.keywordsLabel}
-          >
-            <ul className="flex flex-wrap gap-1.5">
-              {shownResult.keywords.map((k) => (
-                <li
-                  key={k}
-                  className="rounded-full border border-line bg-white px-2.5 py-1 text-[12.5px] font-semibold text-ink"
+          {fields.map((f) => {
+            const value = kitFieldValue(shownResult, f.key);
+            if (f.kind === "list") {
+              const list = Array.isArray(value) ? value : [];
+              return (
+                <FieldBlock
+                  key={f.key}
+                  title={`${f.label} (${list.length}개)`}
+                  guide={f.guide}
+                  tip={f.tip}
+                  locked={locked}
+                  checked={!!done[channel]?.[f.key]}
+                  onToggle={() => toggleDone(f.key)}
+                  copyTextValue={kitFieldCopyText(f, shownResult)}
+                  copyLabel={f.label}
                 >
-                  {k}
-                </li>
-              ))}
-            </ul>
-          </FieldBlock>
-
-          <FieldBlock
-            title={spec.newsLabel}
-            guide={guides.news}
-            locked={locked}
-            checked={!!done[channel]?.news}
-            onToggle={() => toggleDone("news")}
-            copyTextValue={shownResult.news}
-            copyLabel={spec.newsLabel}
-            charCount={<CharCount text={shownResult.news} max={spec.newsMax} />}
-          >
-            {shownResult.news}
-          </FieldBlock>
-
-          <FieldBlock
-            title="예약 안내 문구"
-            guide={guides.booking}
-            locked={locked}
-            checked={!!done[channel]?.booking}
-            onToggle={() => toggleDone("booking")}
-            copyTextValue={shownResult.booking}
-            copyLabel="예약 안내 문구"
-          >
-            {shownResult.booking}
-          </FieldBlock>
+                  <ul className="flex flex-wrap gap-1.5">
+                    {list.map((k) => (
+                      <li
+                        key={k}
+                        className="rounded-full border border-line bg-white px-2.5 py-1 text-[12.5px] font-semibold text-ink"
+                      >
+                        {k}
+                      </li>
+                    ))}
+                  </ul>
+                </FieldBlock>
+              );
+            }
+            const text = typeof value === "string" ? value : "";
+            return (
+              <FieldBlock
+                key={f.key}
+                title={f.label}
+                guide={f.guide}
+                tip={f.tip}
+                locked={locked}
+                checked={!!done[channel]?.[f.key]}
+                onToggle={() => toggleDone(f.key)}
+                copyTextValue={text}
+                copyLabel={f.label}
+                charCount={<CharCount text={text} max={f.max} />}
+              >
+                {text}
+              </FieldBlock>
+            );
+          })}
 
           <div className="flex flex-col gap-2 border-t border-line pt-4">
             <KitCopyButton

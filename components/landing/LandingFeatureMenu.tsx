@@ -10,7 +10,7 @@ import {
   LockedCopyButton,
   StartCta,
 } from "@/components/landing/LandingClient";
-import { KIT_CHANNELS, textLength } from "@/lib/channelKit";
+import { KIT_CHANNELS, kitFieldLimitText, textLength } from "@/lib/channelKit";
 import { SAMPLE_BRAND, SAMPLE_COACH_EXAMPLES, sampleKit } from "@/lib/sample";
 
 // 2단 핵심 기능 메뉴 (5칸) + 클릭 시 열리는 하단 시트/중앙 모달.
@@ -386,6 +386,8 @@ export default function LandingFeatureMenu() {
   const daangn = sampleKit("daangn");
   const insta = sampleKit("instagram");
   const google = sampleKit("google");
+  const threads = sampleKit("threads");
+  const blog = sampleKit("blog");
   const meta = openId ? SHEET_META[openId] : null;
 
   return (
@@ -559,10 +561,10 @@ export default function LandingFeatureMenu() {
                         <br className="hidden sm:block" /> 그대로 붙여넣는 세팅 폼
                       </>
                     }
-                    desc="인스타그램·스레드·네이버 플레이스·네이버 블로그·당근 비즈프로필·구글 비즈니스 프로필. 각 플랫폼의 실제 입력 칸(소개글·대표 키워드·소식·예약 안내)에 맞춘 복붙 박스와 1줄 입력 위치 가이드, 완료 체크박스를 제공합니다."
+                    desc="인스타그램·스레드·네이버 플레이스·네이버 블로그·당근 비즈프로필·구글 비즈니스 프로필. 각 플랫폼의 실제 입력 칸(소개글·키워드·고정 첫 글·카테고리·예약 안내·하단 서명)에 맞춘 복붙 박스와 1줄 입력 위치 가이드, 완료 체크박스를 제공합니다."
                   />
 
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     {KIT_CHANNELS.map((c) => (
                       <div key={c.key} className="mil-card flex flex-col p-3.5">
                         <span className="text-[22px] leading-none" aria-hidden>
@@ -573,10 +575,12 @@ export default function LandingFeatureMenu() {
                           {c.tagline}
                         </p>
                         <ul className="mt-2 flex flex-col gap-1 text-[11.5px] leading-snug text-ink/65">
-                          <li>· {c.introLabel}</li>
-                          <li>· {c.keywordsLabel} 5개</li>
-                          <li>· {c.newsLabel}</li>
-                          <li>· 예약 안내 문구</li>
+                          {c.fields.map((f) => (
+                            <li key={f.key}>
+                              · {f.label}{" "}
+                              <span className="text-ink/45">{kitFieldLimitText(f)}</span>
+                            </li>
+                          ))}
                         </ul>
                       </div>
                     ))}
@@ -627,14 +631,24 @@ export default function LandingFeatureMenu() {
                     <div className="flex flex-col gap-3">
                       {[
                         {
-                          title: "🥕 당근 비즈프로필",
-                          result: daangn,
-                          guide: "당근 비즈프로필 > 가게 소개 칸",
-                        },
-                        {
                           title: "📸 인스타그램 프로필",
                           result: insta,
                           guide: "프로필 > 소개글(바이오) 칸",
+                        },
+                        {
+                          title: "🧵 스레드 프로필",
+                          result: threads,
+                          guide: "프로필 편집 > 소개글(바이오) 칸",
+                        },
+                        {
+                          title: "📝 네이버 블로그",
+                          result: blog,
+                          guide: "블로그 관리 > 기본 정보 > 소개글 칸",
+                        },
+                        {
+                          title: "🥕 당근 비즈프로필",
+                          result: daangn,
+                          guide: "당근 비즈프로필 > 가게 소개 칸",
                         },
                         {
                           title: "🗺️ 구글 비즈니스 프로필",
@@ -699,21 +713,14 @@ export default function LandingFeatureMenu() {
                       ))}
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      {[
-                        ["인스타그램", "바이오 150자 · 후킹 캡션 · 해시태그 8~10"],
-                        ["스레드", "대화형 3~4줄 · 질문 마무리 · 키워드 5개"],
-                        ["네이버 플레이스", "소개글 500자 · 키워드 5개 · 소식글"],
-                        ["네이버 블로그", "본문 1,200자 이상 · 키워드 5개"],
-                        ["당근 비즈프로필", "동네 말투 120자 · 소식 400자"],
-                        ["구글 비즈니스", "업체 설명 750자 · 새 소식 500자"],
-                      ].map(([c, spec]) => (
+                      {KIT_CHANNELS.map((c) => (
                         <div
-                          key={c}
+                          key={c.key}
                           className="rounded-2xl border border-line bg-[#faf4f7] px-3.5 py-2.5"
                         >
-                          <p className="text-[12.5px] font-bold">{c}</p>
+                          <p className="text-[12.5px] font-bold">{c.label}</p>
                           <p className="mt-0.5 text-[11px] leading-snug text-ink/55">
-                            {spec}
+                            {c.spec}
                           </p>
                         </div>
                       ))}

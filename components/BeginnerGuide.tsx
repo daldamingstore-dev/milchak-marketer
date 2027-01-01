@@ -30,6 +30,16 @@ const KIT_STEPS: Record<KitChannelKey, BeginnerGuideStep[]> = {
     { title: "정보 > 업체 설명 편집 칸으로 이동", detail: "새 소식은 '새 소식(게시물) 작성' 칸이에요." },
     { title: "위 원터치 복사 버튼을 눌러 붙여넣기", detail: "붙여넣고 저장을 누르면 지도·AI 검색에 반영돼요." },
   ],
+  threads: [
+    { title: "스레드 앱 > 프로필 편집 열기", detail: "이름(표시 이름) 칸과 소개글 칸에 각각 붙여넣어요." },
+    { title: "새 스레드로 고정 첫 글 게시하기", detail: "게시한 뒤 게시물 오른쪽 위 ⋯ > '프로필에 고정'을 누르세요." },
+    { title: "주제 태그 1개와 첫 댓글 안내 붙여넣기", detail: "키워드 중 1개를 주제 태그로 고르고, 첫 댓글에 CTA를 넣어요." },
+  ],
+  blog: [
+    { title: "블로그 관리 > 기본 설정 열기", detail: "블로그명·별명·소개글 칸에 각각 붙여넣고 저장해요." },
+    { title: "카테고리 관리에서 5개 카테고리 만들기", detail: "추천 카테고리 이름을 순서대로 넣어요." },
+    { title: "태그 입력과 글쓴이 서명에 붙여넣기", detail: "해시태그는 태그 칸에, 문의 링크는 하단 공통 서명에 넣어요." },
+  ],
 };
 
 const STUDIO_STEPS: Record<PostChannel, BeginnerGuideStep[]> = {
