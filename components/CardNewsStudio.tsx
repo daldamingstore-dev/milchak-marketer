@@ -78,6 +78,31 @@ const PALETTE: Record<
   },
 };
 
+// ── 내 가게 브랜드 색 1클릭 커스텀 (2027-01-01 P4) ─────────────────────
+// 컬러 피커로 고른 브랜드 색이 있으면 3안 모두의 포인트 색(accent)에 적용됩니다.
+let brandAccent: string | null = null;
+
+function hexLuma(hex: string): number {
+  const h = hex.replace("#", "");
+  const n = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const v = parseInt(n, 16);
+  if (!Number.isFinite(v)) return 0.5;
+  const r = (v >> 16) & 255;
+  const g = (v >> 8) & 255;
+  const b = v & 255;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
+function paletteFor(mood: Mood): (typeof PALETTE)[Mood] {
+  const base = PALETTE[mood];
+  if (!brandAccent) return base;
+  return {
+    ...base,
+    accent: brandAccent,
+    accentText: hexLuma(brandAccent) < 0.55 ? "#ffffff" : "#1a1420",
+  };
+}
+
 export interface CardNewsSlide {
   title: string;
   body: string;
@@ -207,7 +232,7 @@ function fitText(
 }
 
 function drawBackground(ctx: CanvasRenderingContext2D, mood: Mood) {
-  const p = PALETTE[mood];
+  const p = paletteFor(mood);
   if (mood === "impact") {
     const g = ctx.createLinearGradient(0, 0, W, H);
     g.addColorStop(0, p.bg);
@@ -241,7 +266,7 @@ function drawLabel(
   label: string,
   page: string,
 ) {
-  const p = PALETTE[mood];
+  const p = paletteFor(mood);
   ctx.font = `700 30px ${FONT}`;
   const text = label.trim() || "오늘의 소식";
   const tw = ctx.measureText(text).width;
@@ -260,7 +285,7 @@ function drawLabel(
 }
 
 function drawFooter(ctx: CanvasRenderingContext2D, mood: Mood, account: string) {
-  const p = PALETTE[mood];
+  const p = paletteFor(mood);
   ctx.font = `600 28px ${FONT}`;
   ctx.fillStyle = p.sub;
   ctx.fillText(account.trim() || "우리 가게", 72, H - 64);
@@ -277,7 +302,7 @@ function drawCoverSlide(
   data: { label: string; title: string; subtitle: string; account: string; photos: Img[] },
   page: string,
 ) {
-  const p = PALETTE[mood];
+  const p = paletteFor(mood);
   drawBackground(ctx, mood);
   drawLabel(ctx, mood, data.label, page);
   const photo = data.photos[0] ?? null;
@@ -413,7 +438,7 @@ function drawContentSlide(
   index: number,
   isCta: boolean,
 ) {
-  const p = PALETTE[mood];
+  const p = paletteFor(mood);
   drawBackground(ctx, mood);
   drawLabel(ctx, mood, data.label, page);
   const photo = data.photos.length ? data.photos[index % data.photos.length] : null;
@@ -552,10 +577,13 @@ function renderSlide(
     label: string;
     account: string;
     photos: Img[];
+    /** 내 가게 브랜드 색 (없으면 무드 기본 포인트 색) */
+    brandColor?: string | null;
   },
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  brandAccent = opts.brandColor ?? null;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, W, H);
   ctx.textAlign = "left";
@@ -618,6 +646,8 @@ export default function CardNewsStudio({
   const [label, setLabel] = useState(initLabel);
   const [cta, setCta] = useState(initCta);
   const [mood, setMood] = useState<Mood>("minimal");
+  /** 내 가게 브랜드 색 1클릭 커스텀 (null = 무드 기본 포인트 색) */
+  const [brandColor, setBrandColor] = useState<string | null>(null);
   // 비즈니스 DNA(나침반 각도) 추천 무드 1개
   const [recommended, setRecommended] = useState<ReturnType<typeof recommendMoodForAngle> | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -718,6 +748,7 @@ export default function CardNewsStudio({
           label: label.trim() || initLabel || "오늘의 소식",
           account: initAccount || "우리 가게",
           photos: imgs,
+          brandColor,
         },
       );
     });
@@ -732,9 +763,10 @@ export default function CardNewsStudio({
         label: label.trim() || initLabel || "오늘의 소식",
         account: initAccount || "우리 가게",
         photos: imgs,
+        brandColor,
       });
     });
-  }, [allSlides, coverTitle, coverSub, imgs, label, initLabel, initAccount, mood]);
+  }, [allSlides, coverTitle, coverSub, imgs, label, initLabel, initAccount, mood, brandColor]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -925,6 +957,31 @@ export default function CardNewsStudio({
             className="h-11 rounded-xl border border-line bg-white px-3 text-[14px] font-semibold outline-none focus:border-mint"
           />
         </label>
+      </div>
+
+      {/* 내 가게 브랜드 색 1클릭 커스텀 (2027-01-01 P4) */}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-[12.5px] font-bold text-ink">
+          <input
+            type="color"
+            value={brandColor ?? "#e23d8b"}
+            onChange={(e) => setBrandColor(e.target.value)}
+            aria-label="내 가게 브랜드 색 고르기"
+            className="h-5 w-5 cursor-pointer rounded-full border border-black/10 bg-transparent p-0"
+          />
+          내 가게 브랜드 색
+          <span className="font-mono text-[11px] font-semibold text-ink/50">
+            {brandColor ?? "무드 기본"}
+          </span>
+        </label>
+        <button
+          type="button"
+          onClick={() => setBrandColor(null)}
+          disabled={brandColor === null}
+          className="h-10 rounded-xl border border-line bg-white px-3 text-[12.5px] font-semibold text-ink/65 transition hover:bg-bg disabled:opacity-40"
+        >
+          ↺ 초기화
+        </button>
       </div>
 
       {/* 업종별 맞춤 디자인 3안 실시간 프리뷰 */}
