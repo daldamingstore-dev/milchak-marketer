@@ -14,6 +14,8 @@ import {
 // - vip(VIP 올인원 129,000원): 매월 600회
 // - admin(대표 계정): 무제한
 // - 200종 카드뉴스 Canvas는 AI를 부르지 않으므로 여기서 세지 않습니다(활성 사용자 무제한).
+// - 한도 차감은 성공한 AI 호출(usage_logs.ok = true)만 합니다.
+//   키 누락·일시 오류로 예시(fallback)가 나온 호출은 기록은 남기되 횟수에서는 빠집니다.
 // 쓰기·세기는 서버(비밀 키)만 합니다.
 
 export type UsageKind =
@@ -150,10 +152,13 @@ export async function getRemaining(
     bonus = 0;
   }
   try {
+    // ok = true(성공한 AI 호출)만 셉니다. 실패·예시(fallback) 호출은 한도를 깎지 않습니다.
+    // (006_usage.sql 의 usage_logs.ok boolean 컬럼을 그대로 씁니다.)
     const { count, error } = await createServerSupabase()
       .from("usage_logs")
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId)
+      .eq("ok", true)
       .gte("created_at", since)
       .abortSignal(AbortSignal.timeout(5_000));
     if (error) throw new Error(`${error.code ?? ""} ${error.message}`.trim());

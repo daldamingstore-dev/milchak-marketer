@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { readStores, storeIndex } from "@/lib/stores";
+import { authHeader } from "@/lib/supabase/client";
 import { MEMORY_FIELDS } from "@/lib/storeMemory";
 import {
   DEEP_INTAKE_TOTAL,
@@ -739,6 +740,20 @@ export default function DeepIntakeView() {
     setAnswers(res.intake);
     setPatch(res.patch);
     setView("summary");
+    // 서버에도 제출을 알려 brands 기본 행을 만들어 둡니다(쿠폰 체험 회원이 /interview 없이도 AI 기능 사용).
+    void (async () => {
+      try {
+        const header = await authHeader();
+        if (!header.authorization) return;
+        await fetch("/api/deep-intake", {
+          method: "POST",
+          headers: { "content-type": "application/json", ...header },
+          body: JSON.stringify({ answers: res.intake }),
+        });
+      } catch {
+        // 실패해도 화면은 그대로(다음 /api/state 동기화 때 다시 확인합니다).
+      }
+    })();
     try {
       window.scrollTo({ top: 0 });
     } catch {

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { authHeader } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/useAuth";
 import { PLAN_CARD_LIST, type PlanKey } from "@/lib/plans";
+import TrialExpiredCard from "@/components/TrialExpiredCard";
 import {
   DEPOSITOR_MAX,
   DepositSuccessBox,
@@ -305,10 +306,14 @@ export function PaywallHost() {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong">
               <span className="h-1.5 w-1.5 rounded-full bg-mint" aria-hidden />
-              초대 쿠폰 · 7일 무료 체험 · 자동 결제 0원
+              {ent.expired ? "7일 무료 체험 종료 · 기록은 그대로" : "초대 쿠폰 · 7일 무료 체험 · 자동 결제 0원"}
             </span>
             <h2 id="paywall-title" className="mt-2 text-[21px] leading-snug font-bold">
-              {active ? "이용권이 열려 있어요" : "초대 쿠폰으로 7일 무료 체험 시작하기"}
+              {active
+                ? "이용권이 열려 있어요"
+                : ent.expired
+                  ? "7일 무료 체험이 끝났어요"
+                  : "초대 쿠폰으로 7일 무료 체험 시작하기"}
             </h2>
           </div>
           <button
@@ -345,6 +350,10 @@ export function PaywallHost() {
                 까지 모든 기능이 열려 있어요.
               </p>
             )}
+          </div>
+        ) : ent.expired ? (
+          <div className="mt-4">
+            <TrialExpiredCard variant="modal" expiredPlan={ent.expiredPlan ?? null} />
           </div>
         ) : (
           <div className="mt-4">
@@ -467,8 +476,26 @@ export function PaywallHost() {
   );
 }
 
-/** 맛보기 미리보기 상단 띠 — 샘플 가게 기준임을 알리고 쿠폰/요금제를 부릅니다. */
+/** 맛보기 미리보기 상단 띠. 샘플 가게 기준임을 알리고 쿠폰/요금제를 부릅니다.
+ *  7일 체험(유료 이용권)이 끝난 계정에는 새 쿠폰 대신 요금제 안내를 보여 줍니다. */
 export function PreviewBanner({ sampleName = "온기제과" }: { sampleName?: string }) {
+  const ent = useEntitlement();
+  if (ent.expired) {
+    return (
+      <div className="flex flex-col gap-2 rounded-2xl border border-line bg-mint-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[13px] leading-relaxed text-ink/75">
+          <b>7일 무료 체험이 끝났어요</b> · 이어서 계속 쓰시려면 요금제를 선택해 주세요. 그동안 저장한
+          기록은 그대로 남아 있어요.
+        </p>
+        <Link
+          href="/pricing"
+          className="flex h-10 shrink-0 items-center justify-center rounded-xl bg-navy px-4 text-[13px] font-bold text-white"
+        >
+          요금제 보러 가기
+        </Link>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-[13px] leading-relaxed text-amber-900">

@@ -62,6 +62,10 @@ export const PLANS: Record<
 
 export const LOCK_MESSAGE = TRIAL_LOCK_MESSAGE;
 
+/** 7일 무료 체험(유료 이용권)이 끝난 계정에 돌려주는 안내 문구 */
+export const EXPIRED_MESSAGE =
+  "7일 무료 체험이 끝났어요. 요금제를 선택하시면 그동안 저장한 기록 그대로 이어서 쓸 수 있어요.";
+
 export interface EntitlementInfo {
   status: "active" | "locked";
   plan: "coupon" | "light" | "pro" | "vip" | "admin" | null;
@@ -74,6 +78,12 @@ export interface EntitlementInfo {
   isAdmin: boolean;
   /** false = 마이그레이션(011) 전이라 쿠폰·구독 표를 아직 못 씀 */
   dbReady: boolean;
+  /** true = 무료 체험·유료 이용권이 끝나 잠긴 상태. 새 쿠폰이 아니라 요금제 안내를 보여 줍니다. */
+  expired: boolean;
+  /** 끝난 이용권 종류 (coupon = 7일 무료 체험) */
+  expiredPlan: "coupon" | "light" | "pro" | "vip" | "admin" | null;
+  /** 끝난 이용권의 만료 시각 */
+  expiredAt: string | null;
 }
 
 const MISSING_TABLE = new Set(["PGRST205", "42P01", "PGRST204", "42703"]);
@@ -113,19 +123,32 @@ function adminInfo(): EntitlementInfo {
     daysLeft: null,
     isAdmin: true,
     dbReady: true,
+    expired: false,
+    expiredPlan: null,
+    expiredAt: null,
   };
 }
 
-function lockedInfo(dbReady = true): EntitlementInfo {
+function lockedInfo(
+  dbReady = true,
+  ended?: {
+    plan: EntitlementInfo["plan"];
+    expiresAt: string | null;
+    startedAt?: string | null;
+  },
+): EntitlementInfo {
   return {
     status: "locked",
     plan: null,
     planLabel: planLabel(null),
     expiresAt: null,
-    startedAt: null,
+    startedAt: ended?.startedAt ?? null,
     daysLeft: null,
     isAdmin: false,
     dbReady,
+    expired: !!ended,
+    expiredPlan: ended ? ended.plan : null,
+    expiredAt: ended ? ended.expiresAt : null,
   };
 }
 
@@ -152,12 +175,22 @@ export async function getEntitlementForUser(
       }
       throw new Error(`${error.code ?? ""} ${error.message}`.trim());
     }
-    if (!data || data.status !== "active") return lockedInfo(true);
+    if (!data) return lockedInfo(true);
+    const plan = (data.plan as EntitlementInfo["plan"]) ?? "coupon";
     const expiresAt = typeof data.expires_at === "string" ? data.expires_at : null;
     const startedAt = typeof data.started_at === "string" ? data.started_at : null;
+    if (data.status !== "active") {
+      // 표에 'expired' 로 적혀 있으면 끝난 이용권 → 요금제 안내(7일 체험이면 체험 종료 카드)
+      if (data.status === "expired") {
+        return lockedInfo(true, { plan, expiresAt, startedAt });
+      }
+      return lockedInfo(true);
+    }
     const left = daysLeftUntil(expiresAt);
-    if (expiresAt && (left === null || left <= 0)) return lockedInfo(true);
-    const plan = (data.plan as EntitlementInfo["plan"]) ?? "coupon";
+    // 만료 시각이 지났으면(left <= 0) 잠김 + 끝난 이용권 정보를 함께 돌려줍니다.
+    if (expiresAt && (left === null || left <= 0)) {
+      return lockedInfo(true, { plan, expiresAt, startedAt });
+    }
     return {
       status: "active",
       plan,
@@ -167,6 +200,9 @@ export async function getEntitlementForUser(
       daysLeft: left,
       isAdmin: false,
       dbReady: true,
+      expired: false,
+      expiredPlan: null,
+      expiredAt: null,
     };
   } catch (e) {
     console.log(
@@ -208,7 +244,8 @@ export async function gateActiveUser(request: Request): Promise<GateResult> {
         {
           ok: false,
           locked: true,
-          message: LOCK_MESSAGE,
+          expired: entitlement.expired,
+          message: entitlement.expired ? EXPIRED_MESSAGE : LOCK_MESSAGE,
           dbReady: entitlement.dbReady,
         },
         { status: 403, headers: { "cache-control": "no-store" } },

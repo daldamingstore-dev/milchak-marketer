@@ -5,6 +5,7 @@ import { visionAvailable } from "@/lib/ai/vision";
 import { exampleTopics, generateWeekly } from "@/lib/ai/weekly";
 import { buildCheckupContext } from "@/lib/checkupContext";
 import { readLatestCheckupProfile } from "@/lib/checkupServer";
+import { ensureBrandForUser } from "@/lib/ensureBrand";
 import { normalizeLeanCanvas } from "@/lib/leanCanvas";
 import { readWeeklyFeedback } from "@/lib/weeklyFeedback";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -117,7 +118,12 @@ export async function POST(request: Request) {
     .filter(Boolean)
     .slice(0, MAX_EXCLUDE);
 
-  const brand = brandFrom(body.brand) ?? (await brandFromDb(gate.userId));
+  let brand = brandFrom(body.brand) ?? (await brandFromDb(gate.userId));
+  if (!brand) {
+    // 쿠폰 7일 체험 회원이 /interview 를 거치지 않았어도 기본 가게로 만들 수 있게 합니다.
+    const ensured = await ensureBrandForUser(gate.userId);
+    if (ensured) brand = await brandFromDb(gate.userId);
+  }
   if (!brand) {
     return json(
       {

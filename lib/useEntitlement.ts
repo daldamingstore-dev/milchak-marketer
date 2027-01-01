@@ -20,6 +20,11 @@ export interface Entitlement {
   isAdmin: boolean;
   dbReady: boolean;
   email: string | null;
+  /** true = 무료 체험·유료 이용권이 끝나 잠김 → 새 쿠폰 대신 요금제 안내를 보여 줍니다. */
+  expired?: boolean;
+  /** 끝난 이용권 종류 (coupon = 7일 무료 체험) */
+  expiredPlan?: "coupon" | "light" | "pro" | "vip" | "admin" | null;
+  expiredAt?: string | null;
 }
 
 export const PAYWALL_EVENT = "milchak:paywall";
@@ -34,6 +39,9 @@ const INITIAL: Entitlement = {
   isAdmin: false,
   dbReady: true,
   email: null,
+  expired: false,
+  expiredPlan: null,
+  expiredAt: null,
 };
 
 let cache: Entitlement = INITIAL;

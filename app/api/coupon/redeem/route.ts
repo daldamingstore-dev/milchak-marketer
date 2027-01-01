@@ -9,6 +9,7 @@ import {
 } from "@/lib/entitlement";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getUserFromRequest } from "@/lib/supabase/auth";
+import { ensureBrandForUser } from "@/lib/ensureBrand";
 import { attachPendingSignupBonus } from "@/lib/referral";
 import { bonusPeriodKey, getRemaining } from "@/lib/usage";
 import { AI_TRIAL_LIMIT } from "@/lib/plans";
@@ -169,6 +170,10 @@ export async function POST(request: Request) {
       .abortSignal(AbortSignal.timeout(5_000));
     if (entErr) throw new Error(`${entErr.code ?? ""} ${entErr.message}`.trim());
 
+    // 7일 체험을 여는 순간 brands 기본 행을 만들어 둡니다.
+    // (무료진단 → 쿠폰 체험 → /home 동선에서 /interview 를 거치지 않아도 AI 코치·주간 글감이 열리도록)
+    await ensureBrandForUser(user.id);
+
     // 추천인 코드로 가입해 대기 중이던 첫 AI +10회 보너스('trial')를 이번 체험 기간에 붙입니다.
     await attachPendingSignupBonus(user.id, bonusPeriodKey({
       status: "active",
@@ -179,6 +184,9 @@ export async function POST(request: Request) {
       daysLeft: days,
       isAdmin: false,
       dbReady: true,
+      expired: false,
+      expiredPlan: null,
+      expiredAt: null,
     }));
 
     await db

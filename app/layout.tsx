@@ -3,6 +3,7 @@ import BottomNav from "@/components/BottomNav";
 import MainFrame from "@/components/MainFrame";
 import { PaywallHost } from "@/components/Paywall";
 import Sidebar from "@/components/Sidebar";
+import StateSync from "@/components/StateSync";
 import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <MainFrame>{children}</MainFrame>
         </div>
         <BottomNav />
+        <StateSync />
         <PaywallHost />
       </body>
     </html>

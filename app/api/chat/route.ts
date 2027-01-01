@@ -8,6 +8,7 @@ import {
 } from "@/lib/ai/chat";
 import { leanCanvasPromptText } from "@/lib/checkupContext";
 import { readLatestCheckupProfile } from "@/lib/checkupServer";
+import { ensureBrandForUser } from "@/lib/ensureBrand";
 import { gateActiveUser } from "@/lib/entitlement";
 import { getUserBrandId } from "@/lib/supabase/auth";
 import { getRemaining, limitMessageFor, logUsage } from "@/lib/usage";
@@ -54,6 +55,9 @@ export async function POST(request: Request) {
   let brandId: string | null = null;
   try {
     brandId = await getUserBrandId(gate.userId);
+    // 쿠폰 7일 체험으로 바로 들어온 회원(/interview 미경유)은 brands 행이 없을 수 있어
+    // 가입 정보·심층 질문지 값으로 기본 가게 행을 만들어 줍니다(있으면 그대로).
+    if (!brandId) brandId = await ensureBrandForUser(gate.userId);
   } catch (e) {
     console.log(`[chat] 가게 확인 실패 reason="${e instanceof Error ? e.message : String(e)}"`);
     return reply({ ...noticeResponse("지금은 답을 만들지 못했어요. 잠시 뒤 다시 물어봐 주세요."), fallback: true });
