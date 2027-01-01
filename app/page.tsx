@@ -277,8 +277,8 @@ export default function LandingPage() {
               </p>
               {/* 3연 */}
               <p className="mt-5 flex flex-col gap-0.5 leading-[1.75] tracking-[-0.02em]">
-                <span className="block whitespace-nowrap text-[14px] font-semibold text-[#2B2034]">밀착마케터가</span>
-                <span className="block whitespace-nowrap text-[15px] font-bold text-[#B8326F]">가장 가까이에서 함께하겠습니다.</span>
+                <span className="block whitespace-nowrap text-[14px]"><span className="font-extrabold text-[#B8326F]">밀착마케터</span><span className="font-semibold text-[#2B2034]">가</span></span>
+                <span className="block whitespace-nowrap text-[15px] font-semibold text-[#2B2034]">가장 가까이에서 함께하겠습니다.</span>
               </p>
             </div>
             <div aria-hidden className="mx-auto my-5 h-px w-16" style={{ background: "linear-gradient(90deg, transparent 0%, #F2A6BE 50%, transparent 100%)" }} />
