@@ -10,6 +10,10 @@ export interface MilchakPromptContext {
   recentMetrics?: string;
   /** 비즈니스 DNA 유형 + 밀착 나침반 1순위 주력 채널 */
   businessDna?: string;
+  /** ⑦ 재진단 · 다음 전략 재설계 블록 (lib/redesign buildRedesignBlock) */
+  redesign?: string;
+  /** ④ 밀착 매트릭스 이번 주 실행 체크 요약 (lib/matrixChecks matrixSummaryText) */
+  matrixCheck?: string;
 }
 
 /** 6가지 강제 규칙 — 프롬프트 v1 원문 그대로 */
@@ -39,6 +43,8 @@ export function buildMilchakSlotsBlock(ctx: MilchakPromptContext): string {
     "",
     "[오늘 회원이 준 재료]",
     today,
+    ...(ctx.matrixCheck ? ["", "[밀착 매트릭스 이번 주 실행 체크]", ctx.matrixCheck] : []),
+    ...(ctx.redesign ? ["", ctx.redesign] : []),
   ].join("\n");
 }
 

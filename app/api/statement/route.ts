@@ -112,11 +112,13 @@ export async function POST(request: Request) {
     });
   }
 
-  // /checkup 결과(가게 정보·비즈니스 DNA·비즈니스 캔버스)를 결과 리포트·글감·지시서 프롬프트에 넣습니다.
+  // /checkup 결과(가게 정보·비즈니스 DNA·비즈니스 캔버스·100점 진단 점수)를 결과 리포트·글감·지시서 프롬프트에 넣습니다.
   let checkupContext = "";
   try {
     const latest = await readLatestCheckupProfile(gate.token);
-    checkupContext = latest?.profile ? buildCheckupContext(latest.profile).text : "";
+    checkupContext = latest
+      ? buildCheckupContext(latest.profile, latest.scores).text
+      : "";
   } catch {
     checkupContext = "";
   }

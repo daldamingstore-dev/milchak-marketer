@@ -5,6 +5,7 @@ import { visionAvailable } from "@/lib/ai/vision";
 import { exampleTopics, generateWeekly } from "@/lib/ai/weekly";
 import { buildCheckupContext } from "@/lib/checkupContext";
 import { readLatestCheckupProfile } from "@/lib/checkupServer";
+import { readServerRedesignBlock } from "@/lib/redesignServer";
 import { ensureBrandForUser } from "@/lib/ensureBrand";
 import { normalizeLeanCanvas } from "@/lib/leanCanvas";
 import { readWeeklyFeedback } from "@/lib/weeklyFeedback";
@@ -150,28 +151,39 @@ export async function POST(request: Request) {
   // 사진을 못 읽는 AI 설정이면 사진 없이 씁니다(화면에 알림).
   const usePhoto = photo && visionAvailable() ? photo : null;
 
-  // 비즈니스 캔버스: 요청에 담겨 오면 그것을, 없으면 최근 /checkup 기록에서 읽습니다.
+  // 비즈니스 캔버스: 요청에 담겨 오면 그것을, 없으면 최근 /checkup 기록(100점 점수 포함)에서 읽습니다.
+  const latest = await readLatestCheckupProfile(gate.token);
   const leanFromBody = normalizeLeanCanvas(body.leanCanvas);
   let canvasContext = "";
   if (leanFromBody) {
-    canvasContext = buildCheckupContext({
-      industry: "",
-      inflowType: "",
-      strengthType: "",
-      leanCanvas: leanFromBody,
-    }).text;
+    canvasContext = buildCheckupContext(
+      {
+        industry: "",
+        inflowType: "",
+        strengthType: "",
+        leanCanvas: leanFromBody,
+      },
+      latest?.scores ?? null,
+    ).text;
   } else {
-    const latest = await readLatestCheckupProfile(gate.token);
-    canvasContext = latest?.profile ? buildCheckupContext(latest.profile).text : "";
+    canvasContext = latest
+      ? buildCheckupContext(latest.profile, latest.scores).text
+      : "";
   }
   // 기록 탭 '이번 주 문의·저장·방문 변화 10초 체크' → 다음 글감 추천에 반영
   const feedback = readWeeklyFeedback(body.feedback);
-  // v1 프롬프트 슬롯(기억 카드 · 최근 캡처 수치 · 비즈니스 DNA · 오늘 재료)
+  // ⑦ 재진단 · 다음 전략 재설계: 클라이언트 블록(캡처 수치·주간 AI 피드백 포함) 우선, 없으면 서버 Before/After 재계산
+  const clientRedesign = clip(body.redesign, 1400);
+  const redesignBlock =
+    clientRedesign || (await readServerRedesignBlock(gate.token));
+  // v1 프롬프트 슬롯(기억 카드 · 최근 캡처 수치 · 비즈니스 DNA · 오늘 재료 · 재설계 · 매트릭스 체크)
   const promptCtx = {
     storeMemory: clip(body.storeMemory, 2000),
     recentMetrics: clip(body.recentMetrics, 1200),
     businessDna: clip(body.businessDna, 400),
     todayInput: clip(body.todayInput, 500),
+    redesign: redesignBlock,
+    matrixCheck: clip(body.matrixCheckSummary, 700),
   };
 
   const run = await generateWeekly(brand, weeklyFocus(brand), {

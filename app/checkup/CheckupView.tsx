@@ -757,6 +757,8 @@ export default function CheckupView() {
   const [saving, setSaving] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
   const [recheckNotice, setRecheckNotice] = useState("");
+  // 재진단 진입 시 보여 줄 지난 DNA 유형 (없으면 "")
+  const [prevDnaLabel, setPrevDnaLabel] = useState("");
   const topRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -933,9 +935,20 @@ export default function CheckupView() {
     setWeeklyInquiries("");
     setMemo("");
     // 같은 가게이므로 지난 가게 정보·밀착 DNA·비즈니스 캔버스·유입·강점은 그대로 이어받습니다.
-    const prev = records[0]?.profile;
+    const prevRec = sortCheckups(records)[0] ?? null;
+    const prev = prevRec?.profile;
     setStore(prev?.store ? { ...EMPTY_STORE, ...prev.store } : { ...EMPTY_STORE });
     setDna(prev?.dna ? { ...DEFAULT_DNA_ANSWERS, ...prev.dna } : { ...DEFAULT_DNA_ANSWERS });
+    // ⑦ 재진단 진입: 지난 DNA와 달라진 점이 있으면 바꿀 수 있게 지난 유형을 안내합니다.
+    const prevHasDna =
+      !!prev?.dna && Object.values(prev.dna).some((v) => v !== 3);
+    if (prevRec && prevHasDna) {
+      const prevPoint = resolveCompassFromAnswers(prevRec.profile, prevRec.scores);
+      const prevType = dnaTypeForAngle(prevPoint.angle);
+      setPrevDnaLabel(`${prevType.emoji} ${prevType.name} · ${prevPoint.angle}°`);
+    } else {
+      setPrevDnaLabel("");
+    }
     setLeanCanvas(
       prev?.leanCanvas ? { ...EMPTY_LEAN_CANVAS, ...prev.leanCanvas } : { ...EMPTY_LEAN_CANVAS },
     );
@@ -1641,6 +1654,17 @@ export default function CheckupView() {
                             8문항으로 0°~359° 연속 각도를 계산하고, 22.5° 간격 16방위로 16가지 비즈니스 DNA 유형
                             이름표를 붙여 드려요.
                           </p>
+                          {prevDnaLabel && (
+                            <p
+                              role="note"
+                              className="mt-3 rounded-xl border border-[#F2DFE8] bg-[#FDF2F8] px-3.5 py-2.5 text-[13px] leading-relaxed font-bold text-[#A82A66]"
+                            >
+                              ↻ 지난번 DNA와 달라진 점이 있다면 바꿔 주세요.
+                              <span className="mt-0.5 block text-[12px] font-semibold text-ink/60">
+                                지난 진단 DNA: {prevDnaLabel}
+                              </span>
+                            </p>
+                          )}
                           <div className="mt-4 flex flex-col gap-5">
                             {(["scope", "style"] as const).map((axis) => {
                               const qs = CHECKUP_DNA_QUESTIONS.filter((q) => q.axis === axis);

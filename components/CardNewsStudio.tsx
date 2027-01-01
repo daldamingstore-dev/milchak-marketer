@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fileToDataUrl } from "@/lib/photo";
 import { readStoreMemory, updateStoreMemory, type CoverMood } from "@/lib/storeMemory";
+import { readSavedCompass } from "@/lib/compass";
+import { recommendMoodForAngle } from "@/lib/designMapping";
 
 // 사진 1~5장 → '업종별 맞춤 디자인 3안' 카드뉴스 생성기 (2027-01-01)
 // - 브라우저 HTML Canvas 로만 그립니다(서버 비용 0원 · AI 호출 0회).
@@ -616,6 +618,8 @@ export default function CardNewsStudio({
   const [label, setLabel] = useState(initLabel);
   const [cta, setCta] = useState(initCta);
   const [mood, setMood] = useState<Mood>("minimal");
+  // 비즈니스 DNA(나침반 각도) 추천 무드 1개
+  const [recommended, setRecommended] = useState<ReturnType<typeof recommendMoodForAngle> | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -637,11 +641,15 @@ export default function CardNewsStudio({
     });
   }, [initTitle, initSubtitle, initLabel, initCta]);
 
-  // 저장된 선호 무드 불러오기
+  // 저장된 선호 무드 불러오기 · 내 가게 DNA 추천 무드 기본 선택 (수동 변경 가능)
   useEffect(() => {
     Promise.resolve().then(() => {
       const mem = readStoreMemory();
+      const compass = readSavedCompass();
+      const rec = compass ? recommendMoodForAngle(compass.angle) : null;
+      if (rec) setRecommended(rec);
       if (mem.preferredMood) setMood(mem.preferredMood);
+      else if (rec) setMood(rec.mood);
       setLoaded(true);
     });
   }, []);
@@ -807,6 +815,12 @@ export default function CardNewsStudio({
         업종별 맞춤 디자인 3안을 바로 그려 드려요. 마음에 드는 무드를 누르면 전체 슬라이드(최대 7장)가 같은 무드로
         완성되고 PNG로 저장할 수 있어요.
       </p>
+      {recommended && (
+        <p className="mt-2 rounded-xl border border-[#F2DFE8] bg-[#FDF2F8] px-3 py-2 text-[12.5px] leading-snug font-semibold text-[#A82A66]">
+          🧬 내 가게 DNA 추천 · {recommended.dnaName} →{" "}
+          {CARD_MOODS.find((x) => x.key === recommended.mood)?.name} 무드. {recommended.reason}
+        </p>
+      )}
 
       {/* 사진 업로드 */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -947,6 +961,11 @@ export default function CardNewsStudio({
                   {on && (
                     <span className="absolute top-1.5 right-1.5 rounded-full bg-[#E23D8B] px-1.5 py-0.5 text-[9.5px] leading-none font-extrabold text-white">
                       선택
+                    </span>
+                  )}
+                  {recommended?.mood === m.key && (
+                    <span className="absolute bottom-1.5 left-1.5 rounded-full bg-navy px-1.5 py-0.5 text-[9px] leading-none font-extrabold whitespace-nowrap text-mint">
+                      내 가게 DNA 추천
                     </span>
                   )}
                 </span>

@@ -25,7 +25,8 @@ export type UsageKind =
   | "vision"
   | "channel"
   | "quick"
-  | "photo";
+  | "photo"
+  | "weekly_feedback";
 
 export type UsageScope = "trial" | "month" | "unlimited" | "locked";
 

@@ -11,6 +11,7 @@ import {
 import PhotoButton from "@/components/PhotoButton";
 import MetricsCaptureCard from "@/components/MetricsCaptureCard";
 import WeeklyFeedbackForm from "@/components/WeeklyFeedbackForm";
+import WeeklyAiFeedbackCard from "@/components/WeeklyAiFeedbackCard";
 import {
   CHANNEL_KEYS,
   CHANNEL_LABELS,
@@ -241,6 +242,9 @@ export default function TrackerView() {
 
       {/* 이번 주 문의·저장·방문 변화 10초 체크 — 다음 콘텐츠 추천에 반영 */}
       <WeeklyFeedbackForm />
+
+      {/* 🤖 주간 AI 성과 피드백 리포트 · 캡처 수치·매트릭스 체크·진단을 모아 주간 요약·다음 행동 */}
+      <WeeklyAiFeedbackCard />
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {/* 기록 입력 */}

@@ -98,6 +98,20 @@ function LandingStepsCard() {
   );
 }
 
+const PLAN_COMPARE_ROWS: {
+  label: string;
+  light: string;
+  pro: string;
+  vip: string;
+}[] = [
+  { label: "월 요금", light: "2.9만", pro: "5.9만", vip: "12.9만" },
+  { label: "채널", light: "1곳", pro: "5대 채널", vip: "5대 채널" },
+  { label: "AI 횟수", light: "100회", pro: "300회", vip: "600회" },
+  { label: "매장 수", light: "1곳", pro: "2곳", vip: "5곳" },
+  { label: "PDF", light: "-", pro: "2쪽 · 로드맵", vip: "5쪽 풀" },
+  { label: "1:1 첨삭", light: "-", pro: "-", vip: "월 1회" },
+];
+
 function LandingExampleChangeCard() {
   return (
     <section
@@ -105,18 +119,37 @@ function LandingExampleChangeCard() {
       className="mt-3 rounded-[22px] border border-[#F1E3EA] bg-white px-4 py-3.5 shadow-[0_10px_28px_-20px_rgba(36,18,54,0.35),0_1px_2px_rgba(36,18,54,0.04)] lg:mt-0"
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-baseline gap-2">
-          <span className="text-[20px] leading-none font-bold tracking-[-0.02em] text-[#9582A1]">
-            47점
+        <div className="flex items-center gap-2">
+          <span className="flex flex-col gap-1">
+            <span className="text-[20px] leading-none font-bold tracking-[-0.02em] text-[#9582A1]">
+              65점
+            </span>
+            <span
+              aria-hidden
+              className="block h-[5px] w-[56px] overflow-hidden rounded-full bg-[#F9EDF2]"
+            >
+              <span className="block h-[5px] w-[65%] rounded-full bg-[#D9B7C8]" />
+            </span>
           </span>
           <span aria-hidden className="text-[17px] leading-none font-bold text-[#D8A9BF]">
             →
           </span>
-          <span
-            className="bg-clip-text pb-0.5 text-[32px] leading-none font-extrabold tracking-[-0.035em] text-transparent"
-            style={{ backgroundImage: "linear-gradient(110deg, #E23D8B 0%, #F076A8 45%, #E8B89A 100%)" }}
-          >
-            78점
+          <span className="flex flex-col gap-1">
+            <span
+              className="bg-clip-text pb-0.5 text-[32px] leading-none font-extrabold tracking-[-0.035em] text-transparent"
+              style={{ backgroundImage: "linear-gradient(110deg, #E23D8B 0%, #F076A8 45%, #E8B89A 100%)" }}
+            >
+              93점
+            </span>
+            <span
+              aria-hidden
+              className="block h-[5px] w-[64px] overflow-hidden rounded-full bg-[#F9EDF2]"
+            >
+              <span
+                className="block h-[5px] w-[93%] rounded-full"
+                style={{ background: GRAD_BRAND }}
+              />
+            </span>
           </span>
         </div>
         <span className="inline-flex h-[22px] shrink-0 items-center gap-1 rounded-[7px] border border-[#F5C8DC] bg-[#FDE9F1] px-2 text-[10.5px] leading-none font-bold tracking-[0.01em] whitespace-nowrap text-[#A82A66]">
@@ -150,7 +183,7 @@ function LandingExampleChangeCard() {
               4주 뒤
             </span>
             <span className="block h-[9px] overflow-hidden rounded-full bg-[#F9EDF2]">
-              <span className="block h-[9px] w-[84%] rounded-full" style={{ background: GRAD_BRAND }} />
+              <span className="block h-[9px] w-[93%] rounded-full" style={{ background: GRAD_BRAND }} />
             </span>
             <span className="text-right text-[13.5px] leading-none font-extrabold text-[#B42A6C]">
               5건
@@ -344,22 +377,85 @@ export default function LandingPage() {
               <span className="inline-flex items-center gap-2 rounded-full border border-[#F2A6BE]/30 bg-[#F2A6BE]/[0.08] px-3 py-1 text-[12px] font-bold text-[#F5B6CA]">
                 초대 쿠폰으로 7일 무료 체험 · 자동 결제 0원
               </span>
-              <h2 className="mt-4 text-[26px] leading-snug font-extrabold sm:text-[34px]">
-                초대 쿠폰으로 7일 무료 체험을 써 보고,
-                <br className="hidden sm:block" /> 마음에 들면 요금제로 이어가세요.
+              <h2 className="mt-4 text-[26px] leading-[1.32] font-extrabold break-keep sm:text-[34px]">
+                초대 쿠폰으로 7일 무료 체험,
+                <br /> 마음에 들면
+                <br /> 요금제로 이어가세요.
               </h2>
-              <p className="mx-auto mt-3 max-w-xl text-[14px] leading-relaxed text-white/60">
-                초대 쿠폰 보유자만 쓸 수 있고 계정당 1회만 사용할 수 있어요(요금제 신청 시
-                바로 시작). 쿠폰 코드를 넣으면 카드 등록·자동 결제 0원으로 정확히 7일간 열리고,
-                체험 기간 AI {AI_TRIAL_LIMIT}회를 쓸 수 있어요. 7일 뒤 자동으로 잠기고, 유료
-                구독은 신청 후 대표 확인(1클릭)으로 열려요.
+              <ul className="mx-auto mt-5 flex w-full max-w-[340px] flex-col items-stretch gap-2 text-left">
+                {[
+                  "카드 등록 · 자동 결제 0원",
+                  `정확히 7일간 · AI ${AI_TRIAL_LIMIT}회 이용`,
+                  "계정당 1회 · 끝나면 자동 잠금",
+                ].map((line) => (
+                  <li
+                    key={line}
+                    className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-[13.5px] leading-snug font-semibold break-keep text-white/85"
+                  >
+                    <span aria-hidden className="shrink-0 font-bold text-[#F2A6BE]">
+                      ✓
+                    </span>
+                    {line}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2.5 text-center text-[12px] leading-relaxed break-keep text-white/45">
+                유료 구독은 신청 후 대표 확인으로 열려요.
               </p>
-              <p className="mx-auto mt-2 max-w-2xl text-[13px] leading-relaxed text-white/45">
-                라이트는 주력 1채널 집중, 프로는 라이트 전체 + 100점 진단표·4주 실행 로드맵 PDF와
-                5대 채널(인스타·스레드·네이버·당근·구글) 최적화 + 사진 1장 → 업종별 맞춤 디자인 3안 &
-                캡처 수치 자동 피드백, VIP 올인원은 프로 전체 + 박미희 대표 직접 1:1 서면 확답 ·
-                카피 첨삭 · 5쪽 VIP 풀 컨설팅 보고서 PDF + 매장 5곳 관리까지.
-              </p>
+              <div className="mx-auto mt-5 max-w-2xl overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035]">
+                <table className="w-full table-fixed border-collapse text-center">
+                  <caption className="sr-only">라이트 · 프로 · VIP 요금제 한눈 비교</caption>
+                  <colgroup>
+                    <col className="w-[22%]" />
+                    <col className="w-[24%]" />
+                    <col className="w-[30%]" />
+                    <col className="w-[24%]" />
+                  </colgroup>
+                  <thead>
+                    <tr className="border-b border-white/10">
+                      <th scope="col" className="px-2 py-2.5 text-[11.5px] font-bold text-white/50">
+                        항목
+                      </th>
+                      <th scope="col" className="px-2 py-2.5 text-[12.5px] font-bold text-white/80">
+                        라이트
+                      </th>
+                      <th scope="col" className="bg-[#F2A6BE]/[0.10] px-2 py-2.5 text-[12.5px] font-extrabold text-[#F5B6CA]">
+                        프로
+                        <span className="ml-1 rounded-full bg-[#F2A6BE] px-1.5 py-0.5 text-[9.5px] leading-none font-extrabold whitespace-nowrap text-[#2B0A1B]">
+                          추천
+                        </span>
+                      </th>
+                      <th scope="col" className="px-2 py-2.5 text-[12.5px] font-bold text-white/80">
+                        VIP
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {PLAN_COMPARE_ROWS.map((r, i) => (
+                      <tr
+                        key={r.label}
+                        className={i > 0 ? "border-t border-white/[0.07]" : ""}
+                      >
+                        <th
+                          scope="row"
+                          className="px-2 py-2.5 text-[11.5px] leading-snug font-bold break-keep text-white/55"
+                        >
+                          {r.label}
+                        </th>
+                        <td className="px-2 py-2.5 text-[12px] leading-snug font-semibold break-keep text-white/80 tabular-nums">
+                          {r.light}
+                        </td>
+                        <td className="bg-[#F2A6BE]/[0.10] px-2 py-2.5 text-[12px] leading-snug font-extrabold break-keep text-white tabular-nums">
+                          {r.pro}
+                        </td>
+                        <td className="px-2 py-2.5 text-[12px] leading-snug font-semibold break-keep text-white/80 tabular-nums">
+                          {r.vip}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <p className="mx-auto mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-[#E8B89A]/50 bg-[#E8B89A]/[0.12] px-3.5 py-1.5 text-[12px] leading-snug font-bold break-keep text-[#F5D3B8]">
                 🎉 {PRICE_ANCHOR.founding} · 정가 그대로 라이트 29,000원으로 먼저 가볍게 시작
               </p>

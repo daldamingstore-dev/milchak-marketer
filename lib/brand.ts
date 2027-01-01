@@ -55,6 +55,10 @@ export const STORAGE_KEYS = {
   leanCanvas: "milchak:lean-canvas-v1",
   /** 기록 탭: 주간 문의·저장·방문 변화 10초 체크(다음 콘텐츠 추천 반영) */
   weeklyFeedback: "milchak:weekly-feedback-v1",
+  /** 밀착 매트릭스 이번 주 실행 체크(완료 항목) */
+  matrixChecks: "milchak:matrix-checks-v1",
+  /** 주간 AI 성과 피드백 리포트 마지막 결과(다음 주 원고 프롬프트 반영) */
+  weeklyAiFeedback: "milchak:weekly-ai-feedback-v1",
   /** 폰↔PC 서버 동기화 대상 4종 (lib/deepIntake.ts DEEP_INTAKE_KEY 와 같은 값) */
   deepIntake: "milchak:deep-intake-v1",
   /** lib/storeMemory.ts MEMORY_KEY 와 같은 값(기억 카드) */

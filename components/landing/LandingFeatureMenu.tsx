@@ -453,9 +453,10 @@ export default function LandingFeatureMenu() {
             </button>
           ))}
         </div>
-        <p className="mt-4 text-center text-[12px] leading-relaxed text-ink/45">
-          샘플 가게 ‘{SAMPLE_BRAND.name}’ 맛보기예요. 각 카드를 눌러 자세히 확인해
-          보세요.
+        <p className="mt-4 text-center text-[12px] leading-relaxed break-keep text-ink/45">
+          샘플 가게 ‘{SAMPLE_BRAND.name}’ 맛보기예요.
+          <br />
+          각 카드를 눌러 자세히 확인해 보세요.
         </p>
       </section>
 

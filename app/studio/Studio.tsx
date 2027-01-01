@@ -17,6 +17,8 @@ import { hasLeanCanvasSignal, leanCanvasRows } from "@/lib/leanCanvas";
 import { readSavedLeanCanvas } from "@/lib/leanCanvasStore";
 import { normalizeBrand } from "@/lib/questions";
 import { metricsPromptText, readMetrics } from "@/lib/metrics";
+import { currentMatrixSummaryText } from "@/lib/matrixChecks";
+import { localRedesignBlock } from "@/lib/redesignLocal";
 import {
   addMemoryNote,
   memoryPromptText,
@@ -140,6 +142,8 @@ export default function Studio() {
         ? `${dnaType ? `${dnaType.emoji} ${dnaType.name} · ${dnaType.tagline} · ` : ""}1순위 주력 채널: ${compass.primaryChannel ?? compass.channels?.[0] ?? ""}`
         : "",
       todayInput: note,
+      redesign: localRedesignBlock(),
+      matrixCheckSummary: currentMatrixSummaryText(),
     };
     try {
       const res = await fetch("/api/weekly", {

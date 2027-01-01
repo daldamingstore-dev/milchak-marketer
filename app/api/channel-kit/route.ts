@@ -51,13 +51,15 @@ export async function POST(request: Request) {
     );
   }
 
-  // 비즈니스 캔버스 프롬프트: 요청에 없으면 최근 /checkup 기록에서 읽습니다.
+  // 비즈니스 캔버스 프롬프트: 요청에 없으면 최근 /checkup 기록에서 읽습니다(100점 진단 점수 포함).
   let canvasContext = "";
   if (leanFromBody) {
     canvasContext = buildCheckupContext({ industry: "", inflowType: "", strengthType: "", leanCanvas: leanFromBody }).text;
   } else {
     const latest = await readLatestCheckupProfile(gate.token);
-    canvasContext = latest?.profile ? buildCheckupContext(latest.profile).text : "";
+    canvasContext = latest
+      ? buildCheckupContext(latest.profile, latest.scores).text
+      : "";
   }
 
   const { remaining } = await getRemaining(gate.userId, gate.entitlement);

@@ -2,6 +2,7 @@ import { gateActiveUser } from "@/lib/entitlement";
 import { readImage } from "@/lib/ai/image";
 import { generatePhotoCopy } from "@/lib/ai/photoCopy";
 import { visionAvailable } from "@/lib/ai/vision";
+import { readServerRedesignBlock } from "@/lib/redesignServer";
 import {
   buildFallbackCards,
   buildFallbackImagePrompt,
@@ -44,12 +45,18 @@ export async function POST(request: Request) {
     place: cleanPhotoInput(body.place, 60),
     contact: cleanPhotoInput(body.contact, 60),
   };
-  // v1 프롬프트 슬롯(내 가게 기억 카드 · 최근 캡처 수치 · 비즈니스 DNA · 오늘 재료)
+  // v1 프롬프트 슬롯(내 가게 기억 카드 · 최근 캡처 수치 · 비즈니스 DNA · 오늘 재료 · 재설계 · 매트릭스 체크)
+  // ⑦ 재진단 · 다음 전략 재설계: 클라이언트 블록(캡처 수치·주간 AI 피드백 포함) 우선, 없으면 서버 Before/After 재계산
+  const clientRedesign = cleanPhotoInput(body.redesign, 1400);
+  const redesignBlock =
+    clientRedesign || (await readServerRedesignBlock(gate.token));
   const ctx = {
     storeMemory: cleanPhotoInput(body.storeMemory, 2000),
     recentMetrics: cleanPhotoInput(body.recentMetrics, 1200),
     businessDna: cleanPhotoInput(body.businessDna, 400),
     todayInput: cleanPhotoInput(body.todayInput, 500),
+    redesign: redesignBlock,
+    matrixCheck: cleanPhotoInput(body.matrixCheckSummary, 700),
   };
   if (!image && input.memo.length < 2) {
     return json(

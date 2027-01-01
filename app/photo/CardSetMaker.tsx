@@ -22,6 +22,8 @@ import {
   type CardSetContent,
 } from "@/lib/cardTemplates";
 import { openPaywall } from "@/lib/useEntitlement";
+import { recommendCardIndustry } from "@/lib/designMapping";
+import { readStoreMemory } from "@/lib/storeMemory";
 
 // 카드뉴스 템플릿 200종 모듈형 Canvas 엔진 (만들기 › 사진→5대 채널 원고·카드)
 // 레이아웃 골격 10종 × 계절·시즌 5종 × 분위기 4종 = 200종.
@@ -166,6 +168,8 @@ export default function CardSetMaker({
   className?: string;
 }) {
   const [industry, setIndustry] = useState<CardIndustryKey>("food");
+  // 내 가게 기억 카드 업종에서 자동으로 고른 값 (수동으로 바꾸면 배지가 사라집니다)
+  const [industryAuto, setIndustryAuto] = useState<{ key: CardIndustryKey; from: string } | null>(null);
   const [season, setSeason] = useState<CardSeasonKey>("spring");
   const [mood, setMood] = useState<CardMoodKey>("clean");
   const [layout, setLayout] = useState<CardLayoutKey>("editorial");
@@ -176,6 +180,22 @@ export default function CardSetMaker({
   const [savedFlash, setSavedFlash] = useState("");
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
   const { width: W, height: H } = CARD_RATIOS[ratio];
+
+  // 업종 기본값: 기억 카드의 업종 글(카페·뷰티·공방·교육·헬스 등)에서 자동 선택합니다.
+  useEffect(() => {
+    let alive = true;
+    Promise.resolve().then(() => {
+      if (!alive) return;
+      const rec = recommendCardIndustry(readStoreMemory().industry);
+      if (rec) {
+        setIndustry(rec.key);
+        setIndustryAuto(rec);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // 잠긴 맛보기는 업종·시즌 기본 샘플 문구로 보여 줍니다.
   const shownContent = useMemo<CardSetContent>(() => {
@@ -287,7 +307,14 @@ export default function CardSetMaker({
 
       {/* 필터 1: 업종 */}
       <fieldset className="mt-4">
-        <legend className="text-[12.5px] font-bold text-ink/70">업종</legend>
+        <legend className="flex flex-wrap items-center gap-2 text-[12.5px] font-bold text-ink/70">
+          업종
+          {industryAuto && (
+            <span className="rounded-full bg-mint-soft px-2 py-0.5 text-[10.5px] font-bold text-mint-strong">
+              내 가게 업종 자동 선택 · {industryAuto.from}
+            </span>
+          )}
+        </legend>
         <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
           {CARD_INDUSTRIES.map((i) => {
             const on = i.key === industry;
@@ -296,7 +323,10 @@ export default function CardSetMaker({
                 key={i.key}
                 type="button"
                 aria-pressed={on}
-                onClick={() => setIndustry(i.key)}
+                onClick={() => {
+                  setIndustry(i.key);
+                  setIndustryAuto(null);
+                }}
                 className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border px-2 text-[12.5px] font-semibold transition ${
                   on ? "border-navy bg-navy text-white shadow-sm" : "border-line bg-white text-ink/65 hover:bg-slate-50"
                 }`}

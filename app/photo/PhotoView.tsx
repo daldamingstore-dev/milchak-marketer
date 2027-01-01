@@ -31,6 +31,8 @@ import CardNewsStudio from "@/components/CardNewsStudio";
 import { readSavedCompass } from "@/lib/compass";
 import { dnaTypeForAngle } from "@/lib/dna";
 import { readMetrics, metricsPromptText } from "@/lib/metrics";
+import { currentMatrixSummaryText } from "@/lib/matrixChecks";
+import { localRedesignBlock } from "@/lib/redesignLocal";
 import {
   addMemoryNote,
   memoryPromptText,
@@ -182,7 +184,7 @@ export default function PhotoView() {
       place: place.trim(),
       contact: contact.trim(),
     };
-    // v1 프롬프트 슬롯: 내 가게 기억 카드 · 최근 캡처 수치 · 비즈니스 DNA · 오늘 재료
+    // v1 프롬프트 슬롯: 내 가게 기억 카드 · 최근 캡처 수치 · 비즈니스 DNA · 오늘 재료 · 재설계 · 매트릭스 체크
     const mem = readStoreMemory();
     const compass = readSavedCompass();
     const dna = compass ? dnaTypeForAngle(compass.angle) : null;
@@ -194,6 +196,8 @@ export default function PhotoView() {
         ? `${dna.emoji} ${dna.name} · ${dna.tagline} · 1순위 주력 채널: ${compass?.primaryChannel ?? compass?.channels?.[0] ?? ""}`
         : "",
       todayInput: note,
+      redesign: localRedesignBlock(),
+      matrixCheckSummary: currentMatrixSummaryText(),
     };
     try {
       const res = await fetch("/api/photo-copy", {
