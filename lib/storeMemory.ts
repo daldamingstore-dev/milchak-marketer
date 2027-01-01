@@ -5,6 +5,7 @@ import { activeStoreId, readStores } from "@/lib/stores";
 // 살아 있는 '내 가게 기억 카드' (2027-01-01)
 // - 심층 8가지(업종·지역·연차 / 대표 상품·가격 / 실제 후기 수 / 자주 듣는 칭찬 / 단골 손님 /
 //   망설이는 이유 / 운영 채널·투자 시간 / 3개월 목표·어려운 점) + notes[](일상 누적 1줄)
+// - 2027-01-01 추가: ⑨ 돈·시간·에너지 부담 요약 · ⑩ 기대 기능·기대 변화 (심층 질문지 23문항 제출 시 자동 반영)
 // - 매장별(storeId)로 분리 저장합니다. AI 프롬프트의 {{store_memory}} 슬롯에 그대로 들어갑니다.
 // - 기억 카드에 없는 숫자·후기는 AI가 지어내지 않습니다(프롬프트 v1 규칙 3).
 
@@ -38,6 +39,10 @@ export interface StoreMemory {
   channels: string;
   /** ⑧ 3개월 목표·제일 어려운 점 */
   goal3m: string;
+  /** ⑨ 돈·시간·에너지 부담 요약 (심층 질문지 06~12 자동 매핑) */
+  burden: string;
+  /** ⑩ 기대 기능·기대 변화 (심층 질문지 20·21 자동 매핑) */
+  wish: string;
   notes: MemoryNote[];
   preferredMood: CoverMood | null;
   updatedAt: string;
@@ -57,6 +62,8 @@ export const EMPTY_MEMORY: StoreMemory = {
   hesitation: "",
   channels: "",
   goal3m: "",
+  burden: "",
+  wish: "",
   notes: [],
   preferredMood: null,
   updatedAt: "",
@@ -72,7 +79,9 @@ export type MemoryFieldKey =
   | "regulars"
   | "hesitation"
   | "channels"
-  | "goal3m";
+  | "goal3m"
+  | "burden"
+  | "wish";
 
 export const MEMORY_FIELDS: {
   key: MemoryFieldKey;
@@ -90,6 +99,8 @@ export const MEMORY_FIELDS: {
   { key: "hesitation", no: "⑥", label: "손님이 망설이는 이유", placeholder: "예) 주차가 불편하다고 하세요" },
   { key: "channels", no: "⑦", label: "운영 채널·투자 시간", placeholder: "예) 인스타·플레이스 · 주 2시간" },
   { key: "goal3m", no: "⑧", label: "3개월 목표·제일 어려운 점", placeholder: "예) 주말 예약 10팀 · 글 쓸 시간이 없어요" },
+  { key: "burden", no: "⑨", label: "돈·시간·에너지 부담", placeholder: "예) 대행비 월 30~50만 원 · 기획 주 3~5시간 · 반응 없음이 힘듦" },
+  { key: "wish", no: "⑩", label: "기대 기능·기대 변화", placeholder: "예) 사진 1장 → 업종별 맞춤 디자인 3안 · 문의·DM 수 증가" },
 ];
 
 function emptyMemory(): StoreMemory {
@@ -129,6 +140,8 @@ function normalizeMemory(raw: unknown): StoreMemory | null {
     hesitation: str(o.hesitation),
     channels: str(o.channels),
     goal3m: str(o.goal3m),
+    burden: str(o.burden),
+    wish: str(o.wish),
     notes: notes.slice(-60),
     preferredMood: mood,
     updatedAt: typeof o.updatedAt === "string" ? o.updatedAt : "",
@@ -225,7 +238,7 @@ export function removeMemoryNote(noteId: string, storeId?: string): StoreMemory 
   );
 }
 
-/** 채워진 칸 수(0~10) — 홈 미니 카드·진행 표시용 */
+/** 채워진 칸 수(0~12) · 홈 미니 카드·진행 표시용 */
 export function memoryFilledCount(mem: StoreMemory): number {
   return MEMORY_FIELDS.filter((f) => mem[f.key].trim().length > 0).length;
 }
@@ -252,6 +265,8 @@ export function memoryPromptText(mem: StoreMemory): string {
   push("손님이 망설이는 이유", mem.hesitation);
   push("운영 채널·투자 시간", mem.channels);
   push("3개월 목표·제일 어려운 점", mem.goal3m);
+  push("돈·시간·에너지 부담", mem.burden);
+  push("가장 기대되는 기능 1순위", mem.wish);
   if (mem.notes.length > 0) {
     lines.push("- 최근 한 줄 기록(후기·칭찬·손님 질문):");
     for (const n of mem.notes.slice(-8)) lines.push(`  · ${n.text}`);

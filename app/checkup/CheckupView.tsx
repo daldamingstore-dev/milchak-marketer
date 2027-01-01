@@ -10,6 +10,7 @@ import {
   DnaTypeProfile,
 } from "@/components/DnaEncyclopedia";
 import { StartCta, SubscribeButton } from "@/components/landing/LandingClient";
+import TrialPreviewBox from "@/components/TrialPreviewBox";
 import CheckupHookResult from "./CheckupHookResult";
 import ScoreDonut from "@/app/history/ScoreDonut";
 import { STORAGE_KEYS } from "@/lib/brand";
@@ -685,9 +686,10 @@ function ResultConversionCard() {
       <p className="mt-2 text-[13px] leading-relaxed break-keep text-white/65">
         {active
           ? "진단에서 받은 1순위 채널·4대 채널 실행표·AI 밀착 코치를 내 홈에서 그대로 이어서 써요."
-          : "초대 쿠폰을 넣으면 카드 등록 0원·자동 결제 없이 7일간 열려요. 진단에서 받은 1순위 채널·4대 채널 실행표·AI 밀착 코치를 그대로 이어서 써요."}
+          : "초대 쿠폰을 넣으면 카드 등록 0원·자동 결제 없이 7일간 열려요. 진단에서 받은 1순위 채널·4대 채널 실행표를 그대로 이어받고, 3분 심층 질문지(23문항)로 내 가게 기억 카드까지 완성해요."}
       </p>
       <div className="mt-4 flex flex-col gap-3">
+        {!active && <TrialPreviewBox />}
         {active ? (
           <Link
             href="/home"

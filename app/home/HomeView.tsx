@@ -12,6 +12,7 @@ import {
 import FirstDayMission from "@/components/FirstDayMission";
 import ReferralTeaser from "@/components/ReferralTeaser";
 import StoreMemoryCard from "@/components/StoreMemoryCard";
+import DeepIntakeBanner from "@/components/DeepIntakeBanner";
 import { PreviewBanner } from "@/components/Paywall";
 import { totalMetricsCount, subscribeMetricsChange } from "@/lib/metrics";
 import { subscribeStoreChange, totalMemoryLines } from "@/lib/storeMemory";
@@ -314,6 +315,9 @@ export default function HomeView() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pt-6 pb-6">
+      {/* ── 심층 질문지 미작성 안내 (신규 로그인 · 7일 체험 첫 진입) ── */}
+      <DeepIntakeBanner />
+
       {/* ── 내 가게 기록 진행바 (현재 점수 → 목표 70점 · 남은 체험일) ── */}
       <section
         aria-label="내 가게 기록"

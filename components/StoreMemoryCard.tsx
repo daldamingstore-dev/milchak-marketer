@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { readStores, storeIndex } from "@/lib/stores";
 import {
   EMPTY_MEMORY,
@@ -15,6 +16,7 @@ import {
   type MemoryFieldKey,
   type StoreMemory,
 } from "@/lib/storeMemory";
+import { hasDeepIntake, subscribeDeepIntakeChange } from "@/lib/deepIntake";
 
 // 살아 있는 '내 가게 기억 카드' 미니 카드 (2027-01-01)
 // - 홈에서 확인·편집하고, 매장별(activeStoreId)로 따로 저장됩니다.
@@ -29,6 +31,7 @@ export default function StoreMemoryCard({ className = "" }: { className?: string
   const [draft, setDraft] = useState<StoreMemory>(EMPTY_MEMORY);
   const [note, setNote] = useState("");
   const [saved, setSaved] = useState(false);
+  const [deepDone, setDeepDone] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -38,13 +41,16 @@ export default function StoreMemoryCard({ className = "" }: { className?: string
       const idx = storeIndex(st, st.activeStoreId);
       setStoreName(st.stores[idx]?.name ?? "1호점");
       setMem(readStoreMemory(st.activeStoreId));
+      setDeepDone(hasDeepIntake(st.activeStoreId));
       setReady(true);
     };
     Promise.resolve().then(load);
     const off = subscribeStoreChange(load);
+    const offDeep = subscribeDeepIntakeChange(load);
     return () => {
       alive = false;
       off();
+      offDeep();
     };
   }, []);
 
@@ -69,6 +75,8 @@ export default function StoreMemoryCard({ className = "" }: { className?: string
       hesitation: draft.hesitation,
       channels: draft.channels,
       goal3m: draft.goal3m,
+      burden: draft.burden,
+      wish: draft.wish,
     });
     setMem(next);
     setEditing(false);
@@ -102,7 +110,7 @@ export default function StoreMemoryCard({ className = "" }: { className?: string
           </span>
         </div>
         <span className="text-[11.5px] font-bold whitespace-nowrap text-[#7A6787] tabular-nums">
-          {ready ? `${filled}/10칸 · 기억 ${lines}줄` : "불러오는 중"}
+          {ready ? `${filled}/${MEMORY_FIELDS.length}칸 · 기억 ${lines}줄` : "불러오는 중"}
         </span>
       </div>
       <p className="mt-1 text-[12px] leading-[1.45] text-[#7A6787]">
@@ -110,17 +118,37 @@ export default function StoreMemoryCard({ className = "" }: { className?: string
       </p>
 
       {!editing && (
+        <Link
+          href="/deep-intake"
+          className="mt-2.5 flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[#F2DFE8] bg-[#FDF5F8] px-3 py-2 text-[12.5px] leading-snug font-extrabold tracking-[-0.015em] text-[#8E2456] transition hover:border-[#F2A6BE] active:scale-[0.99]"
+        >
+          <span className="min-w-0 break-keep">
+            📋 심층 질문지(23문항) {deepDone ? "수정하기" : "채우기"}
+          </span>
+          <span aria-hidden className="shrink-0 font-extrabold">
+            →
+          </span>
+        </Link>
+      )}
+
+      {!editing && (
         <>
           <dl className="mt-3 grid grid-cols-2 gap-1.5">
             {MEMORY_FIELDS.filter((f) => f.key !== "area" && f.key !== "years").map((f) => (
               <div
                 key={f.key}
-                className="min-w-0 rounded-xl bg-[#FBF7F9] px-2.5 py-2"
+                className={`min-w-0 rounded-xl bg-[#FBF7F9] px-2.5 py-2 ${
+                  f.key === "burden" ? "col-span-2" : ""
+                }`}
               >
                 <dt className="text-[10.5px] leading-none font-bold text-[#9A85A6]">
                   {f.label}
                 </dt>
-                <dd className="mt-1 truncate text-[12.5px] leading-snug font-semibold text-ink">
+                <dd
+                  className={`mt-1 text-[12.5px] leading-snug font-semibold text-ink ${
+                    f.key === "burden" ? "line-clamp-4 break-keep" : "truncate"
+                  }`}
+                >
                   {mem[f.key]?.trim() || <span className="font-normal text-ink/35">아직 없음</span>}
                 </dd>
               </div>
@@ -186,7 +214,7 @@ export default function StoreMemoryCard({ className = "" }: { className?: string
               onClick={startEdit}
               className="text-[12px] font-bold text-mint-strong underline underline-offset-2"
             >
-              8가지 기억 카드 편집
+              10가지 기억 카드 편집
             </button>
             {saved && (
               <span role="status" className="text-[11.5px] font-bold text-mint-strong">
@@ -207,7 +235,7 @@ export default function StoreMemoryCard({ className = "" }: { className?: string
               <input
                 type="text"
                 value={draft[f.key as MemoryFieldKey]}
-                maxLength={200}
+                maxLength={300}
                 onChange={(e) =>
                   setDraft((d) => ({ ...d, [f.key]: e.target.value }))
                 }
