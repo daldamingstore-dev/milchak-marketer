@@ -139,8 +139,8 @@ export default function FunnelCard() {
               수치를 보여 드리지 않아요. Supabase SQL Editor에서 아래 파일을 실행하면 이 카드가
               자동으로 채워집니다.
             </p>
-            <code className="mt-2 block rounded-xl border border-line bg-bg px-3 py-2 font-mono text-[12.5px] break-all text-ink/75">
-              supabase/migrations/019_funnel_events.sql
+            <code className="mt-2 block rounded-xl border border-line bg-bg px-3 py-2 font-mono text-[12px] break-words text-ink/75">
+              supabase/<wbr />migrations/<wbr />019_funnel_events.sql
             </code>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink/60">
               표가 생기기 전에는 어떤 숫자도 지어내지 않아요. 무료 방문자 수·페이지뷰는 Vercel
