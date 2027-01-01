@@ -7,6 +7,7 @@ import BillingAdmin from "./BillingAdmin";
 import BrandDetail from "./BrandDetail";
 import DiagnosisStats from "./DiagnosisStats";
 import FeedbackAdmin from "./feedback/FeedbackAdmin";
+import FunnelCard from "./FunnelCard";
 
 interface Stats {
   brands: number | null;
@@ -49,9 +50,10 @@ type State =
 const card = "rounded-2xl border border-line bg-white shadow-sm";
 
 // 운영자 보드 상단 탭 — 기존 운영 보드는 그대로 두고, 진단 통계 탭을 추가했습니다.
-const TABS: { key: "board" | "stats"; label: string }[] = [
+const TABS: { key: "board" | "stats" | "funnel"; label: string }[] = [
   { key: "board", label: "📋 운영 보드" },
   { key: "stats", label: "📊 진단 통계" },
+  { key: "funnel", label: "📈 전환 퍼널" },
 ];
 
 function formatDate(at: string): string {
@@ -87,7 +89,7 @@ async function load(): Promise<State> {
 export default function AdminBoard() {
   const [state, setState] = useState<State>({ status: "loading" });
   const [selected, setSelected] = useState<string | null>(null);
-  const [tab, setTab] = useState<"board" | "stats">("board");
+  const [tab, setTab] = useState<"board" | "stats" | "funnel">("board");
 
   useEffect(() => {
     let alive = true;
@@ -148,7 +150,7 @@ export default function AdminBoard() {
                 aria-selected={on}
                 aria-controls={`admin-panel-${t.key}`}
                 onClick={() => setTab(t.key)}
-                className={`inline-flex h-11 flex-1 items-center justify-center rounded-full px-4 text-[14px] font-bold transition-colors sm:flex-none ${
+                className={`inline-flex h-11 flex-1 items-center justify-center rounded-full px-3 text-[13.5px] font-bold whitespace-nowrap transition-colors sm:flex-none sm:px-4 sm:text-[14px] ${
                   on
                     ? "bg-navy text-white shadow-sm"
                     : "border border-line bg-white text-ink/60 hover:bg-slate-50 hover:text-ink"
@@ -164,6 +166,10 @@ export default function AdminBoard() {
       {tab === "stats" ? (
         <div role="tabpanel" id="admin-panel-stats" aria-labelledby="admin-tab-stats">
           <DiagnosisStats />
+        </div>
+      ) : tab === "funnel" ? (
+        <div role="tabpanel" id="admin-panel-funnel" aria-labelledby="admin-tab-funnel">
+          <FunnelCard />
         </div>
       ) : (
         <div

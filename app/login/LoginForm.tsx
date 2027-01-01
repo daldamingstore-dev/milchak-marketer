@@ -10,6 +10,7 @@ import {
   REFERRAL_REF_STORAGE_KEY,
 } from "@/lib/referralShared";
 import { STORAGE_KEYS } from "@/lib/brand";
+import { trackFunnel } from "@/lib/funnel";
 import { hasAnyAnswer, normalizeBrand } from "@/lib/questions";
 import {
   AGE_GROUPS,
@@ -263,6 +264,8 @@ export default function LoginForm() {
           return;
         }
         // 2) 바로 로그인 → useAuth 가 'in' 이 되면 위 effect 가 /interview 로 이동시킵니다.
+        // 간편 회원가입 성공 직후를 전환 퍼널에 남깁니다(개인정보 0건).
+        trackFunnel("signup_complete", { path: "/login" });
         justSignedUp.current = true;
         seedInterview(profile);
         try {

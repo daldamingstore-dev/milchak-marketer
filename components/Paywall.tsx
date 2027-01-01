@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { authHeader } from "@/lib/supabase/client";
+import { trackFunnel } from "@/lib/funnel";
 import { useAuth } from "@/lib/supabase/useAuth";
 import { PLAN_CARD_LIST, type PlanKey } from "@/lib/plans";
 import TrialExpiredCard from "@/components/TrialExpiredCard";
@@ -173,6 +174,8 @@ function PlanRequestButton({
         bank?: BankInfo | null;
       };
       if (d.ok) {
+        // 결제 신청 성공 직후를 전환 퍼널에 남깁니다(실패해도 화면 영향 0).
+        trackFunnel("payment_request");
         onDone({ plan, depositor: name, bank: d.bank, message: d.message });
       } else {
         setErr(d.message || "신청을 접수하지 못했어요. 잠시 뒤 다시 시도해 주세요.");

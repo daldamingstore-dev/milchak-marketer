@@ -3,6 +3,7 @@ import BrandLogo from "@/components/Logo";
 import SiteFooter from "@/components/SiteFooter";
 import {
   HomeRedirectIfActive,
+  LandingVisitTracker,
   StartCta,
   SubscribeButton,
 } from "@/components/landing/LandingClient";
@@ -199,6 +200,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-dvh bg-[#FAF7F5] text-ink">
       <HomeRedirectIfActive />
+      <LandingVisitTracker />
 
       {/* ── 첫 화면 히어로 (딥 플럼 + M 로고 + 후킹 헤드라인) ─────────────── */}
       <header

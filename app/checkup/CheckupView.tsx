@@ -16,6 +16,7 @@ import CheckupHookResult from "./CheckupHookResult";
 import CustomerReportCard from "@/components/CustomerReportCard";
 import ScoreDonut from "@/app/history/ScoreDonut";
 import { STORAGE_KEYS } from "@/lib/brand";
+import { trackFunnel, useFunnelVisit } from "@/lib/funnel";
 import {
   CHECKUP_INFLOWS,
   CHECKUP_STRENGTHS,
@@ -702,6 +703,7 @@ function ResultConversionCard() {
         ) : (
           <StartCta
             coupon={INSTA_COUPON_CODE}
+            onClick={() => trackFunnel("coupon_click", { path: "/checkup" })}
             className="mil-cta-rose inline-flex h-14 w-full items-center justify-center gap-1.5 rounded-2xl px-4 text-[15.5px] font-extrabold whitespace-nowrap transition active:scale-[0.99]"
           >
             결과 저장하고 7일 먼저 써 보기 <span aria-hidden>→</span>
@@ -735,6 +737,8 @@ const CHECKUP_STEPS: { n: 1 | 2 | 3 | 4; label: string; sub: string }[] = [
 export default function CheckupView() {
   const auth = useAuth();
   const ent = useEntitlement();
+  // /checkup 첫 진입(visit)을 전환 퍼널에 남깁니다(개인정보 0건).
+  useFunnelVisit("/checkup");
   // 비회원 익명 요약은 진단 1건당 1번만 보냅니다.
   const guestSentRef = useRef<Set<string>>(new Set());
   const [records, setRecords] = useState<CheckupRecord[]>([]);
@@ -785,6 +789,8 @@ export default function CheckupView() {
         setInflowType(draft.inflowType);
         setStrengthType(draft.strengthType);
         setDraftRestored(true);
+        // 이탈 전 Step 2 이상까지 갔다면 이미 진단을 시작한 방문자입니다.
+        if (draft.step >= 2) trackFunnel("checkup_start", { path: "/checkup", once: true });
       } else {
         setTiming(latestOf(local, "before") ? "after" : "before");
       }
@@ -925,12 +931,14 @@ export default function CheckupView() {
       return;
     }
     setStoreError("");
+    trackFunnel("checkup_start", { path: "/checkup", once: true });
     setStep(2);
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function setScore(id: CheckupQuestionId, value: number) {
     const v = Math.min(10, Math.max(0, Math.round(value)));
+    trackFunnel("checkup_start", { path: "/checkup", once: true });
     setScores((s) => ({ ...s, [id]: v }));
   }
 
@@ -1008,6 +1016,8 @@ export default function CheckupView() {
     setRecords(next);
     setSelectedId(rec.id);
     setTab("result");
+    // 진단 완료(결과 화면 도달)를 전환 퍼널에 남깁니다.
+    trackFunnel("checkup_complete", { path: "/checkup" });
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
     // 비회원: 개인정보 없이 익명 요약만 백그라운드로 1회 전송하고 바로 끝냅니다.

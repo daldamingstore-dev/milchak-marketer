@@ -9,6 +9,7 @@ import { compassPointAtAngle, COMPASS_SECTORS } from "@/lib/compass";
 import { MATRIX_QUADRANTS } from "@/lib/matrixPlan";
 import type { PlanKey } from "@/lib/plans";
 import { useAuth } from "@/lib/supabase/useAuth";
+import { useFunnelVisit } from "@/lib/funnel";
 import { openPaywall, useEntitlement } from "@/lib/useEntitlement";
 
 // 랜딩(/)에서 쓰는 작은 브라우저 조각들:
@@ -184,29 +185,45 @@ export function LockedCopyButton({
   );
 }
 
+// 랜딩('/') 첫 방문을 전환 퍼널에 남깁니다(탭 세션마다 1회, 개인정보 0건).
+export function LandingVisitTracker() {
+  useFunnelVisit("/");
+  return null;
+}
+
 /** 랜딩 CTA 버튼 — 비로그인은 /login?start=coupon, 로그인 상태면 쿠폰 모달 */
 // coupon 을 넘기면 그 쿠폰 코드가 가입·쿠폰 입력 화면에 자동으로 채워집니다(2027-01-01).
+// onClick 은 전환 퍼널(coupon_click) 같은 추적용 · 눌러도 이동은 그대로입니다.
 export function StartCta({
   children,
   className = "",
   coupon,
+  onClick,
 }: {
   children: React.ReactNode;
   className?: string;
   coupon?: string;
+  onClick?: () => void;
 }) {
   const auth = useAuth();
   const ent = useEntitlement();
   if (auth.status === "in") {
     if (ent.status === "active") {
       return (
-        <a href="/home" className={className}>
+        <a href="/home" className={className} onClick={onClick}>
           {children}
         </a>
       );
     }
     return (
-      <button type="button" onClick={() => openPaywall(undefined, coupon)} className={className}>
+      <button
+        type="button"
+        onClick={() => {
+          onClick?.();
+          openPaywall(undefined, coupon);
+        }}
+        className={className}
+      >
         {children}
       </button>
     );
@@ -215,7 +232,7 @@ export function StartCta({
     ? `/login?start=coupon&coupon=${encodeURIComponent(coupon)}`
     : "/login?start=coupon";
   return (
-    <a href={href} className={className}>
+    <a href={href} className={className} onClick={onClick}>
       {children}
     </a>
   );

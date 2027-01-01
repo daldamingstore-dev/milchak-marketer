@@ -11,6 +11,7 @@ import {
   weakestAreaOf,
 } from "@/lib/checkup";
 import { resolveCompassFromAnswers } from "@/lib/compass";
+import { trackFunnel } from "@/lib/funnel";
 import { dnaTypeForAngle } from "@/lib/dna";
 import type { CheckupRecord } from "@/types";
 
@@ -246,6 +247,7 @@ export default function CheckupHookResult({ record }: { record: CheckupRecord })
         <TrialPreviewBox className="mb-3 w-full" />
         <StartCta
           coupon={INSTA_COUPON_CODE}
+          onClick={() => trackFunnel("coupon_click", { path: "/checkup" })}
           className="mil-grad-brand inline-flex h-14 w-full items-center justify-center gap-1 rounded-[18px] px-3 text-[15px] font-extrabold tracking-[-0.03em] whitespace-nowrap text-[#2B0A1B] shadow-[0_12px_24px_-10px_rgba(255,102,181,0.55),inset_0_1px_0_rgba(255,255,255,0.45)] transition active:scale-[0.99]"
         >
           7일 무료 열고 다 보기 <span aria-hidden>→</span>

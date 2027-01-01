@@ -6,6 +6,7 @@
 // 혹시 코드를 직접 입력해야 할 때를 위해 [복사] 버튼으로 클립보드에 바로 담아 드립니다.
 
 import { useEffect, useRef, useState } from "react";
+import { trackFunnel } from "@/lib/funnel";
 
 export const INSTA_COUPON_CODE = "INSTA-E5XYCJ";
 
@@ -21,6 +22,8 @@ export default function CouponSourceGuide({ className = "" }: { className?: stri
   }, []);
 
   const handleCopy = async () => {
+    // 쿠폰 복사 클릭은 전환 퍼널에 남깁니다(개인정보 0건 · 실패해도 화면 영향 0).
+    trackFunnel("coupon_click");
     let ok = false;
     try {
       if (navigator.clipboard?.writeText) {

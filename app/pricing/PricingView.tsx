@@ -14,6 +14,7 @@ import {
   type BankInfo,
 } from "@/components/DepositPayment";
 import { BUSINESS } from "@/lib/business";
+import { trackFunnel, useFunnelVisit } from "@/lib/funnel";
 import { PLAN_CARD_LIST, PLAN_CARDS, PRICE_ANCHOR, type PlanKey } from "@/lib/plans";
 import { authHeader } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/useAuth";
@@ -33,6 +34,8 @@ function isPlanKey(v: string | null): v is PlanKey {
 export default function PricingView() {
   const auth = useAuth();
   const ent = useEntitlement();
+  // /pricing 첫 진입(visit)을 전환 퍼널에 남깁니다(개인정보 0건).
+  useFunnelVisit("/pricing");
   const searchParams = useSearchParams();
   const planQuery = searchParams.get("plan");
   const [picked, setPicked] = useState<PlanKey | null>(null);
@@ -86,6 +89,8 @@ export default function PricingView() {
         bank?: BankInfo | null;
       };
       if (d.ok) {
+        // 결제 신청 성공 직후를 전환 퍼널에 남깁니다(실패해도 화면 영향 0).
+        trackFunnel("payment_request", { path: "/pricing" });
         const b = d.bank === undefined ? bank : d.bank;
         setBank(b);
         setCompleted({ plan, depositor: name, bank: b, message: d.message });

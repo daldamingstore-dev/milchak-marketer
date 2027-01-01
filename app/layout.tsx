@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import BottomNav from "@/components/BottomNav";
 import MainFrame from "@/components/MainFrame";
 import { PaywallHost } from "@/components/Paywall";
@@ -43,6 +44,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <BottomNav />
         <StateSync />
         <PaywallHost />
+        {/* 무료 방문자 통계(Vercel Web Analytics) · 개인정보 0건 자체 퍼널은 lib/funnel.ts + /api/funnel */}
+        <Analytics />
       </body>
     </html>
   );
