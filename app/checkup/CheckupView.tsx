@@ -11,6 +11,7 @@ import {
   DnaTypeProfile,
 } from "@/components/DnaEncyclopedia";
 import { PreviewBanner } from "@/components/Paywall";
+import { StartCta, SubscribeButton } from "@/components/landing/LandingClient";
 import ScoreDonut from "@/app/history/ScoreDonut";
 import { STORAGE_KEYS } from "@/lib/brand";
 import {
@@ -72,6 +73,7 @@ import {
 } from "@/lib/checkup";
 import { SAMPLE_BRAND, SAMPLE_CHECKUP, SAMPLE_COMPASS } from "@/lib/sample";
 import { authHeader } from "@/lib/supabase/client";
+import { useAuth } from "@/lib/supabase/useAuth";
 import { openPaywall, useEntitlement } from "@/lib/useEntitlement";
 import type {
   CheckupComparison,
@@ -111,6 +113,43 @@ function writeLocalCheckups(list: CheckupRecord[]) {
     localStorage.setItem(STORAGE_KEYS.checkups, JSON.stringify(list));
   } catch {
     // 저장 공간이 없어도 화면은 그대로
+  }
+}
+
+// ── 비회원 익명 요약 전송 ──────────────────────────────────────
+// 개인정보(상호명·지역·전화·이메일·메모·캔버스 직접 입력)는 보내지 않습니다.
+// 점수·업종 카테고리(직접 입력은 '기타')·유입/강점 선택·DNA 16문항 응답만 보냅니다.
+function guestSummaryOf(rec: CheckupRecord) {
+  const key = rec.profile?.store?.industryKey ?? "";
+  const industry =
+    key && (STORE_INDUSTRIES as readonly string[]).includes(key)
+      ? key
+      : key === STORE_INDUSTRY_ETC
+        ? "기타"
+        : "";
+  return {
+    timing: rec.timing,
+    scores: rec.scores,
+    industry,
+    inflowType: rec.profile?.inflowType ?? "",
+    strengthType: rec.profile?.strengthType ?? "",
+    dna: rec.profile?.dna ?? null,
+  };
+}
+
+/** 백그라운드 익명 전송 — 실패·미응답은 그냥 무시합니다(화면·저장 흐름을 막지 않음). */
+async function postGuestSummary(rec: CheckupRecord): Promise<void> {
+  try {
+    await fetch("/api/checkup/guest", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(guestSummaryOf(rec)),
+      cache: "no-store",
+      keepalive: true,
+      signal: AbortSignal.timeout(8_000),
+    });
+  } catch {
+    // 익명 통계는 실패해도 괜찮아요
   }
 }
 
@@ -611,7 +650,73 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
           )}
         </section>
       )}
+
+      {/* 결과 맨 아래 — '결과 저장하고 7일 먼저 써 보기' 전환 카드 */}
+      <ResultConversionCard />
     </div>
+  );
+}
+
+/** 진단 결과 맨 아래 전환 카드 — 비회원은 '결과 저장 + 7일 체험'으로, 회원은 내 홈/요금제로 이어 줍니다. */
+function ResultConversionCard() {
+  const auth = useAuth();
+  const ent = useEntitlement();
+  const active = auth.status === "in" && ent.status === "active";
+  return (
+    <section
+      aria-label="진단 결과 저장 · 7일 무료 체험"
+      className="mil-hero-grid relative overflow-hidden rounded-2xl border border-[#F2A6BE]/35 p-5 text-white shadow-[0_24px_60px_-30px_rgba(36,18,54,0.65)] lg:p-6"
+    >
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F2A6BE]/30 bg-[#F2A6BE]/[0.08] px-3 py-1 text-[11.5px] font-bold text-[#F5B6CA]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#E8B89A]" aria-hidden />
+        {active ? "진단 결과 저장 완료" : "무료 진단 · 7일 무료 체험"}
+      </span>
+      <h2 className="mt-3 text-[21px] leading-[1.35] font-extrabold tracking-[-0.02em] break-keep sm:text-[23px]">
+        {active ? (
+          <>
+            이 진단 결과를 그대로 이어받아
+            <br />
+            <span className="mil-text-rosegold">내 홈에서 7일 체험을 이어가세요</span>
+          </>
+        ) : (
+          <>
+            진단 결과를 저장하고
+            <br />
+            <span className="mil-text-rosegold">7일 먼저 써 보세요</span>
+          </>
+        )}
+      </h2>
+      <p className="mt-2 text-[13px] leading-relaxed break-keep text-white/65">
+        {active
+          ? "진단에서 받은 1순위 채널·4대 채널 실행표·AI 밀착 코치를 내 홈에서 그대로 이어서 써요."
+          : "초대 쿠폰을 넣으면 카드 등록 0원·자동 결제 없이 7일간 열려요. 진단에서 받은 1순위 채널·4대 채널 실행표·AI 밀착 코치를 그대로 이어서 써요."}
+      </p>
+      <div className="mt-4 flex flex-col gap-3">
+        {active ? (
+          <Link
+            href="/home"
+            className="mil-cta-rose inline-flex h-14 w-full items-center justify-center gap-1.5 rounded-2xl px-5 text-[16px] font-extrabold whitespace-nowrap transition active:scale-[0.99]"
+          >
+            내 홈에서 이어서 쓰기 <span aria-hidden>→</span>
+          </Link>
+        ) : (
+          <StartCta className="mil-cta-rose inline-flex h-14 w-full items-center justify-center gap-1.5 rounded-2xl px-4 text-[15.5px] font-extrabold whitespace-nowrap transition active:scale-[0.99]">
+            결과 저장하고 7일 먼저 써 보기 <span aria-hidden>→</span>
+          </StartCta>
+        )}
+        <div className="mt-3 flex flex-col items-center gap-1.5 text-[12.5px]">
+          <SubscribeButton
+            plan="pro"
+            className="font-semibold text-[#F5D9C6] underline decoration-[#E8B89A]/60 underline-offset-4 hover:text-white"
+          >
+            바로 구독하기
+          </SubscribeButton>
+          <span className="text-[11.5px] leading-snug text-white/45">
+            {active ? "카드 등록 0원 · 자동결제 없음" : "이 기기에 저장된 결과는 로그인 후에도 그대로 보여요"}
+          </span>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -709,7 +814,10 @@ function CheckupPreview() {
 }
 
 export default function CheckupView() {
+  const auth = useAuth();
   const ent = useEntitlement();
+  // 비회원 익명 요약은 진단 1건당 1번만 보냅니다.
+  const guestSentRef = useRef<Set<string>>(new Set());
   const [records, setRecords] = useState<CheckupRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<"form" | "result">("form");
@@ -952,6 +1060,18 @@ export default function CheckupView() {
     setSelectedId(rec.id);
     setTab("result");
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    // 비회원: 개인정보 없이 익명 요약만 백그라운드로 1회 전송하고 바로 끝냅니다.
+    const isGuest = auth.status === "out" || auth.status === "unavailable";
+    if (isGuest) {
+      if (!guestSentRef.current.has(rec.id)) {
+        guestSentRef.current.add(rec.id);
+        void postGuestSummary(rec);
+      }
+      setSaving(false);
+      return;
+    }
+
     try {
       const res = await fetch("/api/checkup", {
         method: "POST",
@@ -977,6 +1097,7 @@ export default function CheckupView() {
     }
   }
 
+  const isGuest = auth.status === "out" || auth.status === "unavailable";
   const before = latestOf(records, "before");
   const after = latestOf(records, "after");
   const comparison = before && after ? compareCheckups(before, after) : null;
@@ -1053,6 +1174,13 @@ export default function CheckupView() {
           aria-labelledby="checkup-tab-form"
           className="flex flex-col gap-5"
         >
+          {isGuest && (
+            <p className="rounded-2xl border border-[#F2A6BE]/35 bg-rose-soft px-4 py-3 text-[12.5px] leading-relaxed text-ink/70">
+              <b className="font-bold text-ink">로그인 없이 바로 진단할 수 있어요.</b> 결과는
+              이 기기에 저장되고, 아래 <b>결과 저장하고 7일 먼저 써 보기 →</b> 로 7일 무료
+              체험까지 이어서 써요.
+            </p>
+          )}
                     <nav aria-label="진단 단계" className="rounded-2xl border border-line bg-white p-2 shadow-sm">
                       <ol className="grid grid-cols-4 gap-1">
                         {CHECKUP_STEPS.map((st) => {
@@ -1908,7 +2036,7 @@ export default function CheckupView() {
                           </button>
                         </div>
                         <p className="text-center text-[13px] text-ink/50">
-                          누르면 이 기기에 저장하고, 계정에도 함께 저장합니다. AI 호출은 없어요.
+                          누르면 이 기기에 저장하고, 로그인한 경우 계정에도 함께 저장해요. AI 호출은 없어요.
                         </p>
                       </>
                     )}        </div>

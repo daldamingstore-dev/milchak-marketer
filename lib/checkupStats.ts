@@ -17,6 +17,7 @@ import {
   DNA_TYPES,
   dnaTypeForAngle,
 } from "@/lib/dna";
+import type { GuestCheckupStats } from "@/lib/guestCheckup";
 import { storeIndustry } from "@/lib/storeInfo";
 import type {
   BottleneckType,
@@ -122,10 +123,15 @@ export interface CheckupStatsSummary {
 
 export interface CheckupStatsPayload {
   ok: boolean;
-  /** false = 010_v2_board_checkups.sql 미실행(체크업 표가 아직 없음) */
+  /** false = 010_v2_board_checkups.sql 미실행(회원 진단 표 checkups 가 아직 없음) */
   dbReady: boolean;
+  /** 회원 진단(checkups) — 로그인한 회원이 저장한 진단 기록 */
   stats: CheckupStatsSummary;
   users: AdminCheckupUser[];
+  /** false = 016_guest_checkups.sql 미실행(비회원 익명 진단 표 guest_checkups 가 아직 없음) */
+  guestDbReady: boolean;
+  /** 비회원 익명 진단(guest_checkups) — 개인정보 없이 쌓인 요약 집계 */
+  guest: GuestCheckupStats;
   generatedAt?: string;
   message?: string;
 }

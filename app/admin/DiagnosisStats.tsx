@@ -14,16 +14,25 @@ import {
   emptyCheckupStats,
   sampleCheckupStats,
   type AdminCheckupUser,
+  type CheckupStatsDnaBar,
   type CheckupStatsPayload,
+  type CheckupStatsQuadrant,
   type CheckupStatsSummary,
 } from "@/lib/checkupStats";
+import {
+  emptyGuestStats,
+  sampleGuestCheckupStats,
+  type GuestCheckupStats,
+  type GuestCountBar,
+} from "@/lib/guestCheckup";
 import { authHeader } from "@/lib/supabase/client";
-import type { CheckupDnaAnswers, CheckupDnaKey } from "@/types";
+import type { CheckupArea, CheckupDnaAnswers, CheckupDnaKey } from "@/types";
 
 // /admin '📊 진단 통계' 탭 — 운영자(대표) 전용.
-// ① 전체 통계: 진단 건수·평균 총점(유입·신뢰·전환) · 비즈니스 DNA 16유형 분포 · 4분면 매트릭스 분포 · 공통 약점 TOP 3
-// ② 업체별 상세: 검색 가능한 고객 목록 → 클릭 시 나침반 각도 + 16문항 점수 막대 + Before/After 변화
-// 010_v2_board_checkups.sql 미실행·기록 0건이어도 에러 없이 빈 상태 안내 + '예시 데이터 미리보기'(DB 저장 X, 예시 배지).
+// ① 회원 진단 / 비회원 익명 진단 한눈 비교: 건수·평균 총점·Before/After
+// ② 회원 진단(checkups, 010): 영역별 평균 · DNA 16유형 · 4분면 · 공통 약점 TOP 3 · 업체별 상세(나침반·16문항·Before/After)
+// ③ 비회원 익명 진단(guest_checkups, 016): 영역별 평균 · DNA 16유형 · 4분면 · 주력 채널 분포 · 업종 분포
+// 010·016 SQL 미실행·기록 0건이어도 에러 없이 빈 상태 안내 + '예시 데이터 미리보기'(DB 저장 X, 예시 배지).
 
 const card = "rounded-2xl border border-line bg-white shadow-sm";
 const pillBtn =
@@ -93,6 +102,7 @@ export default function DiagnosisStats() {
   const [state, setState] = useState<State>({ status: "loading" });
   const [previewOn, setPreviewOn] = useState(false);
   const sample = useMemo(() => sampleCheckupStats(), []);
+  const sampleGuest = useMemo(() => sampleGuestCheckupStats(), []);
 
   useEffect(() => {
     let alive = true;
@@ -111,8 +121,16 @@ export default function DiagnosisStats() {
       ? data.stats
       : emptyCheckupStats();
   const users: AdminCheckupUser[] = previewOn ? sample.users : data ? data.users : [];
-  const dbReady = data ? data.dbReady : true;
-  const hasData = previewOn || users.length > 0;
+  const memberReady = data ? data.dbReady : true;
+  const memberHasData = previewOn || users.length > 0;
+
+  const guest: GuestCheckupStats = previewOn
+    ? sampleGuest
+    : (data?.guest ?? emptyGuestStats());
+  const guestReady = previewOn ? true : (data?.guestDbReady ?? false);
+  const guestHasData = guest.total > 0;
+
+  const ready = state.status === "ready" || previewOn;
 
   function retry() {
     setState({ status: "loading" });
@@ -120,7 +138,7 @@ export default function DiagnosisStats() {
   }
 
   return (
-    <section aria-labelledby="diag-stats-title" className="flex flex-col gap-5">
+    <section aria-labelledby="diag-stats-title" className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1 text-[12px] font-semibold text-mint">
@@ -130,22 +148,15 @@ export default function DiagnosisStats() {
             진단 통계
           </h2>
           <p className="mt-1 text-[13px] leading-relaxed text-ink/55">
-            회원이 /checkup에서 저장한 100점 정밀 진단(checkups)을 모아 전체 분포와 업체별
-            Before/After 변화를 봅니다.
+            로그인한 회원이 /checkup 에서 저장한 진단(회원 진단)과 로그인 없이 진단한 익명
+            기록(비회원 익명 진단)을 나눠서 건수·평균 점수·분포를 보여 드려요.
           </p>
         </div>
         {data && !previewOn && (
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-bold ${
-              data.dbReady ? "bg-mint-soft text-mint-strong" : "bg-amber-100 text-amber-800"
-            }`}
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${data.dbReady ? "bg-mint-strong" : "bg-amber-500"}`}
-              aria-hidden
-            />
-            {data.dbReady ? "Supabase 연동 중" : "010 SQL 미실행"}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <StatusBadge ok={memberReady} okText="회원 010 연동 중" offText="회원 010 미실행" />
+            <StatusBadge ok={guestReady} okText="비회원 016 연동 중" offText="비회원 016 미실행" />
+          </div>
         )}
       </div>
 
@@ -191,24 +202,134 @@ export default function DiagnosisStats() {
         </div>
       )}
 
-      {state.status === "ready" && !previewOn && !hasData && (
-        <EmptyState dbReady={dbReady} onPreview={() => setPreviewOn(true)} />
-      )}
-
-      {hasData && (
+      {ready && (
         <>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="flex flex-col gap-4">
-              <SummaryTiles stats={stats} />
-              <AreaAvgCard stats={stats} />
-            </div>
-            <div className="flex flex-col gap-4">
-              <DnaDistributionCard stats={stats} />
-              <QuadrantMatrixCard stats={stats} />
-            </div>
-          </div>
-          <WeaknessCard stats={stats} />
-          <UserListSection users={users} preview={previewOn} />
+          {/* 한눈 비교 — 회원 진단 vs 비회원 익명 진단 */}
+          <SplitSummary
+            stats={stats}
+            guest={guest}
+            memberReady={memberReady}
+            guestReady={guestReady}
+            preview={previewOn}
+          />
+
+          {/* 👥 회원 진단 */}
+          <section aria-label="회원 진단 통계" className="flex flex-col gap-4">
+            <header>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1 text-[11.5px] font-bold text-mint">
+                👥 회원 진단
+              </span>
+              <h3 className="mt-2 text-[19px] leading-snug font-bold">
+                로그인 회원이 저장한 진단
+              </h3>
+              <p className="mt-1 text-[12.5px] leading-relaxed text-ink/55">
+                /checkup 에서 계정에 저장한 100점 정밀 진단(checkups). 업체별 나침반·16문항·
+                Before/After 변화까지 봅니다.
+              </p>
+            </header>
+            {memberHasData ? (
+              <>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <AreaAvgCard avgAreas={stats.avgAreas} />
+                  <div className="flex flex-col gap-4">
+                    <DnaDistributionCard
+                      dnaDistribution={stats.dnaDistribution}
+                      baseCount={stats.userCount}
+                      baseLabel="최신 진단 기준"
+                      unitLabel="곳"
+                      noun="업체"
+                      ariaLabel="비즈니스 DNA 16유형 분포"
+                    />
+                    <QuadrantMatrixCard
+                      quadrants={stats.quadrants}
+                      baseCount={stats.userCount}
+                      baseLabel="최신 진단 기준"
+                      unitLabel="곳"
+                      ariaLabel="4분면 매트릭스 분포"
+                    />
+                  </div>
+                </div>
+                <WeaknessCard stats={stats} />
+                <UserListSection users={users} preview={previewOn} />
+              </>
+            ) : (
+              <EmptyState dbReady={memberReady} onPreview={() => setPreviewOn(true)} />
+            )}
+          </section>
+
+          {/* 🙈 비회원 익명 진단 */}
+          <section aria-label="비회원 익명 진단 통계" className="flex flex-col gap-4">
+            <header>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-soft px-3 py-1 text-[11.5px] font-bold text-rose-strong">
+                🙈 비회원 익명 진단
+              </span>
+              <h3 className="mt-2 text-[19px] leading-snug font-bold">
+                로그인 없이 진단한 익명 기록
+              </h3>
+              <p className="mt-1 text-[12.5px] leading-relaxed text-ink/55">
+                상호명·지역·메모 같은 개인정보 없이 점수·업종 카테고리·주력 채널만 익명으로
+                집계합니다(guest_checkups).
+              </p>
+            </header>
+            {guestHasData ? (
+              <>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <AreaAvgCard
+                    avgAreas={guest.avgAreas}
+                    caption="비회원 익명 전체 기준"
+                    ariaLabel="비회원 영역별 평균 점수"
+                  />
+                  <div className="flex flex-col gap-4">
+                    <DnaDistributionCard
+                      dnaDistribution={guest.dnaDistribution}
+                      baseCount={guest.total}
+                      baseLabel="익명 진단 전체"
+                      unitLabel="건"
+                      noun="기록"
+                      ariaLabel="비회원 비즈니스 DNA 16유형 분포"
+                    />
+                    <QuadrantMatrixCard
+                      quadrants={guest.quadrants}
+                      baseCount={guest.total}
+                      baseLabel="익명 진단 전체"
+                      unitLabel="건"
+                      ariaLabel="비회원 4분면 매트릭스 분포"
+                    />
+                  </div>
+                </div>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <GuestBarCard
+                    title="📱 주력 채널 분포"
+                    desc="나침반 각도에서 추천된 1순위 채널"
+                    bars={guest.channels}
+                    total={guest.total}
+                    empty="아직 채널 정보가 있는 익명 진단이 없어요."
+                  />
+                  <GuestBarCard
+                    title="🏷️ 업종 분포"
+                    desc="고른 업종 카테고리 (직접 입력은 '기타'로 집계)"
+                    bars={guest.industries}
+                    total={guest.total}
+                    empty="아직 업종 정보가 있는 익명 진단이 없어요."
+                  />
+                </div>
+              </>
+            ) : guestReady ? (
+              <GuestNote
+                title="아직 비회원 익명 진단 기록이 없어요"
+                body="비회원이 /checkup에서 무료 진단을 마치면 개인정보 없이 점수·업종·주력 채널만 이곳에 익명으로 쌓여요."
+                sqlName=""
+                onPreview={memberHasData ? () => setPreviewOn(true) : undefined}
+              />
+            ) : (
+              <GuestNote
+                title="비회원 익명 진단 표(016)가 아직 없어요"
+                body="지금은 비회원 익명 진단이 통계에 쌓이지 않아요(진단 결과는 그대로 기기에 저장돼요). Supabase에서 016_guest_checkups.sql을 실행하면 다음 비회원 진단부터 이곳에 익명으로 쌓여요."
+                sqlName="supabase/migrations/016_guest_checkups.sql"
+                onPreview={memberHasData ? () => setPreviewOn(true) : undefined}
+              />
+            )}
+          </section>
         </>
       )}
     </section>
@@ -248,46 +369,233 @@ function EmptyState({ dbReady, onPreview }: { dbReady: boolean; onPreview: () =>
   );
 }
 
-function SummaryTiles({ stats }: { stats: CheckupStatsSummary }) {
+function StatusBadge({
+  ok,
+  okText,
+  offText,
+}: {
+  ok: boolean;
+  okText: string;
+  offText: string;
+}) {
   return (
-    <dl className="grid grid-cols-2 gap-3">
-      <div className={`${card} p-4`}>
-        <dt className="text-[12.5px] text-ink/55">전체 진단 건수</dt>
-        <dd className="mt-1.5 text-[28px] leading-none font-bold tabular-nums">
-          {stats.totalCheckups.toLocaleString("ko-KR")}
-          <span className="ml-1 text-[13px] font-semibold text-ink/45">건</span>
-        </dd>
-        <p className="mt-2 text-[11px] leading-snug text-ink/50 tabular-nums">
-          업체 {stats.userCount}곳
-          <span className="mt-0.5 block">
-            Before {stats.beforeCount} · After {stats.afterCount}
-          </span>
-        </p>
-      </div>
-      <div className={`${card} p-4`}>
-        <dt className="text-[12.5px] text-ink/55">평균 총점</dt>
-        <dd className="mt-1.5 text-[28px] leading-none font-bold tabular-nums">
-          {scoreText(stats.avgTotal)}
-          <span className="ml-1 text-[13px] font-semibold text-ink/45">/ 100점</span>
-        </dd>
-        <p className="mt-2 text-[11.5px] leading-snug text-ink/50 tabular-nums">
-          Before {scoreText(stats.beforeAvgTotal)} → After {scoreText(stats.afterAvgTotal)}
-        </p>
-      </div>
-    </dl>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-bold ${
+        ok ? "bg-mint-soft text-mint-strong" : "bg-amber-100 text-amber-800"
+      }`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-mint-strong" : "bg-amber-500"}`}
+        aria-hidden
+      />
+      {ok ? okText : offText}
+    </span>
   );
 }
 
-function AreaAvgCard({ stats }: { stats: CheckupStatsSummary }) {
+/** 회원 진단 vs 비회원 익명 진단 — 건수·평균 점수를 두 카드로 나눠 보여 줍니다. */
+function SplitSummary({
+  stats,
+  guest,
+  memberReady,
+  guestReady,
+  preview,
+}: {
+  stats: CheckupStatsSummary;
+  guest: GuestCheckupStats;
+  memberReady: boolean;
+  guestReady: boolean;
+  preview: boolean;
+}) {
   return (
-    <section className={`${card} p-4`} aria-label="영역별 평균 점수">
+    <div
+      className="grid gap-3 sm:grid-cols-2"
+      aria-label="회원·비회원 진단 건수와 평균 점수"
+    >
+      <section
+        className={`${card} p-4`}
+        style={{ borderTop: "2px solid #241236" }}
+        aria-label="회원 진단 요약"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[13.5px] font-bold text-ink">👥 회원 진단</h3>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-bold text-ink/60">
+            {preview ? "예시" : memberReady ? "checkups · 010" : "010 미실행"}
+          </span>
+        </div>
+        <dl className="mt-3 grid grid-cols-2 gap-3">
+          <div>
+            <dt className="text-[11.5px] text-ink/55">전체 진단 건수</dt>
+            <dd className="mt-1 text-[27px] leading-none font-bold tabular-nums">
+              {stats.totalCheckups.toLocaleString("ko-KR")}
+              <span className="ml-1 text-[12.5px] font-semibold text-ink/45">건</span>
+            </dd>
+            <p className="mt-2 text-[11px] leading-snug text-ink/50 tabular-nums">
+              업체 {stats.userCount}곳
+              <span className="mt-0.5 block">
+                Before {stats.beforeCount} · After {stats.afterCount}
+              </span>
+            </p>
+          </div>
+          <div>
+            <dt className="text-[11.5px] text-ink/55">평균 총점</dt>
+            <dd className="mt-1 text-[27px] leading-none font-bold tabular-nums">
+              {scoreText(stats.avgTotal)}
+              <span className="ml-1 text-[12.5px] font-semibold text-ink/45">/ 100점</span>
+            </dd>
+            <p className="mt-2 text-[11px] leading-snug text-ink/50 tabular-nums">
+              Before {scoreText(stats.beforeAvgTotal)} → After {scoreText(stats.afterAvgTotal)}
+            </p>
+          </div>
+        </dl>
+      </section>
+
+      <section
+        className={`${card} p-4`}
+        style={{ borderTop: "2px solid #f2a6be" }}
+        aria-label="비회원 익명 진단 요약"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[13.5px] font-bold text-ink">🙈 비회원 익명 진단</h3>
+          <span className="rounded-full bg-rose-soft px-2 py-0.5 text-[10.5px] font-bold text-rose-strong">
+            {preview ? "예시" : guestReady ? "guest_checkups · 016" : "016 미실행"}
+          </span>
+        </div>
+        <dl className="mt-3 grid grid-cols-2 gap-3">
+          <div>
+            <dt className="text-[11.5px] text-ink/55">전체 진단 건수</dt>
+            <dd className="mt-1 text-[27px] leading-none font-bold tabular-nums">
+              {guest.total.toLocaleString("ko-KR")}
+              <span className="ml-1 text-[12.5px] font-semibold text-ink/45">건</span>
+            </dd>
+            <p className="mt-2 text-[11px] leading-snug text-ink/50 tabular-nums">
+              Before {guest.beforeCount} · After {guest.afterCount}
+              <span className="mt-0.5 block">개인정보 없음 · 익명</span>
+            </p>
+          </div>
+          <div>
+            <dt className="text-[11.5px] text-ink/55">평균 총점</dt>
+            <dd className="mt-1 text-[27px] leading-none font-bold tabular-nums">
+              {scoreText(guest.avgTotal)}
+              <span className="ml-1 text-[12.5px] font-semibold text-ink/45">/ 100점</span>
+            </dd>
+            <p className="mt-2 text-[11px] leading-snug text-ink/50 tabular-nums">
+              유입 {scoreText(guest.avgAreas.inflow)} · 신뢰 {scoreText(guest.avgAreas.trust)}
+              <span className="mt-0.5 block">전환 {scoreText(guest.avgAreas.conversion)} · 영역 평균</span>
+            </p>
+          </div>
+        </dl>
+      </section>
+    </div>
+  );
+}
+
+/** 비회원 분포 카드 — 주력 채널·업종처럼 가짓수가 적은 항목의 막대 목록 */
+function GuestBarCard({
+  title,
+  desc,
+  bars,
+  total,
+  empty,
+}: {
+  title: string;
+  desc: string;
+  bars: GuestCountBar[];
+  total: number;
+  empty: string;
+}) {
+  const max = Math.max(1, ...bars.map((b) => b.count));
+  return (
+    <section className={`${card} p-4`} aria-label={title}>
+      <div className="flex flex-wrap items-baseline justify-between gap-1">
+        <h4 className="text-[15px] font-bold">{title}</h4>
+        <span className="text-[11.5px] text-ink/45 tabular-nums">익명 {total}건 기준</span>
+      </div>
+      <p className="mt-1 text-[11.5px] text-ink/50">{desc}</p>
+      {bars.length === 0 ? (
+        <p className="mt-3 rounded-xl bg-slate-50 px-3 py-4 text-center text-[12px] text-ink/50">
+          {empty}
+        </p>
+      ) : (
+        <ul className="mt-2.5 flex flex-col gap-2">
+          {bars.map((b) => (
+            <li
+              key={b.label}
+              className="grid grid-cols-[minmax(0,108px)_1fr_52px] items-center gap-1.5"
+              title={`${b.label} · ${b.count}건 (${b.pct}%)`}
+            >
+              <span className="truncate text-[11.5px] leading-tight font-semibold text-ink/80">
+                {b.label}
+              </span>
+              <span className="h-2.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
+                <span
+                  className="block h-full rounded-full bg-rose"
+                  style={{ width: `${Math.max(6, Math.round((b.count / max) * 100))}%` }}
+                />
+              </span>
+              <span className="text-right text-[11.5px] leading-none font-bold text-ink tabular-nums">
+                {b.count}
+                <span className="ml-0.5 text-[10px] font-semibold text-ink/45">{b.pct}%</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** 비회원 통계가 없거나 016 표가 아직 없을 때의 안내 카드 */
+function GuestNote({
+  title,
+  body,
+  sqlName,
+  onPreview,
+}: {
+  title: string;
+  body: string;
+  sqlName: string;
+  onPreview?: () => void;
+}) {
+  return (
+    <div className={`${card} flex flex-col items-center px-5 py-8 text-center`}>
+      <span className="text-[34px] leading-none" aria-hidden>
+        {sqlName ? "🛠️" : "🙈"}
+      </span>
+      <h4 className="mt-3 text-[16px] leading-snug font-bold">{title}</h4>
+      <p className="mt-2 max-w-[360px] text-[13px] leading-relaxed text-ink/60">{body}</p>
+      {sqlName && (
+        <code className="mt-3 rounded-lg bg-slate-100 px-2.5 py-1.5 font-mono text-[11.5px] text-ink/70">
+          {sqlName}
+        </code>
+      )}
+      {onPreview && (
+        <button type="button" onClick={onPreview} className={`${pillBtn} mt-4`}>
+          🧪 예시 데이터 미리보기
+        </button>
+      )}
+    </div>
+  );
+}
+
+function AreaAvgCard({
+  avgAreas,
+  caption = "전체 진단 기준",
+  ariaLabel = "영역별 평균 점수",
+}: {
+  avgAreas: Record<CheckupArea, number | null>;
+  caption?: string;
+  ariaLabel?: string;
+}) {
+  return (
+    <section className={`${card} p-4`} aria-label={ariaLabel}>
       <div className="flex flex-wrap items-baseline justify-between gap-1">
         <h3 className="text-[15px] font-bold">📈 영역별 평균</h3>
-        <span className="text-[11.5px] text-ink/45">전체 진단 기준</span>
+        <span className="text-[11.5px] text-ink/45">{caption}</span>
       </div>
       <ul className="mt-3 flex flex-col gap-3.5">
         {CHECKUP_SECTIONS.map((s) => {
-          const v = stats.avgAreas[s.area];
+          const v = avgAreas[s.area];
           const pct = v === null ? 0 : Math.min(100, Math.max(0, (v / s.max) * 100));
           return (
             <li key={s.area}>
@@ -322,30 +630,45 @@ function AreaAvgCard({ stats }: { stats: CheckupStatsSummary }) {
   );
 }
 
-function DnaDistributionCard({ stats }: { stats: CheckupStatsSummary }) {
-  const maxCount = Math.max(1, ...stats.dnaDistribution.map((d) => d.count));
-  const kinds = stats.dnaDistribution.filter((d) => d.count > 0).length;
+function DnaDistributionCard({
+  dnaDistribution,
+  baseCount,
+  baseLabel,
+  unitLabel,
+  noun,
+  ariaLabel,
+}: {
+  dnaDistribution: CheckupStatsDnaBar[];
+  baseCount: number;
+  baseLabel: string;
+  unitLabel: string;
+  noun: string;
+  ariaLabel: string;
+}) {
+  const maxCount = Math.max(1, ...dnaDistribution.map((d) => d.count));
+  const kinds = dnaDistribution.filter((d) => d.count > 0).length;
   return (
-    <section className={`${card} p-4`} aria-label="비즈니스 DNA 16유형 분포">
+    <section className={`${card} p-4`} aria-label={ariaLabel}>
       <div className="flex flex-wrap items-baseline justify-between gap-1">
         <h3 className="text-[15px] font-bold">🧬 비즈니스 DNA 16유형 분포</h3>
         <span className="text-[11.5px] text-ink/45 tabular-nums">
-          최신 진단 기준 · 업체 {stats.userCount}곳
+          {baseLabel} · {noun} {baseCount}
+          {unitLabel}
         </span>
       </div>
       <p className="mt-1 text-[11.5px] text-ink/50 tabular-nums">
-        16유형 중 {kinds}개 유형에 업체가 있어요. 막대 길이는 가장 많은 유형({maxCount}곳)
-        기준이에요.
+        16유형 중 {kinds}개 유형에 분포해요. 막대 길이는 가장 많은 유형({maxCount}
+        {unitLabel}) 기준이에요.
       </p>
       <ul className="mt-2.5 flex flex-col gap-1">
-        {stats.dnaDistribution.map((t) => {
+        {dnaDistribution.map((t) => {
           const zero = t.count === 0;
           const width = zero ? 0 : Math.max(6, Math.round((t.count / maxCount) * 100));
           return (
             <li
               key={t.id}
               className="grid grid-cols-[minmax(0,116px)_1fr_22px] items-center gap-1.5"
-              title={`${t.name} · ${t.center}° · ${t.count}곳`}
+              title={`${t.name} · ${t.center}° · ${t.count}${unitLabel}`}
             >
               <span
                 className={`text-[10.5px] leading-tight font-semibold ${
@@ -375,22 +698,34 @@ function DnaDistributionCard({ stats }: { stats: CheckupStatsSummary }) {
   );
 }
 
-function QuadrantMatrixCard({ stats }: { stats: CheckupStatsSummary }) {
+function QuadrantMatrixCard({
+  quadrants,
+  baseCount,
+  baseLabel,
+  unitLabel,
+  ariaLabel,
+}: {
+  quadrants: CheckupStatsQuadrant[];
+  baseCount: number;
+  baseLabel: string;
+  unitLabel: string;
+  ariaLabel: string;
+}) {
   return (
-    <section className={`${card} p-4`} aria-label="4분면 매트릭스 분포">
+    <section className={`${card} p-4`} aria-label={ariaLabel}>
       <div className="flex flex-wrap items-baseline justify-between gap-1">
         <h3 className="text-[15px] font-bold">🧭 4분면 매트릭스 분포</h3>
         <span className="text-[11.5px] text-ink/45 tabular-nums">
-          최신 진단 기준 · 업체 {stats.userCount}곳
+          {baseLabel} · {unitLabel === "곳" ? `업체 ${baseCount}곳` : `기록 ${baseCount}${unitLabel}`}
         </span>
       </div>
       <p className="mt-1 text-[11.5px] text-ink/50">동네/온라인 × 실력/감성</p>
 
       <p className="mt-2.5 text-center text-[11px] font-bold text-ink/50">⬆ 위쪽 · 실력·검증</p>
-      <ul className="mt-1 grid grid-cols-2 gap-2" aria-label="4분면별 업체 수">
-        {stats.quadrants.map((q) => {
+      <ul className="mt-1 grid grid-cols-2 gap-2" aria-label="4분면별 건수">
+        {quadrants.map((q) => {
           const tint = COMPASS_TINTS[q.key];
-          const pct = stats.userCount ? Math.round((q.count / stats.userCount) * 100) : 0;
+          const pct = baseCount ? Math.round((q.count / baseCount) * 100) : 0;
           const on = q.count > 0;
           return (
             <li
@@ -415,7 +750,7 @@ function QuadrantMatrixCard({ stats }: { stats: CheckupStatsSummary }) {
               </p>
               <p className="mt-1.5 text-[22px] leading-none font-bold tabular-nums">
                 {q.count}
-                <span className="ml-0.5 text-[11.5px] font-semibold text-ink/45">곳</span>
+                <span className="ml-0.5 text-[11.5px] font-semibold text-ink/45">{unitLabel}</span>
               </p>
               <p className="mt-1 text-[10.5px] font-semibold text-ink/50 tabular-nums">
                 {pct}% · {q.center}°

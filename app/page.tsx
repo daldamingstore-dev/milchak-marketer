@@ -67,18 +67,30 @@ export default function LandingPage() {
                 <span className="font-semibold text-[#E8B89A]">4대 채널 실행</span>까지.
               </p>
 
-              <div className="mt-8 flex w-full items-stretch justify-center gap-2 sm:mt-9">
-                <StartCta className="mil-cta-rose inline-flex h-[52px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl px-4 text-[15px] font-extrabold whitespace-nowrap transition active:scale-[0.99] sm:h-14 sm:flex-none sm:px-8 sm:text-[16.5px]">
-                  초대 쿠폰으로 7일 시작 <span aria-hidden>→</span>
-                </StartCta>
-                <SubscribeButton
-                  plan="pro"
-                  className="inline-flex h-[52px] shrink-0 items-center justify-center rounded-2xl border border-[#E8B89A]/50 bg-white/[0.05] px-4 text-[15px] font-bold whitespace-nowrap text-[#F5D9C6] transition hover:bg-white/10 sm:h-14 sm:px-8 sm:text-[16.5px]"
+              <div className="mt-8 flex w-full flex-col items-center gap-2.5 sm:mt-9">
+                {/* 1순위 CTA · 무료 진단 → 로그인 없이 /checkup */}
+                <Link
+                  href="/checkup"
+                  className="mil-cta-rose inline-flex h-[56px] w-full max-w-[420px] items-center justify-center gap-2 rounded-2xl px-5 text-[17px] font-extrabold tracking-[-0.01em] whitespace-nowrap transition active:scale-[0.99] sm:h-[60px] sm:text-[19px]"
                 >
-                  구독하기
-                </SubscribeButton>
+                  2분 무료 진단하기 <span aria-hidden>→</span>
+                </Link>
+                <p className="text-[12px] leading-none font-semibold tracking-[0.01em] text-[#F5D9C6]/80">
+                  로그인 없이 바로 진단 · 가입 없이 결과 확인
+                </p>
+                <div className="mt-1 flex w-full items-stretch justify-center gap-2">
+                  <StartCta className="inline-flex h-[48px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[#E8B89A]/45 bg-white/[0.05] px-4 text-[14px] font-bold whitespace-nowrap text-[#F5D9C6] transition hover:bg-white/10 active:scale-[0.99] sm:h-[52px] sm:flex-none sm:px-7 sm:text-[15px]">
+                    초대 쿠폰으로 7일 시작 <span aria-hidden>→</span>
+                  </StartCta>
+                  <SubscribeButton
+                    plan="pro"
+                    className="inline-flex h-[48px] shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.03] px-4 text-[14px] font-semibold whitespace-nowrap text-white/80 transition hover:bg-white/10 sm:h-[52px] sm:px-7 sm:text-[15px]"
+                  >
+                    구독하기
+                  </SubscribeButton>
+                </div>
               </div>
-              <p className="mt-3.5 text-[11.5px] leading-relaxed tracking-[0.01em] text-white/45">
+              <p className="mt-3 text-[11.5px] leading-relaxed tracking-[0.01em] text-white/45">
                 카드 등록 0원 · 자동결제 없음 · 체험 AI {AI_TRIAL_LIMIT}회
               </p>
             </div>
