@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { PLAN_CARD_LIST, PLAN_CARDS, type PlanKey } from "@/lib/plans";
+import { PLAN_CARD_LIST, PLAN_CARDS, PRICE_ANCHOR, type PlanKey } from "@/lib/plans";
 import { authHeader } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/useAuth";
 import { openPaywall, useEntitlement } from "@/lib/useEntitlement";
@@ -70,6 +70,12 @@ export default function PricingView() {
           🧭 나침반으로 방향을 잡고,
           <br className="hidden sm:block" /> 🗺️ 매트릭스로 매일 실행하는 밀착마케터
         </h1>
+        {/* 창립 멤버 포지셔닝 배지 (2027-01-01) */}
+        <p className="mt-3 inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl border border-[#E8B89A]/55 bg-[#E8B89A]/[0.14] px-3.5 py-2 text-[12px] leading-snug font-extrabold break-keep text-[#F8D8BF]">
+          <span aria-hidden>🎉</span>
+          {PRICE_ANCHOR.founding}
+          <span className="font-semibold text-white/65">· 정가 그대로 라이트 29,000원으로 먼저 가볍게 시작</span>
+        </p>
         <p className="mt-2.5 max-w-2xl text-[13.5px] leading-relaxed text-white/70">
           요금제를 골라 <b className="text-white">구독하기</b>를 누르면 결제 신청이 접수돼요.
           지금은 카드 등록·자동 결제 없이 대표 확인(1클릭)으로 열리고, 승인 전까지 비용은 0원이에요.
@@ -89,6 +95,37 @@ export default function PricingView() {
           </p>
         )}
       </header>
+
+      {/* 가격 앵커 비교 카드 (2027-01-01 대표 확정) */}
+      <section
+        aria-label="가격 앵커 비교"
+        className="relative overflow-hidden rounded-3xl border border-[#F2A6BE]/70 bg-white px-5 py-5 shadow-[0_16px_34px_-22px_rgba(226,61,139,0.5)] sm:px-7 sm:py-6"
+      >
+        <span
+          aria-hidden
+          className="absolute inset-x-0 top-0 h-[4px]"
+          style={{ background: "linear-gradient(100deg, #FF66B5 0%, #F2A6BE 52%, #E8B89A 100%)" }}
+        />
+        <p className="text-center text-[13px] leading-snug font-semibold text-[#8E7B9B]">
+          <s className="decoration-[#C9B4D1] decoration-1">{PRICE_ANCHOR.cancel}</s>
+        </p>
+        <p className="mt-2 text-center text-[21px] leading-[1.35] font-extrabold tracking-[-0.035em] break-keep text-ink sm:text-[27px]">
+          <span
+            className="bg-clip-text text-transparent"
+            style={{ backgroundImage: "linear-gradient(100deg, #B42A6C 0%, #E23D8B 55%, #C97A4E 100%)" }}
+          >
+            커피 10잔 값(월 59,000원)
+          </span>
+          으로
+          <br /> 내 가게 전담 마케터 두기!
+        </p>
+        <p className="mt-2 text-center text-[12.5px] leading-relaxed font-semibold tracking-[-0.015em] break-keep text-[#7A6787]">
+          {PRICE_ANCHOR.sub}
+        </p>
+        <p className="mt-3 text-center text-[12px] leading-relaxed break-keep text-ink/55">
+          {PRICE_ANCHOR.foundingNote}
+        </p>
+      </section>
 
       <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-3">
         {PLAN_CARD_LIST.map((p) => {
@@ -132,6 +169,14 @@ export default function PricingView() {
               </p>
               <p className="mt-1.5 text-[12.5px] text-ink/55">{half.desc}</p>
               <ul className="mt-4 flex flex-1 flex-col gap-2 text-[13.5px] text-ink/80">
+                {half.inherits && (
+                  <li className="flex gap-2 text-[14px] font-extrabold text-ink">
+                    <span className="font-bold text-mint-strong" aria-hidden>
+                      ++
+                    </span>
+                    <span>{half.inherits}</span>
+                  </li>
+                )}
                 {p.items.map((f) => (
                   <li key={f} className="flex gap-2">
                     <span className="font-bold text-mint-strong" aria-hidden>

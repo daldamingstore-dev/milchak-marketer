@@ -1409,7 +1409,7 @@ export default function CheckupView() {
                             <span className="rounded-full bg-navy px-2.5 py-1 text-[11.5px] font-bold text-mint">Step 2</span>
                             <h2 className="mt-1.5 text-[18px] font-bold">100점 마케팅 건강 진단</h2>
                             <p className="mt-0.5 text-[13px] leading-relaxed text-ink/60">
-                              유입 30 · 신뢰 40 · 전환 30, 10문항이에요. 0/5/10 기준선을 보고 끌어서 맞춰 주세요.
+                              유입 30 · 신뢰 40 · 전환 30, 10문항이에요. 0 · 3 · 5 · 8 · 10 다섯 단계 중에서 고르거나 끌어서 맞춰 주세요.
                             </p>
                           </div>
                           <span className="shrink-0 rounded-full bg-mint-soft px-3 py-1 text-[15px] font-bold text-mint-strong tabular-nums">
@@ -1474,7 +1474,16 @@ export default function CheckupView() {
                               <div className="mt-4 flex flex-col gap-4">
                                 {qs.map((q) => {
                                   const v = scores[q.id];
-                                  const nearest = v <= 3 ? 0 : v <= 7 ? 5 : 10;
+                                  const steps = [
+                                    { n: 0, t: q.guide0 },
+                                    { n: 3, t: q.guide3 },
+                                    { n: 5, t: q.guide5 },
+                                    { n: 8, t: q.guide8 },
+                                    { n: 10, t: q.guide10 },
+                                  ] as const;
+                                  const nearestStep = steps.reduce((a, b) =>
+                                    Math.abs(b.n - v) < Math.abs(a.n - v) ? b : a,
+                                  );
                                   return (
                                     <fieldset
                                       key={q.id}
@@ -1495,32 +1504,46 @@ export default function CheckupView() {
                                         </span>
                                       </div>
 
-                                      <div className="mt-3 grid grid-cols-3 gap-1.5">
-                                        {(
-                                          [
-                                            { n: 0, t: q.guide0 },
-                                            { n: 5, t: q.guide5 },
-                                            { n: 10, t: q.guide10 },
-                                          ] as const
-                                        ).map((g) => (
-                                          <button
-                                            key={g.n}
-                                            type="button"
-                                            onClick={() => setScore(q.id, g.n)}
-                                            aria-pressed={nearest === g.n && v === g.n}
-                                            className={`rounded-lg border px-2 py-2 text-left text-[12px] leading-snug ${
-                                              nearest === g.n
-                                                ? "border-mint bg-mint-soft text-ink"
-                                                : "border-line bg-bg text-ink/60"
-                                            }`}
-                                          >
-                                            <b className="block text-[12px] font-bold text-mint-strong">
-                                              {g.n}점
-                                            </b>
-                                            {g.t}
-                                          </button>
-                                        ))}
+                                      <div
+                                        role="group"
+                                        aria-label={`${q.title} 5단계 점수 선택 (0·3·5·8·10점)`}
+                                        className="mt-3 grid grid-cols-5 gap-1.5"
+                                      >
+                                        {steps.map((g) => {
+                                          const on = v === g.n;
+                                          const near = !on && nearestStep.n === g.n;
+                                          return (
+                                            <button
+                                              key={g.n}
+                                              type="button"
+                                              onClick={() => setScore(q.id, g.n)}
+                                              aria-pressed={on}
+                                              aria-label={`${g.n}점: ${g.t}`}
+                                              title={g.t}
+                                              className={`flex h-[52px] flex-col items-center justify-center rounded-xl border text-center transition active:scale-[0.98] ${
+                                                on
+                                                  ? "border-[#E23D8B] bg-[#FDE9F1] text-[#A82A66] shadow-[0_4px_10px_-6px_rgba(226,61,139,0.6)]"
+                                                  : near
+                                                    ? "border-mint bg-mint-soft/60 text-ink"
+                                                    : "border-line bg-bg text-ink/60"
+                                              }`}
+                                            >
+                                              <b className="text-[15px] leading-none font-extrabold tabular-nums">
+                                                {g.n}
+                                              </b>
+                                              <span className="mt-1 text-[10px] leading-none font-semibold">
+                                                점
+                                              </span>
+                                            </button>
+                                          );
+                                        })}
                                       </div>
+                                      <p className="mt-2 rounded-lg bg-[#FBF7F9] px-2.5 py-2 text-[12px] leading-snug text-ink/70">
+                                        <b className="font-bold text-mint-strong">
+                                          {nearestStep.n}점 기준
+                                        </b>{" "}
+                                        · {nearestStep.t}
+                                      </p>
 
                                       <div className="mt-3 flex items-center gap-2">
                                         <button

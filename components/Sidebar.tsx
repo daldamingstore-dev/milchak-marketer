@@ -7,6 +7,7 @@ import AuthStatus from "@/components/AuthStatus";
 import FeedbackBox from "@/components/FeedbackBox";
 import BrandLogo from "@/components/Logo";
 import { isFullScreen } from "@/components/MainFrame";
+import StoreSwitcher from "@/components/StoreSwitcher";
 import { useAuth } from "@/lib/supabase/useAuth";
 import { openPaywall, useEntitlement } from "@/lib/useEntitlement";
 import { useIsAdmin } from "@/lib/useIsAdmin";
@@ -62,7 +63,7 @@ const GROUPS: {
     label: "만들기",
     home: { href: "/channel-kit", label: "4대 채널 최적화 세팅", icon: icon("M4 9l1.2-4h13.6L20 9M5 9v10h14V9M9 19v-5h6v5") },
     items: [
-      { href: "/photo", label: "사진→4채널 원고·카드", icon: icon("M4 6h16v13H4zM8 12l3 3 3-3 4 4") },
+      { href: "/photo", label: "사진→5대 채널 원고·카드", icon: icon("M4 6h16v13H4zM8 12l3 3 3-3 4 4") },
       { href: "/studio", label: "주간 글감", icon: icon("M4 20h4l11-11-4-4L4 16z") },
     ],
   },
@@ -239,7 +240,10 @@ export default function Sidebar() {
         <div className="px-1">
           <BrandLogo href="/home" />
         </div>
-        <nav aria-label="주 메뉴" className="mt-5 flex-1 overflow-y-auto pr-0.5">
+        <div className="mt-3">
+          <StoreSwitcher variant="sidebar" />
+        </div>
+        <nav aria-label="주 메뉴" className="mt-4 flex-1 overflow-y-auto pr-0.5">
           <NavGroups pathname={pathname} />
           <div className="mt-4 flex flex-col gap-2 border-t border-line pt-3">
             {admin && <AdminModeButton className="w-full" />}
@@ -254,16 +258,21 @@ export default function Sidebar() {
 
       {/* 휴대폰·태블릿: 위쪽 헤더 */}
       <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur lg:hidden">
-        <div className="flex h-14 items-center justify-between px-4">
-          <BrandLogo href="/home" compact />
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => openPaywall()}
-              className="hidden h-9 items-center rounded-full bg-mint-soft px-3 text-[12px] font-bold text-mint-strong min-[380px]:inline-flex"
-            >
-              무료 체험
-            </button>
+        <div className="flex h-14 items-center justify-between gap-2 px-4">
+          <div className="flex min-w-0 items-center gap-2">
+            <BrandLogo href="/home" compact />
+            <StoreSwitcher variant="header" onNavigate={close} />
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {auth.status !== "in" && (
+              <button
+                type="button"
+                onClick={() => openPaywall()}
+                className="hidden h-9 items-center rounded-full bg-mint-soft px-3 text-[12px] font-bold text-mint-strong min-[380px]:inline-flex"
+              >
+                무료 체험
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}

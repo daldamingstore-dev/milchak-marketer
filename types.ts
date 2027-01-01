@@ -196,7 +196,7 @@ export interface ProfileCopy {
   naverPlace: string;
 }
 
-export type PostChannel = "instagram" | "blog" | "threads" | "place" | "daangn";
+export type PostChannel = "instagram" | "blog" | "threads" | "place" | "daangn" | "google";
 
 /** 원고에 딸린 추가 묶음(예: 리뷰 답글 예시, 세팅 체크, 쿠폰 문구) */
 export interface PostExtra {
@@ -536,6 +536,16 @@ export interface PhotoChannelCopy {
   place: string;
   /** 당근 비즈 소식글 */
   daangn: string;
+  /** 스레드 — 2~4줄 짧은 구어체 + 가벼운 질문 (2027-01-01 v1) */
+  threads?: string;
+  /** 구글 비즈니스 프로필 — 담백·명확한 3~4줄 + 예약/전화 CTA */
+  google?: string;
+  /** 릴스 촬영 큐시트 — 0~2초 훅 · 3~8초 공감 · 9~15초 근거 · 마지막 2초 CTA + 캡션 + 고정 댓글 */
+  reels?: string;
+  /** 카드뉴스 7장 구조(1장 표지 ~ 7장 CTA) */
+  cardNews?: { title: string; body: string }[];
+  /** 지난주 캡처 수치 반영 1줄(수치 있을 때만) */
+  learned?: string;
 }
 export interface PhotoCardCopy {
   /** 왼쪽 위 작은 라벨 */

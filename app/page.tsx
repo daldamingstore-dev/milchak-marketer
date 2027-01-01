@@ -6,7 +6,7 @@ import {
   SubscribeButton,
 } from "@/components/landing/LandingClient";
 import LandingFeatureMenu from "@/components/landing/LandingFeatureMenu";
-import { AI_TRIAL_LIMIT, PLAN_CARD_LIST } from "@/lib/plans";
+import { AI_TRIAL_LIMIT, PLAN_CARD_LIST, PRICE_ANCHOR } from "@/lib/plans";
 import { SAMPLE_BRAND } from "@/lib/sample";
 
 // 밀착마케터 랜딩 (/)
@@ -244,15 +244,31 @@ export default function LandingPage() {
         <div className="lg:pt-1">
           <LandingExampleChangeCard />
 
-          {/* 가격 앵커링 1줄 */}
-          <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[12px] leading-[1.3] font-medium tracking-[-0.015em] text-[#5A4766]">
-            <s className="text-[#8E7B9B] decoration-[#C9B4D1] decoration-1">1:1 컨설팅 수십만 원</s>
-            <span aria-hidden className="font-bold text-[#C9A2B7]">
-              →
-            </span>
-            <b className="text-[13.5px] font-extrabold tracking-[-0.02em] text-ink">월 59,000원</b>
-            <span>매일 옆에 두기</span>
-          </p>
+          {/* 가격 앵커 강조 카드 (2027-01-01 대표 확정) */}
+          <section
+            aria-label="가격 앵커"
+            className="relative mt-3 overflow-hidden rounded-[20px] border border-[#F2A6BE]/70 bg-white px-3.5 pt-3.5 pb-3.5 shadow-[0_16px_34px_-20px_rgba(226,61,139,0.55),0_1px_2px_rgba(36,18,54,0.04)]"
+          >
+            <span
+              aria-hidden
+              className="absolute inset-x-0 top-0 h-[3px]"
+              style={{ background: GRAD_BRAND }}
+            />
+            <p className="text-center text-[12px] leading-[1.3] font-semibold tracking-[-0.01em] text-[#8E7B9B]">
+              <s className="decoration-[#C9B4D1] decoration-1">{PRICE_ANCHOR.cancel}</s>
+            </p>
+            <p className="mt-2 text-center text-[18px] leading-[1.35] font-extrabold tracking-[-0.035em] break-keep text-ink">
+              <span className="bg-clip-text text-transparent" style={{ backgroundImage: "linear-gradient(100deg, #B42A6C 0%, #E23D8B 55%, #C97A4E 100%)" }}>
+                커피 10잔 값(월 59,000원)
+              </span>
+              으로
+              <br />
+              내 가게 전담 마케터 두기!
+            </p>
+            <p className="mt-2 text-center text-[11.5px] leading-[1.45] font-semibold tracking-[-0.015em] break-keep text-[#7A6787]">
+              {PRICE_ANCHOR.sub}
+            </p>
+          </section>
 
           {/* 메인 CTA · 2분 무료 진단 → 로그인 없이 /checkup */}
           <div className="mt-3 flex flex-col items-center gap-2">
@@ -308,9 +324,13 @@ export default function LandingPage() {
                 구독은 신청 후 대표 확인(1클릭)으로 열려요.
               </p>
               <p className="mx-auto mt-2 max-w-2xl text-[13px] leading-relaxed text-white/45">
-                라이트는 주력 채널 1곳 집중 최적화, 프로는 4대 채널 올(ALL) 최적화 + AI 주간
-                성과 피드백 & 4주 실행 로드맵 요약 리포트, VIP 올인원은 박미희 대표 직접 1:1 서면
-                확답 · 카피 첨삭 · 5쪽 VIP 풀 컨설팅 보고서 PDF + 매장 5곳 관리까지.
+                라이트는 주력 1채널 집중, 프로는 라이트 전체 + 100점 진단표·4주 실행 로드맵 PDF와
+                5대 채널(인스타·스레드·네이버·당근·구글) 최적화 + 사진 1장 → 표지 시안 3안 &
+                캡처 수치 자동 피드백, VIP 올인원은 프로 전체 + 박미희 대표 직접 1:1 서면 확답 ·
+                카피 첨삭 · 5쪽 VIP 풀 컨설팅 보고서 PDF + 매장 5곳 관리까지.
+              </p>
+              <p className="mx-auto mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-[#E8B89A]/50 bg-[#E8B89A]/[0.12] px-3.5 py-1.5 text-[12px] leading-snug font-bold break-keep text-[#F5D3B8]">
+                🎉 {PRICE_ANCHOR.founding} · 정가 그대로 라이트 29,000원으로 먼저 가볍게 시작
               </p>
             </div>
             <div className="mx-auto grid max-w-5xl grid-cols-1 items-stretch gap-4 md:grid-cols-3">
@@ -367,6 +387,14 @@ export default function LandingPage() {
                       p.recommended ? "text-white/90" : "text-white/80"
                     }`}
                   >
+                    {p.inherits && (
+                      <li className="flex gap-2 text-[14px] font-extrabold">
+                        <span className={p.recommended ? "text-[#E8B89A]" : "text-[#F2A6BE]"}>
+                          ++
+                        </span>
+                        {p.inherits}
+                      </li>
+                    )}
                     {p.items.map((f) => (
                       <li key={f} className="flex gap-2">
                         <span className={p.recommended ? "text-[#E8B89A]" : "text-[#F2A6BE]"}>
@@ -409,9 +437,10 @@ export default function LandingPage() {
                 밀착 명함 구경하기 →
               </a>
             </div>
-            <p className="mx-auto mt-2.5 max-w-5xl text-center text-[12px] leading-relaxed text-white/45">
-              1:1 서면 피드백 리포트 · 프로는 AI 주간 성과 피드백 + AI 4주 실행 로드맵 요약 리포트, VIP 올인원은
-              박미희 대표 직접 1:1 서면 확답 · 카피 첨삭 · 여백 넉넉한 5쪽 VIP 풀 컨설팅 보고서 PDF로 드려요.
+            <p className="mx-auto mt-2.5 max-w-5xl text-center text-[12px] leading-relaxed text-white/45 break-keep">
+              프로는 라이트 전체에 100점 진단표 + 4주 실행 로드맵 PDF · 캡처 수치 자동 피드백까지, VIP
+              올인원은 프로 전체에 박미희 대표 직접 1:1 서면 확답 · 카피 첨삭 · 5쪽 VIP 풀 컨설팅 보고서
+              PDF를 더해 드려요.
             </p>
             <div className="mt-8 flex flex-col items-center gap-3">
               <div className="flex w-full max-w-[420px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-center">

@@ -384,9 +384,11 @@ export function LockPanel({
       <h2 className="mt-4 text-[20px] leading-snug font-bold">{title}</h2>
       <p className="mt-2 text-[14px] leading-relaxed text-ink/60">{desc}</p>
       <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-[12px] leading-relaxed text-ink/60">
-        <b className="text-ink">라이트 월 29,000원</b> · 주력 채널 1곳 집중 최적화 /{" "}
-        <b className="text-ink">프로 월 59,000원</b> · 4대 채널 올(ALL) 최적화 + AI 주간 성과 피드백·4주 로드맵 요약 리포트 /{" "}
-        <b className="text-ink">VIP 129,000원</b> · 대표 1:1 서면 확답·카피 첨삭·5쪽 풀 컨설팅 보고서 PDF
+        <b className="text-ink">라이트 월 29,000원</b> · 주력 1채널 집중 · AI 월 100회 /{" "}
+        <b className="text-ink">프로 월 59,000원</b> · 라이트 전체 + 100점 진단표·4주 실행 로드맵 PDF + 5대 채널 최적화
+        + 캡처 수치 자동 피드백 + 매장 2곳 /{" "}
+        <b className="text-ink">VIP 129,000원</b> · 프로 전체 + 대표 1:1 서면 확답·카피 첨삭·5쪽 풀 컨설팅 보고서 PDF +
+        매장 5곳
         <span className="mt-1 block text-[11.5px] text-ink/45">
           AI 피드백 리포트 · 프로는 2쪽 요약, VIP는 5쪽 풀 컨설팅 보고서 PDF
         </span>

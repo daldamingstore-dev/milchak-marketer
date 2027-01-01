@@ -13,7 +13,7 @@ import type {
 } from "@/types";
 
 // 100점 정밀 진단 키트: 유입(30) + 신뢰(40) + 전환(30) = 100점.
-// 문항마다 0~10점(1점 단위), 0/5/10 기준선을 함께 보여 줍니다.
+// 문항마다 0~10점(1점 단위), 0·3·5·8·10 5단계 기준선을 함께 보여 줍니다.
 // 점수·병목 유형·전후 비교는 모두 규칙으로 계산합니다(AI 호출 없음, 같은 답이면 같은 결과).
 
 export interface CheckupSection {
@@ -50,7 +50,10 @@ export interface CheckupQuestion {
   /** 질문을 풀어 쓴 한 줄 설명 */
   hint: string;
   guide0: string;
+  /** 5단계 세분화(2027-01-01): 0 · 3 · 5 · 8 · 10점 */
+  guide3: string;
   guide5: string;
+  guide8: string;
   guide10: string;
   /** 점수가 낮을 때 이번 주에 할 보완 한 가지 */
   improve: string;
@@ -64,7 +67,9 @@ export const CHECKUP_QUESTIONS: CheckupQuestion[] = [
     title: "Q1. 업로드 일관성",
     hint: "최근 2주간 주력 채널에 새 글·영상을 꾸준히 올리고 있는 정도",
     guide0: "1개월 0건",
+    guide3: "월 1~2회",
     guide5: "주 1회",
+    guide8: "주 2회",
     guide10: "주 3회 이상 꾸준히 발행",
     improve: "이번 주부터 같은 요일·시간에 주 2회 올리기로 정해 보세요. 사진 1장 + 한 줄 설명이면 충분해요.",
   },
@@ -74,7 +79,9 @@ export const CHECKUP_QUESTIONS: CheckupQuestion[] = [
     title: "Q2. 검색·발견 노출",
     hint: "고객이 업종+지역을 검색했을 때 우리 가게가 눈에 띄는 정도",
     guide0: "지역+업종 검색 안 나옴",
+    guide3: "가게 이름 검색만 됨",
     guide5: "2~3페이지 노출",
+    guide8: "1페이지 중하위",
     guide10: "상위 노출·추천 유입",
     improve: "가게 이름·업종·지역·대표 상품을 한 문장에 넣어 프로필과 플레이스 소개글 첫 줄을 고쳐 보세요.",
   },
@@ -84,7 +91,9 @@ export const CHECKUP_QUESTIONS: CheckupQuestion[] = [
     title: "Q3. 첫 3초 흡입력",
     hint: "게시물·영상 첫 화면만 보고 손님이 스크롤을 멈출 만한 매력",
     guide0: "단순 공지·풍경컷",
+    guide3: "사진만 깔끔",
     guide5: "깔끔하나 평범함",
+    guide8: "첫 줄에 궁금증",
     guide10: "타깃 고민을 3초 안에 찌름",
     improve: "첫 장·첫 줄을 '누구의 어떤 고민'으로 시작해 보세요. 예: \"출근길 3분이 아까운 분께\"",
   },
@@ -95,7 +104,9 @@ export const CHECKUP_QUESTIONS: CheckupQuestion[] = [
     title: "Q4. 3초 소개글 명확성",
     hint: "프로필·플레이스 첫 줄만 보고 '뭘 잘하는 곳인지' 바로 이해되는 정도",
     guide0: "인사말만 있음",
+    guide3: "가게 이름·위치만",
     guide5: "업종만 보임",
+    guide8: "누구에게 뭘 잘하는지 보임",
     guide10: "누구에게 뭘 잘하는지 3초 만에 이해",
     improve: "'누구를 위한 + 무엇을 잘하는 + 어떻게 예약'까지 세 줄로 소개글을 다시 적어 보세요.",
   },
@@ -105,7 +116,9 @@ export const CHECKUP_QUESTIONS: CheckupQuestion[] = [
     title: "Q5. 후기·증거 축적",
     hint: "최근 3개월 내 실제 손님 후기·결과물 사진이 충분히 쌓여 있는 정도",
     guide0: "0~2건·오래됨",
+    guide3: "3~5건 오래됨",
     guide5: "월 3~5건",
+    guide8: "월 6건 이상 최신",
     guide10: "최신 후기·사례 매주 쌓임",
     improve: "이번 주 받은 후기 1건을 사진과 함께 올리고, 손님 동의를 받은 한 줄 후기를 모아 두세요.",
   },
@@ -115,7 +128,9 @@ export const CHECKUP_QUESTIONS: CheckupQuestion[] = [
     title: "Q6. 나만의 차별 기준",
     hint: "경쟁 가게 대신 우리 가게를 선택해야 할 이유(기준·숫자)가 드러나는 정도",
     guide0: "남들과 똑같음",
+    guide3: "장점은 있는데 막연함",
     guide5: "장점 있으나 근거 약함",
+    guide8: "숫자·사례 1개 있음",
     guide10: "숫자·스토리로 명확히 입증",
     improve: "우리 가게만의 숫자 하나(년수·건수·비율·재료·시간)를 찾아 소개글과 소식글에 넣어 보세요.",
   },
@@ -125,7 +140,9 @@ export const CHECKUP_QUESTIONS: CheckupQuestion[] = [
     title: "Q7. 모바일 명함·소개서 구비",
     hint: "카톡으로 한 번에 보낼 수 있는 깔끔한 모바일 명함·1장 소개서가 준비된 정도",
     guide0: "없음",
+    guide3: "카톡 소개 문구만",
     guide5: "구형 이미지·텍스트",
+    guide8: "깔끔한 1장 소개서 있음",
     guide10: "예약까지 연결된 웹명함 완비",
     improve: "가게 소개 1장과 예약 링크를 묶어 카톡으로 보낼 수 있는 모바일 명함을 만들어 두세요.",
   },
@@ -136,7 +153,9 @@ export const CHECKUP_QUESTIONS: CheckupQuestion[] = [
     title: "Q8. 1클릭 문의 동선",
     hint: "손님이 링크를 눌렀을 때 헤매지 않고 바로 예약·카톡으로 연결되는 정도",
     guide0: "링크 없음",
+    guide3: "링크 있으나 연결 안 됨",
     guide5: "있으나 단계 복잡",
+    guide8: "2단계 안에 연결",
     guide10: "어디서든 1번에 카톡·예약 연결",
     improve: "프로필 링크를 예약·카톡 1개로 줄이고, 모든 글 마지막에 같은 안내 문구를 붙여 보세요.",
   },
@@ -146,7 +165,9 @@ export const CHECKUP_QUESTIONS: CheckupQuestion[] = [
     title: "Q9. 가격·상품 투명성",
     hint: "물어보기 전에 메뉴·가격·이용 방법이 한눈에 정리돼 있는 정도",
     guide0: "무조건 문의 필수",
+    guide3: "대표 메뉴만 보임",
     guide5: "일부만 공개",
+    guide8: "메뉴·가격 대부분 공개",
     guide10: "대표 메뉴·가격·절차 한눈에 보임",
     improve: "대표 메뉴 3개와 가격, 이용 순서를 플레이스·소개글에 먼저 적어 보세요.",
   },
@@ -156,11 +177,16 @@ export const CHECKUP_QUESTIONS: CheckupQuestion[] = [
     title: "Q10. 실제 온라인 문의 성과",
     hint: "최근 1주일간 온라인 채널을 통해 실제 문의·예약이 들어온 체감 수준",
     guide0: "최근 2주 0건",
+    guide3: "월 1~2건",
     guide5: "주 1~2건",
+    guide8: "주 3~4건",
     guide10: "주 5건 이상 꾸준한 전환",
     improve: "글 마지막에 '예약·문의는 DM/전화'를 한 줄 분명히 적고, 들어온 문의를 매주 숫자로 기록해 보세요.",
   },
 ];
+
+/** 5단계 선택지(0·3·5·8·10점) — 기존 저장값(0~10 정수)과 100% 호환 */
+export const CHECKUP_SCORE_STEPS = [0, 3, 5, 8, 10] as const;
 
 export const CHECKUP_QUESTION_MAP: Record<CheckupQuestionId, CheckupQuestion> =
   Object.fromEntries(CHECKUP_QUESTIONS.map((q) => [q.id, q])) as Record<

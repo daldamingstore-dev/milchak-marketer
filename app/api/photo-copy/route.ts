@@ -44,6 +44,13 @@ export async function POST(request: Request) {
     place: cleanPhotoInput(body.place, 60),
     contact: cleanPhotoInput(body.contact, 60),
   };
+  // v1 프롬프트 슬롯(내 가게 기억 카드 · 최근 캡처 수치 · 비즈니스 DNA · 오늘 재료)
+  const ctx = {
+    storeMemory: cleanPhotoInput(body.storeMemory, 2000),
+    recentMetrics: cleanPhotoInput(body.recentMetrics, 1200),
+    businessDna: cleanPhotoInput(body.businessDna, 400),
+    todayInput: cleanPhotoInput(body.todayInput, 500),
+  };
   if (!image && input.memo.length < 2) {
     return json(
       { ok: false, message: "사진 1장을 올리거나 한 줄 메모를 적어 주세요." },
@@ -79,7 +86,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const run = await generatePhotoCopy(input, canReadImage ? image : null);
+  const run = await generatePhotoCopy(input, canReadImage ? image : null, ctx);
   await logUsage({
     userId: gate.userId,
     kind: "photo",

@@ -27,6 +27,15 @@ import { authHeader } from "@/lib/supabase/client";
 import { announceRemaining } from "@/lib/usageEvents";
 import type { PhotoCardCopy, PhotoChannelCopy } from "@/types";
 import CardSetMaker from "./CardSetMaker";
+import CardNewsStudio from "@/components/CardNewsStudio";
+import { readSavedCompass } from "@/lib/compass";
+import { dnaTypeForAngle } from "@/lib/dna";
+import { readMetrics, metricsPromptText } from "@/lib/metrics";
+import {
+  addMemoryNote,
+  memoryPromptText,
+  readStoreMemory,
+} from "@/lib/storeMemory";
 
 // 사진 1장(또는 한 줄 메모) → 4채널 원고 + 카드뉴스 문구.
 // 아래 '카드 이미지 4장 자동 만들기'(CardSetMaker)가 문구를 받아 브라우저 Canvas 로 PNG 4장을 그립니다.
@@ -107,6 +116,8 @@ export default function PhotoView() {
   const [brandName, setBrandName] = useState("");
   const [place, setPlace] = useState("");
   const [contact, setContact] = useState("");
+  const [todayNote, setTodayNote] = useState("");
+  const [tab, setTab] = useState<string>("instagram");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<PhotoResult | null>(null);
@@ -171,11 +182,24 @@ export default function PhotoView() {
       place: place.trim(),
       contact: contact.trim(),
     };
+    // v1 프롬프트 슬롯: 내 가게 기억 카드 · 최근 캡처 수치 · 비즈니스 DNA · 오늘 재료
+    const mem = readStoreMemory();
+    const compass = readSavedCompass();
+    const dna = compass ? dnaTypeForAngle(compass.angle) : null;
+    const note = todayNote.trim();
+    const promptCtx = {
+      storeMemory: memoryPromptText(mem),
+      recentMetrics: metricsPromptText(readMetrics()),
+      businessDna: dna
+        ? `${dna.emoji} ${dna.name} · ${dna.tagline} · 1순위 주력 채널: ${compass?.primaryChannel ?? compass?.channels?.[0] ?? ""}`
+        : "",
+      todayInput: note,
+    };
     try {
       const res = await fetch("/api/photo-copy", {
         method: "POST",
         headers: { "content-type": "application/json", ...(await authHeader()) },
-        body: JSON.stringify({ ...input, image: photo }),
+        body: JSON.stringify({ ...input, image: photo, ...promptCtx }),
         signal: AbortSignal.timeout(120_000),
       });
       const d = (await res.json()) as {
@@ -202,6 +226,8 @@ export default function PhotoView() {
       };
       setResult(next);
       setCards(toCardContent(d.cards, input.brandName || "우리 가게"));
+      // 오늘 새 후기·칭찬·손님 질문 1줄은 내 가게 기억 카드에 자동 누적
+      if (note) addMemoryNote(note, "manual");
       try {
         localStorage.setItem(
           STORAGE_KEYS.photoLast,
@@ -241,7 +267,7 @@ export default function PhotoView() {
 
   const shownResult: PhotoResult | null = locked
     ? {
-        copy: SAMPLE_PHOTO_COPY,
+        copy: { ...buildFallbackPhotoCopy(SAMPLE_PHOTO_INPUT), ...SAMPLE_PHOTO_COPY },
         cards: SAMPLE_PHOTO_CARDS,
         imagePrompt: buildFallbackImagePrompt(SAMPLE_PHOTO_INPUT),
         fallback: false,
@@ -255,11 +281,36 @@ export default function PhotoView() {
   const instaFull = copy
     ? `${copy.instagram}${copy.hashtags.length ? `\n\n${copy.hashtags.join(" ")}` : ""}`
     : "";
+  const cardNewsSlides = copy?.cardNews?.length
+    ? copy.cardNews
+    : shownCards
+      ? [
+          { title: shownCards.title, body: shownCards.summary },
+          ...shownCards.points.map((p, i) => ({ title: `포인트 ${i + 1}`, body: p })),
+          { title: "지금 행동 1개", body: shownCards.cta },
+        ]
+      : [];
   const allCopy =
     shownResult && copy && shownCards
       ? [
+          ...(copy.learned ? ["■ 지난주 반응 반영", copy.learned, ""] : []),
           "■ 인스타그램 캡션",
           instaFull,
+          "",
+          "■ 스레드",
+          copy.threads ?? "",
+          "",
+          "■ 네이버 플레이스 소식",
+          copy.place,
+          "",
+          "■ 당근 비즈프로필 소식",
+          copy.daangn,
+          "",
+          "■ 구글 비즈니스 프로필",
+          copy.google ?? "",
+          "",
+          "■ 릴스 촬영 큐시트",
+          copy.reels ?? "",
           "",
           "■ 블로그 제목",
           copy.blogTitle,
@@ -267,13 +318,25 @@ export default function PhotoView() {
           "■ 블로그 본문",
           copy.blog,
           "",
-          "■ 네이버 플레이스 소식",
-          copy.place,
-          "",
-          "■ 당근 비즈 소식",
-          copy.daangn,
+          "■ 카드뉴스 7장",
+          ...cardNewsSlides.flatMap((s, i) => [`${i + 1}장. ${s.title}`, s.body, ""]),
         ].join("\n")
       : "";
+
+  const RESULT_TABS: { key: string; label: string; show: boolean }[] = copy
+    ? [
+        { key: "instagram", label: "인스타그램", show: true },
+        { key: "threads", label: "스레드", show: !!copy.threads },
+        { key: "place", label: "네이버 플레이스", show: true },
+        { key: "daangn", label: "당근 비즈프로필", show: true },
+        { key: "google", label: "구글 비즈니스", show: !!copy.google },
+        { key: "reels", label: "릴스 큐시트", show: !!copy.reels },
+        { key: "blog", label: "블로그", show: true },
+        { key: "cardnews", label: "카드뉴스 7장", show: cardNewsSlides.length > 0 },
+      ]
+    : [];
+  const visibleTabs = RESULT_TABS.filter((t) => t.show);
+  const activeTab = visibleTabs.some((t) => t.key === tab) ? tab : "instagram";
 
   return (
     <div className="flex flex-col gap-5">
@@ -393,6 +456,23 @@ export default function PhotoView() {
           </label>
         </div>
 
+        <label htmlFor="photo-today-note" className="mt-4 block">
+          <span className="mb-1.5 block text-[15px] font-semibold">
+            오늘 새 후기 / 들은 칭찬 / 손님 질문 1줄{" "}
+            <span className="font-normal text-ink/50">(선택 · 내 가게 기억 카드에 자동 저장)</span>
+          </span>
+          <input
+            id="photo-today-note"
+            type="text"
+            value={locked ? "" : todayNote}
+            readOnly={locked}
+            maxLength={120}
+            onChange={(e) => setTodayNote(e.target.value)}
+            placeholder="예) 오늘 손님이 '딸기가 진짜 많이 들어 있다'고 하셨어요"
+            className={inputClass}
+          />
+        </label>
+
         <button
           type="button"
           onClick={run}
@@ -400,10 +480,10 @@ export default function PhotoView() {
           className="mt-4 h-14 w-full rounded-2xl bg-navy text-[17px] font-bold text-white shadow-sm hover:bg-slate-800 disabled:bg-ink/15 disabled:text-ink/45"
         >
           {locked
-            ? "초대 쿠폰으로 내 사진 4채널 원고 만들기 →"
+            ? "초대 쿠폰으로 내 사진 5대 채널 원고 만들기 →"
             : busy
-              ? "사진과 메모를 읽고 4채널 원고를 쓰는 중… (최대 1분)"
-              : "📸 4채널 원고 + 카드 문구 만들기"}
+              ? "사진과 메모를 읽고 5대 채널 원고를 쓰는 중… (최대 1분)"
+              : "📸 5대 채널 원고 + 릴스·카드뉴스 만들기"}
         </button>
         {!locked && !canRun && !busy && (
           <p className="mt-2 text-center text-[13px] text-ink/55">
@@ -412,10 +492,10 @@ export default function PhotoView() {
         )}
         <p className="mt-2 text-center text-[12px] leading-relaxed text-ink/55">
           <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-mint-soft px-2 py-0.5 text-[11px] font-bold text-mint-strong">✓ SEO · GEO · AEO 최적화 반영</span>
-          플랫폼별 글 내용·글자 수·말투를 완전히 분리해 씁니다 (블로그 1,200자+ · 인스타 · 플레이스 · 당근)
+          플랫폼별 글 내용·글자 수·말투를 완전히 분리해 씁니다 (인스타 · 스레드 · 플레이스 · 당근 · 구글 · 블로그 1,200자+)
         </p>
         <p className="mt-2 text-center text-[13px] text-ink/50">
-          인스타그램 · 블로그(1,200자+) · 네이버 플레이스 소식 · 당근 비즈 소식글
+          인스타그램 · 스레드 · 네이버 플레이스 · 당근 비즈프로필 · 구글 비즈니스 + 블로그(1,200자+) · 릴스 큐시트 · 카드뉴스 7장
         </p>
       </section>
 
@@ -446,113 +526,248 @@ export default function PhotoView() {
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[20px] font-extrabold">4채널 원고가 나왔어요</h2>
+              <h2 className="text-[20px] font-extrabold">5대 채널 원고가 나왔어요</h2>
               <span className="inline-flex items-center gap-1 rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong">
                 ✓ SEO · GEO · AEO 최적화 반영
               </span>
             </div>
             <CopyButton
               text={allCopy}
-              label="4채널 원고 전체"
+              label="5대 채널 원고 전체"
               locked={locked}
               className=""
             />
           </div>
 
-          {/* 인스타그램 */}
-          <section className={card}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-[18px] font-bold">📸 인스타그램 캡션</h3>
-              <span className="text-[12px] font-semibold text-ink/45 tabular-nums">
-                {charLen(copy.instagram)}자
-              </span>
-            </div>
-            <p className="mt-3 rounded-xl bg-bg px-4 py-4 text-[16px] leading-relaxed whitespace-pre-wrap">
-              {copy.instagram}
+          {copy.learned && (
+            <p className="rounded-xl border border-[#F2DFE8] bg-[#FDF2F8] px-3.5 py-2.5 text-[13px] leading-snug font-semibold text-[#A82A66]">
+              📈 {copy.learned}
             </p>
-            {copy.hashtags.length > 0 && (
-              <ul className="mt-3 flex flex-wrap gap-2">
-                {copy.hashtags.map((h) => (
-                  <li
-                    key={h}
-                    className="rounded-full border border-mint bg-mint-soft px-2.5 py-1 text-[13px] font-semibold text-mint-strong"
-                  >
-                    {h}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <CopyButton
-              locked={locked}
-              text={instaFull}
-              label="인스타그램 캡션"
-              block
-              className="mt-3"
-            />
-          </section>
+          )}
 
-          {/* 블로그 */}
-          <section className={card}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[18px] font-bold">📝 네이버 블로그</h3>
-              <BlogCount text={copy.blog} />
-            </div>
-            <p className="mt-3 rounded-xl border border-line bg-bg px-4 py-3 text-[16px] font-bold">
-              {copy.blogTitle}
-            </p>
-            <p className="mt-2 rounded-xl bg-bg px-4 py-4 text-[16px] leading-relaxed whitespace-pre-wrap">
-              {copy.blog}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
+          {/* 5대 채널 · 릴스 · 카드뉴스 탭 */}
+          <div
+            role="tablist"
+            aria-label="채널별 원고"
+            className="flex flex-wrap gap-1 rounded-xl bg-bg p-1"
+          >
+            {visibleTabs.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === t.key}
+                onClick={() => setTab(t.key)}
+                className={`h-9 shrink-0 rounded-lg px-3 text-[12.5px] font-bold whitespace-nowrap transition ${
+                  activeTab === t.key
+                    ? "bg-navy text-white shadow-sm"
+                    : "text-ink/60 hover:bg-white"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {activeTab === "instagram" && (
+            <section className={card} role="tabpanel" aria-label="인스타그램 캡션">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-[18px] font-bold">📸 인스타그램 캡션</h3>
+                <span className="text-[12px] font-semibold text-ink/45 tabular-nums">
+                  {charLen(copy.instagram)}자
+                </span>
+              </div>
+              <p className="mt-3 rounded-xl bg-bg px-4 py-4 text-[16px] leading-relaxed whitespace-pre-wrap">
+                {copy.instagram}
+              </p>
+              {copy.hashtags.length > 0 && (
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {copy.hashtags.map((h) => (
+                    <li
+                      key={h}
+                      className="rounded-full border border-mint bg-mint-soft px-2.5 py-1 text-[13px] font-semibold text-mint-strong"
+                    >
+                      {h}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <CopyButton
                 locked={locked}
-                text={`${copy.blogTitle}\n\n${copy.blog}`}
-                label="블로그 제목과 본문"
+                text={instaFull}
+                label="인스타그램 캡션"
                 block
-                className="flex-1"
+                className="mt-3"
               />
-            </div>
-          </section>
+            </section>
+          )}
 
-          {/* 플레이스 */}
-          <section className={card}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-[18px] font-bold">📍 네이버 플레이스 소식</h3>
-              <span className="text-[12px] font-semibold text-ink/45 tabular-nums">
-                {charLen(copy.place)}자
-              </span>
-            </div>
-            <p className="mt-3 rounded-xl bg-bg px-4 py-4 text-[16px] leading-relaxed whitespace-pre-wrap">
-              {copy.place}
-            </p>
-            <CopyButton
-              locked={locked}
-              text={copy.place}
-              label="네이버 플레이스 소식"
-              block
-              className="mt-3"
-            />
-          </section>
+          {activeTab === "threads" && copy.threads && (
+            <section className={card} role="tabpanel" aria-label="스레드">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-[18px] font-bold">🧵 스레드</h3>
+                <span className="text-[12px] font-semibold text-ink/45">
+                  짧은 구어체 · 가벼운 질문 1줄
+                </span>
+              </div>
+              <p className="mt-3 rounded-xl bg-bg px-4 py-4 text-[16px] leading-relaxed whitespace-pre-wrap">
+                {copy.threads}
+              </p>
+              <CopyButton
+                locked={locked}
+                text={copy.threads}
+                label="스레드"
+                block
+                className="mt-3"
+              />
+            </section>
+          )}
 
-          {/* 당근 */}
-          <section className={card}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-[18px] font-bold">🥕 당근 비즈 소식글</h3>
-              <span className="text-[12px] font-semibold text-ink/45 tabular-nums">
-                {charLen(copy.daangn)}자
-              </span>
-            </div>
-            <p className="mt-3 rounded-xl bg-bg px-4 py-4 text-[16px] leading-relaxed whitespace-pre-wrap">
-              {copy.daangn}
-            </p>
-            <CopyButton
-              locked={locked}
-              text={copy.daangn}
-              label="당근 비즈 소식글"
-              block
-              className="mt-3"
-            />
-          </section>
+          {activeTab === "place" && (
+            <section className={card} role="tabpanel" aria-label="네이버 플레이스 소식">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-[18px] font-bold">📍 네이버 플레이스 소식</h3>
+                <span className="text-[12px] font-semibold text-ink/45 tabular-nums">
+                  {charLen(copy.place)}자
+                </span>
+              </div>
+              <p className="mt-3 rounded-xl bg-bg px-4 py-4 text-[16px] leading-relaxed whitespace-pre-wrap">
+                {copy.place}
+              </p>
+              <CopyButton
+                locked={locked}
+                text={copy.place}
+                label="네이버 플레이스 소식"
+                block
+                className="mt-3"
+              />
+            </section>
+          )}
+
+          {activeTab === "daangn" && (
+            <section className={card} role="tabpanel" aria-label="당근 비즈프로필 소식">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-[18px] font-bold">🥕 당근 비즈프로필 소식</h3>
+                <span className="text-[12px] font-semibold text-ink/45 tabular-nums">
+                  {charLen(copy.daangn)}자
+                </span>
+              </div>
+              <p className="mt-3 rounded-xl bg-bg px-4 py-4 text-[16px] leading-relaxed whitespace-pre-wrap">
+                {copy.daangn}
+              </p>
+              <CopyButton
+                locked={locked}
+                text={copy.daangn}
+                label="당근 비즈프로필 소식"
+                block
+                className="mt-3"
+              />
+            </section>
+          )}
+
+          {activeTab === "google" && copy.google && (
+            <section className={card} role="tabpanel" aria-label="구글 비즈니스 프로필">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-[18px] font-bold">🗺️ 구글 비즈니스 프로필</h3>
+                <span className="text-[12px] font-semibold text-ink/45">
+                  담백한 강점 · 영업시간 · 예약/전화 CTA
+                </span>
+              </div>
+              <p className="mt-3 rounded-xl bg-bg px-4 py-4 text-[16px] leading-relaxed whitespace-pre-wrap">
+                {copy.google}
+              </p>
+              <CopyButton
+                locked={locked}
+                text={copy.google}
+                label="구글 비즈니스 프로필"
+                block
+                className="mt-3"
+              />
+            </section>
+          )}
+
+          {activeTab === "reels" && copy.reels && (
+            <section className={card} role="tabpanel" aria-label="릴스 촬영 큐시트">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-[18px] font-bold">🎬 릴스 촬영 큐시트</h3>
+                <span className="text-[12px] font-semibold text-ink/45">
+                  0~2초 훅 · 3~8초 공감 · 9~15초 근거 · 끝 2초 CTA
+                </span>
+              </div>
+              <p className="mt-3 rounded-xl bg-bg px-4 py-4 text-[15px] leading-relaxed whitespace-pre-wrap">
+                {copy.reels}
+              </p>
+              <CopyButton
+                locked={locked}
+                text={copy.reels}
+                label="릴스 촬영 큐시트"
+                block
+                className="mt-3"
+              />
+            </section>
+          )}
+
+          {activeTab === "blog" && (
+            <section className={card} role="tabpanel" aria-label="네이버 블로그">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-[18px] font-bold">📝 네이버 블로그</h3>
+                <BlogCount text={copy.blog} />
+              </div>
+              <p className="mt-3 rounded-xl border border-line bg-bg px-4 py-3 text-[16px] font-bold">
+                {copy.blogTitle}
+              </p>
+              <p className="mt-2 rounded-xl bg-bg px-4 py-4 text-[16px] leading-relaxed whitespace-pre-wrap">
+                {copy.blog}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <CopyButton
+                  locked={locked}
+                  text={`${copy.blogTitle}\n\n${copy.blog}`}
+                  label="블로그 제목과 본문"
+                  block
+                  className="flex-1"
+                />
+              </div>
+            </section>
+          )}
+
+          {activeTab === "cardnews" && (
+            <section className={card} role="tabpanel" aria-label="카드뉴스 7장 문구">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-[18px] font-bold">🃏 카드뉴스 7장 문구</h3>
+                <span className="text-[12px] font-semibold text-ink/45">
+                  1장 표지 → 공감 → 핵심 3장 → 체크 → CTA
+                </span>
+              </div>
+              <ol className="mt-3 flex flex-col gap-2">
+                {cardNewsSlides.map((sl, i) => (
+                  <li
+                    key={i}
+                    className="rounded-xl border border-line bg-bg px-3.5 py-3"
+                  >
+                    <p className="text-[12px] font-bold text-mint-strong tabular-nums">
+                      {i + 1}장
+                    </p>
+                    <p className="mt-0.5 text-[15.5px] leading-snug font-extrabold">
+                      {sl.title}
+                    </p>
+                    <p className="mt-0.5 text-[14px] leading-relaxed text-ink/70">
+                      {sl.body}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+              <CopyButton
+                locked={locked}
+                text={cardNewsSlides
+                  .map((s, i) => `${i + 1}장. ${s.title}\n${s.body}`)
+                  .join("\n\n")}
+                label="카드뉴스 7장 문구"
+                block
+                className="mt-3"
+              />
+            </section>
+          )}
 
           {/* 보조 이미지 프롬프트 */}
           <section className={card}>
@@ -574,6 +789,18 @@ export default function PhotoView() {
               className="mt-3"
             />
           </section>
+
+          {/* 카드뉴스 표지 시안 3안 (브라우저 Canvas · 서버 비용 0원) */}
+          <CardNewsStudio
+            title={shownCards.title}
+            subtitle={shownCards.summary}
+            points={shownCards.points}
+            cta={shownCards.cta}
+            label={shownCards.label}
+            account={shownCards.account}
+            slides={cardNewsSlides}
+            className={card}
+          />
 
           {/* 카드 이미지 4장 */}
           <CardSetMaker

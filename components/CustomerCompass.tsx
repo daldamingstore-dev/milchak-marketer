@@ -600,7 +600,7 @@ export default function CustomerCompass({
       )}
 
       <figcaption className="mt-2 text-center text-[11.5px] leading-relaxed text-ink/50">
-        가로축 <b>동네 ↔ 온라인</b> · 세로축 <b>실력·검증 ↔ 분위기·감성</b> — 바늘이 가리키는
+        가로축 <b>동네 ↔ 온라인</b> · 세로축 <b>실력·검증 ↔ 분위기·감성</b> · 바늘이 가리키는
         각도가 대표님의 위치예요.
       </figcaption>
     </figure>

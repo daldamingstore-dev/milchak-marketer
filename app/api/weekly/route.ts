@@ -160,12 +160,20 @@ export async function POST(request: Request) {
   }
   // 기록 탭 '이번 주 문의·저장·방문 변화 10초 체크' → 다음 글감 추천에 반영
   const feedback = readWeeklyFeedback(body.feedback);
+  // v1 프롬프트 슬롯(기억 카드 · 최근 캡처 수치 · 비즈니스 DNA · 오늘 재료)
+  const promptCtx = {
+    storeMemory: clip(body.storeMemory, 2000),
+    recentMetrics: clip(body.recentMetrics, 1200),
+    businessDna: clip(body.businessDna, 400),
+    todayInput: clip(body.todayInput, 500),
+  };
 
   const run = await generateWeekly(brand, weeklyFocus(brand), {
     photo: usePhoto,
     exclude,
     context: canvasContext,
     feedback,
+    promptCtx,
   });
   const topics: WeeklyTopic[] = run.value ?? exampleTopics();
   await logUsage({

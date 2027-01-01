@@ -71,6 +71,10 @@ interface Member {
   aiMonth?: number;
   couponCode?: string;
   couponChannel?: string;
+  /** 멀티 매장(2027-01-01): 매장 수/한도와 매장별 이름·최근 점수 (API 데이터 없으면 안전하게 1곳) */
+  storeCount?: number;
+  storeLimit?: number;
+  stores?: { id: string; name: string; recentScore: number | null }[];
   latestCheckup?: MemberCheckupDetail | null;
 }
 
@@ -928,10 +932,11 @@ export default function BillingAdmin() {
           <p className="mt-3 text-[13.5px] text-ink/55">회원이 아직 없어요.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[1020px] text-left text-[13px]">
+            <table className="w-full min-w-[1120px] text-left text-[13px]">
               <thead className="bg-slate-50 text-[12px] text-ink/55">
                 <tr>
                   <th className="px-3 py-2 font-semibold">회원</th>
+                  <th className="px-3 py-2 font-semibold">매장 수</th>
                   <th className="px-3 py-2 font-semibold">가게 · 진단</th>
                   <th className="px-3 py-2 font-semibold">AI 사용</th>
                   <th className="px-3 py-2 font-semibold">이용권</th>
@@ -946,6 +951,24 @@ export default function BillingAdmin() {
                     <td className="px-3 py-2.5">
                       <p className="font-semibold">{m.name || "(이름 없음)"}</p>
                       <p className="text-[11.5px] text-ink/50">{m.email} · 가입 {fmt(m.createdAt)}</p>
+                    </td>
+                    <td className="px-3 py-2.5 align-top">
+                      <span className="inline-flex items-center rounded-full bg-[#FDE9F1] px-2 py-0.5 text-[11.5px] font-extrabold whitespace-nowrap text-[#A82A66] tabular-nums">
+                        매장 {m.storeCount ?? 1}/{m.storeLimit ?? 1}
+                      </span>
+                      <ul className="mt-1 flex flex-col gap-0.5">
+                        {(m.stores && m.stores.length > 0
+                          ? m.stores
+                          : [{ id: "store-1", name: m.storeName || "1호점", recentScore: m.latestCheckup?.total ?? null }]
+                        ).map((st) => (
+                          <li key={st.id} className="text-[11px] leading-snug text-ink/65">
+                            <span className="font-semibold text-ink/80">{st.name}</span>
+                            {st.recentScore !== null && st.recentScore !== undefined
+                              ? ` · 최근 ${st.recentScore}점`
+                              : " · 점수 전"}
+                          </li>
+                        ))}
+                      </ul>
                     </td>
                     <td className="px-3 py-2.5">
                       {m.storeName || m.industry ? (
@@ -1047,7 +1070,7 @@ export default function BillingAdmin() {
                   </tr>
                   {openMemberId === m.id && m.latestCheckup && (
                     <tr>
-                      <td colSpan={6} className="bg-slate-50/70 px-3 py-4">
+                      <td colSpan={7} className="bg-slate-50/70 px-3 py-4">
                         <CheckupDetailPanel
                           detail={m.latestCheckup}
                           memberId={m.id}

@@ -12,11 +12,11 @@ export default function PhotoPage() {
       <header>
         <p className="text-[12px] font-bold text-mint-strong">만들기</p>
         <h1 className="mt-0.5 text-[24px] leading-snug font-extrabold tracking-tight">
-          사진→4채널 원고·카드뉴스
+          사진→5대 채널 원고·카드뉴스
         </h1>
         <p className="mt-1 text-[13.5px] text-ink/55">
-          사진 1장(또는 한 줄 메모)으로 인스타·블로그(1,200자+)·플레이스 소식·당근 소식
-          원고와 카드뉴스 200종 템플릿을 한 번에 만듭니다.
+          사진 1장(또는 한 줄 메모)으로 5대 채널(인스타·스레드·네이버 플레이스·당근·구글) 원고와
+          릴스 촬영 큐시트 · 카드뉴스 7장 · 표지 시안 3안을 한 번에 만듭니다.
         </p>
       </header>
       <PillTabs tabs={CREATE_TABS} ariaLabel="만들기 메뉴" />

@@ -16,6 +16,12 @@ import { fileToDataUrl } from "@/lib/photo";
 import { hasLeanCanvasSignal, leanCanvasRows } from "@/lib/leanCanvas";
 import { readSavedLeanCanvas } from "@/lib/leanCanvasStore";
 import { normalizeBrand } from "@/lib/questions";
+import { metricsPromptText, readMetrics } from "@/lib/metrics";
+import {
+  addMemoryNote,
+  memoryPromptText,
+  readStoreMemory,
+} from "@/lib/storeMemory";
 import { authHeader } from "@/lib/supabase/client";
 import { useEntitlement } from "@/lib/useEntitlement";
 import {
@@ -57,6 +63,7 @@ export default function Studio() {
   // /checkup Step 4 비즈니스 캔버스 · 기록 탭 성과 피드백 (다음 글감 추천에 반영)
   const [leanCanvas, setLeanCanvas] = useState<CheckupLeanCanvas | null>(null);
   const [feedback, setFeedback] = useState<WeeklyFeedback | null>(null);
+  const [todayNote, setTodayNote] = useState("");
   const ent = useEntitlement();
 
   useEffect(() => {
@@ -124,6 +131,16 @@ export default function Studio() {
     setBusy(true);
     setNotice("새 글감과 5개 채널 원고를 쓰는 중이에요. 30초쯤 걸려요.");
     const titles = [...seen, ...snap.weekly.map((t) => t.title)].slice(-12);
+    const mem = readStoreMemory();
+    const note = todayNote.trim();
+    const promptCtx = {
+      storeMemory: memoryPromptText(mem),
+      recentMetrics: metricsPromptText(readMetrics()),
+      businessDna: compass
+        ? `${dnaType ? `${dnaType.emoji} ${dnaType.name} · ${dnaType.tagline} · ` : ""}1순위 주력 채널: ${compass.primaryChannel ?? compass.channels?.[0] ?? ""}`
+        : "",
+      todayInput: note,
+    };
     try {
       const res = await fetch("/api/weekly", {
         method: "POST",
@@ -137,6 +154,7 @@ export default function Studio() {
           exclude: titles,
           leanCanvas: leanCanvas && hasLeanCanvasSignal(leanCanvas) ? leanCanvas : null,
           feedback: feedback ?? null,
+          ...promptCtx,
         }),
         signal: AbortSignal.timeout(120_000),
       });
@@ -154,6 +172,7 @@ export default function Studio() {
         return;
       }
       saveWeeklyOverride(d.topics);
+      if (note) addMemoryNote(note, "manual");
       setSeen(titles);
       setRound((r) => r + 1);
       setState({
@@ -314,6 +333,30 @@ export default function Studio() {
           {notice}
         </p>
       )}
+
+      <section aria-label="오늘의 재료 1줄" className={card}>
+        <label htmlFor="studio-today-note" className="block">
+          <span className="block text-[15px] font-bold text-ink">
+            오늘 새 후기 / 들은 칭찬 / 손님 질문 1줄{" "}
+            <span className="font-normal text-ink/50">
+              (선택 · 새 글감 받을 때 반영 + 내 가게 기억 카드에 자동 저장)
+            </span>
+          </span>
+          <input
+            id="studio-today-note"
+            type="text"
+            value={todayNote}
+            maxLength={120}
+            onChange={(e) => setTodayNote(e.target.value)}
+            placeholder="예) 오늘 손님이 '주차가 편해서 좋다'고 하셨어요"
+            className="mt-2 h-11 w-full rounded-xl border border-line bg-white px-3 text-[14px] font-semibold outline-none placeholder:text-ink/35 focus:border-mint"
+          />
+          <p className="mt-1.5 text-[12px] leading-snug text-ink/50">
+            적어 두고 [새 글감 3개 다시 받기]를 누르면 다섯 채널 원고(인스타·스레드·네이버
+            플레이스·당근·구글)에 바로 반영해요.
+          </p>
+        </label>
+      </section>
 
       <WeeklySection
         key={round}

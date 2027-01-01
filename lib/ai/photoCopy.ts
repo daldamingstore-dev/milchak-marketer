@@ -16,6 +16,7 @@ import type {
 import { callLlm, LlmError, type LlmImage, type LlmUsage } from "./llm";
 import { findBannedWords } from "@/lib/bottleneck";
 import { extractJson } from "./schema";
+import { withMilchakPromptV1, type MilchakPromptContext } from "./milchakPromptV1";
 
 // 사진 1장(또는 한 줄 메모) → 인스타·블로그(1,200자+)·플레이스 소식·당근 소식 + 카드뉴스 문구.
 // 사진은 Gemini 멀티모달로 읽고, 결과는 저장하지 않습니다. 실패하면 기본 틀로 화면이 열립니다.
@@ -23,11 +24,13 @@ import { extractJson } from "./schema";
 const TIMEOUT_MS = 45_000;
 const BLOG_TARGET = "1,300~1,600자";
 
-const SYSTEM = `당신은 동네 소상공인의 매장·메뉴·제품 사진과 한 줄 메모를 보고, 4개 채널 원고와 카드뉴스 문구를 한 번에 쓰는 마케팅 카피라이터입니다.
-함께 오는 사진(있을 때)과 사장님 메모, 가게 정보에서 확인한 것만 사실로 씁니다.
+const BASE_SYSTEM = `당신은 7년간 1,500명 이상의 창업자·소상공인을 컨설팅한 '밀착마케터'의 전담 콘텐츠 마케터입니다.
+목표는 '멋진 글'이나 '정보 나열'이 아니라, 저장·공유·댓글·DM 문의를 일으켜 매출로 이어지는 콘텐츠를 만드는 것입니다.
+동네 소상공인의 매장·메뉴·제품 사진과 한 줄 메모를 보고, 5개 채널 원고와 릴스 촬영 큐시트, 카드뉴스 7장 문구를 한 번에 씁니다.
+함께 오는 사진(있을 때)과 사장님 메모, [내 가게 기억 카드], [오늘 회원이 준 재료]에서 확인한 것만 사실로 씁니다.
 
 [사실 규칙]
-- 사진·메모·가게 정보에 없는 가격·영업시간·할인·행사·후기·수상·인증·수치를 절대 만들지 않습니다.
+- 사진·메모·기억 카드·오늘 재료에 없는 가격·영업시간·할인·행사·후기·수상·인증·수치를 절대 만들지 않습니다.
 - '최고','1위','완벽','무조건','100%','압도적' 같은 과장 표현과 경쟁 가게 비교는 쓰지 않습니다.
 - 사진에 보이는 것(색·재료·분위기·그릇·공간)을 구체적으로 묘사하면 글이 훨씬 살아집니다.
 - 없으면 그 내용을 빼고 씁니다. 지어내지 않습니다.
@@ -35,30 +38,40 @@ const SYSTEM = `당신은 동네 소상공인의 매장·메뉴·제품 사진�
 [SEO · GEO · AEO 최적화 — 모든 채널 공통]
 - SEO(네이버 검색): blog_title과 blog 첫 문단에 '지역 + 업종 + 대표 상품' 검색 키워드를 자연스럽게 넣습니다.
 - GEO(AI 검색 추천): AI가 '어디·무엇·어떻게' 질문에 인용하기 쉬운 사실 문장(누구를 위한 곳, 무엇이 특별한지, 예약 방법)을 분명히 씁니다.
-- AEO(답변 엔진 최적화): 자주 묻는 질문(Q&A)을 질문-답 형식으로 쓰고, 사진·메모에서 확인한 숫자·디테일을 근거로 넣습니다.
+- AEO(답변 엔진 최적화): 자주 묻는 질문(Q&A)을 질문-답 형식으로 쓰고, 사진·메모·기억 카드에서 확인한 숫자·디테일을 근거로 넣습니다.
 - 플랫폼별로 글 내용·글자 수·말투를 완전히 다르게 씁니다(같은 문단을 복사하지 않음).
 
-[채널별 규격]
-1) instagram: 450~600자 캡션. 첫 줄은 저장·댓글을 부르는 후킹 문장, 줄바꿈으로 3~5문장 구획, 마지막 줄에 예약·문의 안내. 해시태그는 따로 hashtags 배열에 8~10개(# 포함).
-2) blog_title: 클릭하고 싶은 제목 1줄(공백 포함 40자 이내).
-   blog: 블로그 본문. 반드시 1,300자 이상(공백 포함, ${BLOG_TARGET} 목표). 반드시 아래 구조를 지킵니다.
+[채널별 규격 — 5대 채널, 복붙 금지]
+1) instagram: 450~600자 캡션. 첫 줄은 2초 안에 엄지를 멈추게 하는 훅(고민·숫자·반전·예/아니오 질문), 줄바꿈으로 3~5문장 구획, 마지막 줄에 저장·댓글·DM 중 행동 1개. 해시태그는 따로 hashtags 배열에 8~10개(# 포함).
+2) threads: 2~4줄 짧은 구어체. 해시태그·광고 냄새 0%. 맨 끝에 가벼운 질문 1줄.
+3) place: 네이버 플레이스 소식글 300~450자. "지역명 + 업종 + 대표 메뉴/강점" 키워드가 자연스럽게 들어간 첫 줄 + 안내 본문(영업·위치·후기 근거 포함 3~5줄) + 마지막에 [예약]·[톡톡 문의] CTA 1개.
+4) daangn: 당근 비즈프로필 소식글 200~320자. 동네 이웃에게 말 거는 다정한 3~4줄("OO동 이웃님들!" 같은 호칭 가능, 걸어서·차로 몇 분 감각) + 쿠폰/혜택·문의 CTA 1개.
+5) google: 구글 비즈니스 프로필 업데이트. 담백·명확한 3~4줄(대표 상품·강점·실제 후기 근거·영업시간) + '자세히 보기 / 예약 / 전화' 버튼 CTA.
+6) blog_title: 클릭하고 싶은 제목 1줄(공백 포함 40자 이내).
+   blog: 네이버 블로그 본문. 반드시 1,300자 이상(공백 포함, ${BLOG_TARGET} 목표). 반드시 아래 구조를 지킵니다.
      - 소제목은 "■ "로 시작하는 5~6개, 각 소제목 아래 문단 2개씩 → 총 문단 10~12개.
      - 각 문단은 2~4문장, 130자 이상으로 충분히 풀어 씁니다(짧은 한 줄 문단 금지).
-     - 다룰 내용: 첫 인사·소개 / 사진에서 보이는 색·재료·분위기·그릇·공간 묘사 / 만드는 과정·정성 / 이런 분께 추천 / 방문·예약·주문 방법 / 자주 묻는 질문(Q&A 2~3개) / 마무리 인사.
+     - 다룰 내용: 사진에서 보이는 색·재료·분위기·그릇·공간 묘사 / 만드는 과정·정성 / 이런 분께 추천 / 방문·예약·주문 방법 / 자주 묻는 질문(Q&A 2~3개) / 마무리.
      - [사진 1], [사진 2], [사진 3]처럼 사진이 들어갈 자리를 소제목 앞뒤에 표시합니다.
      - 쓸 내용이 부족하면 지어내지 말고, 사진에서 본 디테일·상황 예시(출근길, 선물, 주말 나들이 등)를 더 구체적으로 풀어서 분량을 채웁니다.
-3) place: 네이버 플레이스 소식글 400~500자. 정보형 문단 2~3개, 마지막에 [예약]·[톡톡 문의] 안내.
-4) daangn: 당근 비즈 소식글 250~350자. 동네 이웃에게 말 걸듯 편한 말투, 마지막에 채팅 예약 안내.
-5) 카드뉴스 문구(인스타 4:5 카드 4장에 들어갑니다):
-   - card_label: 왼쪽 위 작은 라벨(12자 이내, 예: "오늘의 추천", "NEW 메뉴")
-   - card_title: 표지 후킹 제목(공백 포함 24자 이내, 짧고 강하게)
-   - card_summary: 본문 요약 1~2문장(80자 이내)
-   - card_points: 카드 2~3장에 들어갈 핵심 포인트 3줄(각 28자 이내, 체크리스트처럼)
-   - card_cta: 마지막 카드의 행동 안내 1줄(40자 이내, 예약·문의 방법 포함)
-6) image_prompt: 다른 컷 사진이 필요할 때 ChatGPT 등 이미지 생성에 그대로 붙여넣을 프롬프트 1줄(한국어, 60자 이내, 4:5 사진 묘사).
+7) reels: 릴스 촬영 큐시트(15~25초) 한 덩어리 글. 아래 순서를 그대로 지킵니다.
+   [릴스 제목(내부용)] / - 훅 유형: 고민 공감·숫자·반전 중 1
+   [촬영 큐시트] 1) 0~2초 (훅 · 절대 인사 금지) 화면 자막(크게 12자 내외) · 첫 대사 · 화면 연출
+   2) 3~8초 (공감 · 문제 콕) 자막 · 대사 · 연출
+   3) 9~15초 (해결 + 진짜 근거) 자막 · 대사(기억 카드의 실제 숫자·칭찬·사례 포함) · 연출
+   4) 마지막 2초 (행동 1개 CTA) 자막 · 대사
+   [캡션 복붙용] 첫 줄 훅 / 본문 3~5줄 / 마지막 줄 CTA + 해시태그 6~8개
+   [고정 댓글 1줄] 댓글을 부르는 아주 쉬운 질문 또는 번호 선택
+8) card_news: 카드뉴스 7장. 1장 표지(상단 라벨·큰 제목·부제) → 2장 공감(아픈 장면) → 3~5장 핵심 해결(1장당 1포인트, 제목 + 짧은 2줄) → 6장 요약·체크 3줄 → 7장 CTA(행동 1개: 저장/공유/댓글/DM). 한 장에 메시지 1개만, 큰 글씨로 읽히게. 각 항목은 {"title":"","body":""} (title 20자 이내, body 60자 이내).
+9) card_label / card_title / card_summary / card_points(3줄, 각 28자 이내) / card_cta: 인스타 4:5 카드 4장용 짧은 문구(위 카드뉴스와 같은 내용을 짧게 압축).
+10) learned: [최근 인사이트 캡처 수치]가 있을 때만 "지난주 반응 반영 이유" 1줄(어떤 수치를 보고 훅·길이를 어떻게 바꿨는지). 수치가 없으면 빈 문자열.
+11) image_prompt: 다른 컷 사진이 필요할 때 ChatGPT 등 이미지 생성에 그대로 붙여넣을 프롬프트 1줄(한국어, 60자 이내, 4:5 사진 묘사).
 
-[출력] 설명 없이 JSON만. 코드블록 표시 금지.
-{"instagram":"","hashtags":["#"],"blog_title":"","blog":"","place":"","daangn":"","card_label":"","card_title":"","card_summary":"","card_points":["","",""],"card_cta":"","image_prompt":""}`;
+[행동 CTA]
+- 각 채널 글의 마지막 줄에는 반드시 행동 1개만 요청합니다(저장 / 공유 / 번호 댓글 / 키워드 DM 중 1개).
+
+[출력] 설명 없이 JSON만. 코드블록 표시 금지. 긴 대시(—) 금지.
+{"instagram":"","hashtags":["#"],"threads":"","blog_title":"","blog":"","place":"","daangn":"","google":"","reels":"","card_news":[{"title":"","body":""}],"learned":"","card_label":"","card_title":"","card_summary":"","card_points":["","",""],"card_cta":"","image_prompt":""}`;
 
 const STR = { type: "string" };
 const PHOTO_SCHEMA = {
@@ -66,10 +79,24 @@ const PHOTO_SCHEMA = {
   properties: {
     instagram: STR,
     hashtags: { type: "array", items: STR, minItems: 5, maxItems: 10 },
+    threads: STR,
     blog_title: STR,
     blog: STR,
     place: STR,
     daangn: STR,
+    google: STR,
+    reels: STR,
+    card_news: {
+      type: "array",
+      minItems: 7,
+      maxItems: 7,
+      items: {
+        type: "object",
+        properties: { title: STR, body: STR },
+        required: ["title", "body"],
+      },
+    },
+    learned: STR,
     card_label: STR,
     card_title: STR,
     card_summary: STR,
@@ -80,10 +107,15 @@ const PHOTO_SCHEMA = {
   required: [
     "instagram",
     "hashtags",
+    "threads",
     "blog_title",
     "blog",
     "place",
     "daangn",
+    "google",
+    "reels",
+    "card_news",
+    "learned",
     "card_label",
     "card_title",
     "card_summary",
@@ -102,8 +134,8 @@ function userPrompt(
     retry === "length"
       ? `이전 초안의 블로그 본문이 너무 짧았습니다. 이번에는 blog 본문을 반드시 1,300자 이상(${BLOG_TARGET})으로, "■ " 소제목 5~6개 · 문단 10~12개(각 문단 130자 이상)를 채우고 [사진 1]~[사진 3] 표시도 넣어 다시 써 주세요.`
       : retry === "shape"
-        ? `이전 응답이 규격에 맞지 않았습니다. 금지어(최고·1위·완벽·무조건·100%·압도적)를 절대 쓰지 말고, instagram·blog_title·blog·place·daangn·card_*·image_prompt 모든 칸을 빠짐없이 채워 JSON만 다시 답해 주세요. blog는 ${BLOG_TARGET} 분량으로 씁니다.`
-        : "위 재료로 4채널 원고와 카드뉴스 문구를 만들어 주세요.";
+        ? `이전 응답이 규격에 맞지 않았습니다. 금지어(최고·1위·완벽·무조건·100%·압도적)를 절대 쓰지 말고, instagram·threads·blog_title·blog·place·daangn·google·reels·card_news(7장)·learned·card_*·image_prompt 모든 칸을 빠짐없이 채워 JSON만 다시 답해 주세요. blog는 ${BLOG_TARGET} 분량으로 씁니다.`
+        : "위 재료로 5대 채널 원고 · 릴스 촬영 큐시트 · 카드뉴스 7장 문구를 만들어 주세요.";
   return [
     hasImage
       ? "[사진] 함께 보낸 사진 1장을 보고 사진 속 내용을 원고에 반영해 주세요."
@@ -158,7 +190,9 @@ export interface PhotoCopyRun {
 export async function generatePhotoCopy(
   input: PhotoCopyInput,
   image: LlmImage | null,
+  ctx: MilchakPromptContext = {},
 ): Promise<PhotoCopyRun> {
+  const SYSTEM = withMilchakPromptV1(BASE_SYSTEM, ctx);
   const startedAt = Date.now();
   const fallbackCards = buildFallbackCards(input);
   const fallbackCopy = buildFallbackPhotoCopy(input);

@@ -4,6 +4,7 @@ import { normalizeCheckupProfile, normalizeScores, areaScores } from "@/lib/chec
 import { compassPointAtAngle, resolveCompassAngle } from "@/lib/compass";
 import { dnaTypeForAngle } from "@/lib/dna";
 import { adminEmails, daysLeftUntil, isMissingTable, planLabel } from "@/lib/entitlement";
+import { maxStoresForPlan } from "@/lib/plans";
 import { storeIndustry } from "@/lib/storeInfo";
 import { attachPendingSignupBonus } from "@/lib/referral";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -76,6 +77,12 @@ interface AdminMember {
   /** coupon_redemptions 최신 쿠폰 코드와 채널 이름 */
   couponCode: string;
   couponChannel: string;
+  /** 멸티 매장(2027-01-01): 요금제 한도 안의 매장 수·매장별 이름과 최근 점수.
+   *  매장 목록은 회원 브라우저(localStorage)에 저장되므로 서버는 진단에 기록된 가게 이름·최근 점수로
+   *  안전하게 1호점을 보여 주고, 데이터가 없는 회원은 '1곳'으로 표시합니다. */
+  storeCount: number;
+  storeLimit: number;
+  stores: { id: string; name: string; recentScore: number | null }[];
   /** 최신 checkup 전체 상세(진단 상세 보기 펼침용) */
   latestCheckup: AdminMemberCheckup | null;
 }
@@ -296,6 +303,16 @@ export async function GET(request: Request) {
     const compassAngle = detail?.compassAngle ?? null;
     const dnaTypeName = detail?.dnaType?.name ?? "";
     const couponCode = couponMap.get(u.id) ?? "";
+    const planKey = isAdmin ? "admin" : (row?.plan as string | undefined) ?? null;
+    const storeLimit = maxStoresForPlan(active ? planKey : "light");
+    const storeCount = 1;
+    const stores = [
+      {
+        id: "store-1",
+        name: storeName || "1호점",
+        recentScore: detail?.total ?? null,
+      },
+    ];
 
     return {
       id: u.id,
@@ -318,6 +335,9 @@ export async function GET(request: Request) {
       aiMonth: usageMonth.get(u.id) ?? 0,
       couponCode,
       couponChannel: couponChannelLabel(couponCode),
+      storeCount,
+      storeLimit,
+      stores,
       latestCheckup: detail,
     };
   });

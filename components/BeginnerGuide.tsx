@@ -58,6 +58,11 @@ const STUDIO_STEPS: Record<PostChannel, BeginnerGuideStep[]> = {
     { title: "새 소식 쓰기 본문으로 이동", detail: "쿠폰 문구는 '단골 혜택' 칸에 붙여넣어요." },
     { title: "위 원터치 복사 버튼을 눌러 붙여넣고 게시", detail: "첫 문장에 동네 이름과 가게 이름이 들어 있어요." },
   ],
+  google: [
+    { title: "구글 지도에서 내 업체 선택 > 수정하기", detail: "또는 구글 비즈니스 프로필 앱을 열어요." },
+    { title: "정보 > 업체 설명 또는 '새 소식(게시물) 작성'으로 이동", detail: "담백한 3~4줄 설명과 예약·전화 안내를 붙여넣어요." },
+    { title: "위 원터치 복사 버튼을 눌러 붙여넣고 게시", detail: "지도·AI 검색에 보이는 정보가 바로 최신으로 바뀌어요." },
+  ],
 };
 
 function StepList({ steps }: { steps: BeginnerGuideStep[] }) {

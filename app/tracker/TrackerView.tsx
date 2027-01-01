@@ -9,6 +9,7 @@ import {
   RateDonut,
 } from "@/components/Charts";
 import PhotoButton from "@/components/PhotoButton";
+import MetricsCaptureCard from "@/components/MetricsCaptureCard";
 import WeeklyFeedbackForm from "@/components/WeeklyFeedbackForm";
 import {
   CHANNEL_KEYS,
@@ -234,6 +235,9 @@ export default function TrackerView() {
               ? "지금은 이 기기에만 저장돼요. (운영자가 008 SQL을 실행하면 계정에 저장돼요)"
               : "서버에 연결하지 못해 이 기기에 먼저 저장했어요."}
       </p>
+
+      {/* 📸 캡처 1장 → 숫자 자동 읽기 · Before → After · 작은 성공 배지 (2027-01-01) */}
+      <MetricsCaptureCard />
 
       {/* 이번 주 문의·저장·방문 변화 10초 체크 — 다음 콘텐츠 추천에 반영 */}
       <WeeklyFeedbackForm />

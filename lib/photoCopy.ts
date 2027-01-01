@@ -155,6 +155,35 @@ export function buildFallbackPhotoCopy(input: PhotoCopyInput): PhotoChannelCopy 
     blog,
     place: placeNews,
     daangn: daangnNews,
+    threads: `${title}\n${memo}\n오늘 이 이유로 한번 올려봤어요. 근처면 들러 주세요.\n${place ? `${place}여서 가깝다면 들르기 좋아요. ` : ""}이런 메뉴 좋아하시면 어떤 점이 제일 궁금하세요?`,
+    google: `${brand}${place ? ` (${place})` : ""}\n${title}\n예약·문의: ${contact}`,
+    reels: [
+      "[촬영 큐시트 · 15~25초]",
+      "1) 0~2초 (훅 · 절대 인사 금지)",
+      `   - 화면 자막(크게): ${title}`,
+      "   - 첫 대사: 사장님, 오늘 이 한 가지만 보면 돼요.",
+      "   - 화면 연출: 사진 클로즈업",
+      "2) 3~8초 (공감 · 문제 콕)",
+      "   - 화면 자막: 아직도 이렇게 올리세요?",
+      `   - 대사: ${memo}`,
+      "   - 화면 연출: 가게 모습",
+      "3) 9~15초 (해결 + 진짜 근거)",
+      "   - 화면 자막: 여기서만 보는 법",
+      `   - 대사: ${place || brand}에서 직접 확인한 그대로예요.`,
+      "   - 화면 연출: 제품·공간 디테일",
+      "4) 마지막 2초 (행동 유도 CTA)",
+      "   - 화면 자막: 키워드 댓글 1개",
+      "   - 대사: 1번 저장, 2번 예약할게요",
+    ].join("\n"),
+    cardNews: [
+      { title: cards.title, body: cards.summary },
+      { title: "이런 분께 좋아요", body: cards.points[0] ?? "" },
+      { title: "핵심 포인트 1", body: cards.points[0] ?? "" },
+      { title: "핵심 포인트 2", body: cards.points[1] ?? "" },
+      { title: "핵심 포인트 3", body: cards.points[2] ?? "" },
+      { title: "저장용 체크", body: `${place || brand}에서 직접 확인해 보세요.` },
+      { title: "지금 행동 1개", body: cards.cta },
+    ],
   };
 }
 
@@ -238,7 +267,39 @@ export function readPhotoCopy(
   };
 
   const imagePrompt = str(o.image_prompt ?? o.imagePrompt).slice(0, 160);
-  const all = [instagram, blogTitle, blog, place, daangn, ...hashtags, ...points].join("\n");
+
+  // v1 추가 채널(스레드·구글·릴스 큐시트·카드뉴스 7장) — 있으면 담고, 없으면 생략(옛 결과 호환)
+  const threads = str(o.threads);
+  const google = str(o.google);
+  const reels = str(o.reels ?? o.reels_script ?? o.reelsScript);
+  const learned = str(o.learned ?? o.reaction_note);
+  const cardNewsRaw = Array.isArray(o.card_news)
+    ? o.card_news
+    : Array.isArray(o.cardNews)
+      ? o.cardNews
+      : [];
+  const cardNews = cardNewsRaw
+    .map((c) => {
+      const x = (c ?? {}) as Record<string, unknown>;
+      return { title: str(x.title), body: str(x.body) };
+    })
+    .filter((c) => c.title)
+    .slice(0, 7);
+
+  const all = [
+    instagram,
+    blogTitle,
+    blog,
+    place,
+    daangn,
+    threads,
+    google,
+    reels,
+    learned,
+    ...hashtags,
+    ...points,
+    ...cardNews.flatMap((c) => [c.title, c.body]),
+  ].join("\n");
   if (findBannedWords(all).length > 0) {
     // 금지어가 남아 있으면: 재시도용이면 null, 마지막 다듬기(sanitize)면 안전한 말로 바꿉니다.
     if (!opts?.sanitize) return null;
@@ -250,6 +311,13 @@ export function readPhotoCopy(
       blog: clean(blog),
       place: clean(place),
       daangn: clean(daangn),
+      ...(threads ? { threads: clean(threads) } : {}),
+      ...(google ? { google: clean(google) } : {}),
+      ...(reels ? { reels: clean(reels) } : {}),
+      ...(learned ? { learned: clean(learned) } : {}),
+      ...(cardNews.length
+        ? { cardNews: cardNews.map((c) => ({ title: clean(c.title), body: clean(c.body) })) }
+        : {}),
     };
     const cleanCards: PhotoCardCopy = {
       label: clean(cards.label),
@@ -263,7 +331,17 @@ export function readPhotoCopy(
     const still =
       findBannedWords(
         [
-          ...Object.values(cleanCopy).flat(),
+          cleanCopy.instagram,
+          cleanCopy.blogTitle,
+          cleanCopy.blog,
+          cleanCopy.place,
+          cleanCopy.daangn,
+          cleanCopy.threads ?? "",
+          cleanCopy.google ?? "",
+          cleanCopy.reels ?? "",
+          cleanCopy.learned ?? "",
+          ...cleanCopy.hashtags,
+          ...(cleanCopy.cardNews ?? []).flatMap((c) => [c.title, c.body]),
           ...cleanCards.points,
           cleanCards.label,
           cleanCards.title,
@@ -282,7 +360,19 @@ export function readPhotoCopy(
   }
 
   return {
-    copy: { instagram, hashtags, blogTitle, blog, place, daangn },
+    copy: {
+      instagram,
+      hashtags,
+      blogTitle,
+      blog,
+      place,
+      daangn,
+      ...(threads ? { threads } : {}),
+      ...(google ? { google } : {}),
+      ...(reels ? { reels } : {}),
+      ...(learned ? { learned } : {}),
+      ...(cardNews.length ? { cardNews } : {}),
+    },
     cards,
     imagePrompt,
     blogShort: charLen(blog) < BLOG_MIN_CHARS,

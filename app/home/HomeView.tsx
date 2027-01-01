@@ -11,7 +11,10 @@ import {
 } from "@/components/DnaEncyclopedia";
 import FirstDayMission from "@/components/FirstDayMission";
 import ReferralTeaser from "@/components/ReferralTeaser";
+import StoreMemoryCard from "@/components/StoreMemoryCard";
 import { PreviewBanner } from "@/components/Paywall";
+import { totalMetricsCount, subscribeMetricsChange } from "@/lib/metrics";
+import { subscribeStoreChange, totalMemoryLines } from "@/lib/storeMemory";
 import { STORAGE_KEYS } from "@/lib/brand";
 import {
   AREA_LABEL,
@@ -99,6 +102,68 @@ function firstSentence(text: string): string {
   return m ? m[0].trim() : text;
 }
 
+// '오늘 딱 1가지' 문구를 의미 단위 줄로 나눕니다(의미 단위 줄바꿈 + 외톨이 단어 0).
+// 예) "'누구를 위한 + 무엇을 잘하는 + 어떻게 예약'까지 세 줄로..." →
+//   '누구를 위한 / + 무엇을 잘하는 / + 어떻게 예약' / 세 줄로 소개글을 다시 적어 보세요.
+const glyphLen = (s: string) => Array.from(s).length;
+
+function splitLongLine(s: string, max = 16): string[] {
+  if (glyphLen(s) <= max) return [s];
+  const words = s.split(" ");
+  if (words.length < 2) return [s];
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (glyphLen(next) > max && cur) {
+      lines.push(cur);
+      cur = w;
+    } else {
+      cur = next;
+    }
+  }
+  if (cur) lines.push(cur);
+  // 마지막 줄에 단어 하나만 남는 외톨이 줄은 앞줄과 합칩니다.
+  if (
+    lines.length >= 2 &&
+    glyphLen(lines[lines.length - 1]) <= 3 &&
+    glyphLen(`${lines[lines.length - 2]} ${lines[lines.length - 1]}`) <= max + 2
+  ) {
+    const tail = lines.pop()!;
+    lines[lines.length - 1] = `${lines[lines.length - 1]} ${tail}`;
+  }
+  return lines;
+}
+
+function todayMainLines(raw: string): { text: string; small?: boolean }[] {
+  const t = raw.replace(/\s+/g, " ").trim();
+  // '+' 로 이은 3항목 문장은 항목별로 줄바꿈하고, 이어지는 설명은 작은 줄로 둡니다.
+  if (/^['“"]/.test(t) && (t.match(/\+/g) ?? []).length >= 2) {
+    const cleaned = t.replace(/(['”"])\s*까지/g, "$1");
+    const parts = cleaned
+      .split(/\s*\+\s*/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const lines: { text: string; small?: boolean }[] = parts.map((p, i) => ({
+      text: i === 0 ? p : `+ ${p}`,
+    }));
+    const last = lines[lines.length - 1].text;
+    const m = last.match(/^(.*?['”"])\s*(.+)$/);
+    if (m) {
+      lines[lines.length - 1] = { text: m[1] };
+      lines.push({ text: m[2], small: true });
+    }
+    return lines;
+  }
+  const sentences = t.split(/(?<=[.?!])\s+/).filter(Boolean);
+  const out: { text: string; small?: boolean }[] = [];
+  for (const s of sentences) {
+    const chunks = splitLongLine(s);
+    chunks.forEach((c, i) => out.push({ text: c, small: i > 0 }));
+  }
+  return out.length ? out : [{ text: t }];
+}
+
 function CompassDeco({ className = "" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 160 160" fill="none" aria-hidden>
@@ -162,19 +227,32 @@ export default function HomeView() {
   const [checked, setChecked] = useState(false);
   const [latest, setLatest] = useState<CheckupRecord | null>(null);
   const [mem, setMem] = useState<{ checkups: number; posts: number } | null>(null);
+  const [lock, setLock] = useState<{ memory: number; captures: number }>({
+    memory: 0,
+    captures: 0,
+  });
   const openedCoupon = useRef(false);
 
   // 이 기기에 저장된 진단 기록·실행 보드 기록 읽기 (상단 기록 바·오늘 딱 1가지·락인 바)
   useEffect(() => {
     let alive = true;
+    const loadLock = () => {
+      if (!alive) return;
+      setLock({ memory: totalMemoryLines(), captures: totalMetricsCount() });
+    };
     Promise.resolve().then(() => {
       if (!alive) return;
       const list = readLocalCheckupList();
       setLatest(list[0] ?? null);
       setMem({ checkups: list.length, posts: readPostedCount() });
+      loadLock();
     });
+    const offStore = subscribeStoreChange(loadLock);
+    const offMetrics = subscribeMetricsChange(loadLock);
     return () => {
       alive = false;
+      offStore();
+      offMetrics();
     };
   }, []);
 
@@ -226,9 +304,13 @@ export default function HomeView() {
   const todayMain = lowQ
     ? firstSentence(lowQ.improve)
     : "플레이스·당근 1칸만 고쳐서 바로 조회수 올려 볼까요?";
+  const todayMainLinesArr = todayMainLines(todayMain);
   const memCheckups = mem?.checkups ?? 0;
   const memPosts = mem?.posts ?? 0;
-  const memoryOn = memCheckups > 0;
+  const memMemory = lock.memory;
+  const memCaptures = lock.captures;
+  const memoryOn = memCheckups > 0 || memMemory > 0;
+  const hasFirstRecord = memCheckups + memPosts + memMemory + memCaptures > 0;
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pt-6 pb-6">
@@ -316,8 +398,19 @@ export default function HomeView() {
             </span>
             {todayRemember}
           </p>
-          <p className="mt-[7px] text-[19px] leading-[1.46] font-extrabold tracking-[-0.03em] text-white">
-            {todayMain}
+          <p className="mt-[7px] flex flex-col gap-0.5 text-white">
+            {todayMainLinesArr.map((l, i) => (
+              <span
+                key={i}
+                className={
+                  l.small
+                    ? "block text-[17px] leading-[1.42] font-bold tracking-[-0.025em] whitespace-nowrap text-white/95"
+                    : "block text-[19px] leading-[1.42] font-extrabold tracking-[-0.03em] whitespace-nowrap"
+                }
+              >
+                {l.text}
+              </span>
+            ))}
           </p>
         </div>
         <Link
@@ -332,7 +425,7 @@ export default function HomeView() {
       {/* ── 2×2 숏컷 ── */}
       <section aria-label="빠른 기능" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {([
-          { href: "/photo", label: "사진 1장 → 4채널", kind: "photo", bg: "linear-gradient(145deg, #FDE4EF, #FFF2F7)", color: "#C0317A" },
+          { href: "/photo", label: "사진 → 5대 채널", kind: "photo", bg: "linear-gradient(145deg, #FDE4EF, #FFF2F7)", color: "#C0317A" },
           { href: "/quick", label: "링크 30초 진단", kind: "link", bg: "linear-gradient(145deg, #FBEDE2, #FFF7F1)", color: "#A86A3E" },
           { href: "/studio", label: "카드뉴스 200종", kind: "card", bg: "linear-gradient(145deg, #F0E6F5, #FAF5FC)", color: "#5C3A78" },
           { href: "/chat", label: "고민 상담", kind: "chat", bg: "linear-gradient(145deg, #FDE4EF, #FFF3F8)", color: "#C0317A" },
@@ -366,17 +459,28 @@ export default function HomeView() {
             <path d="M6.5 4h11a1 1 0 0 1 1 1v15.5l-6.5-4-6.5 4V5a1 1 0 0 1 1-1z" />
           </svg>
         </span>
-        <p className="min-w-0 text-[11.5px] leading-[1.35] font-medium tracking-[-0.02em] text-[#5E4B6B]">
-          <b className="font-extrabold text-ink">쌓인 내 가게 기록:</b> 진단{" "}
-          <b className="font-extrabold text-ink tabular-nums">{memCheckups}회</b> · 올린 글{" "}
-          <b className="font-extrabold text-ink tabular-nums">{memPosts}개</b> ·{" "}
-          {memoryOn ? (
-            <span className="font-extrabold text-[#B42A6C]">맞춤 AI 기억 ON</span>
+        <p className="min-w-0 text-[11.5px] leading-[1.4] font-medium tracking-[-0.02em] text-[#5E4B6B]">
+          {hasFirstRecord ? (
+            <>
+              <b className="font-extrabold text-ink">쌓인 내 가게 기록:</b> 진단{" "}
+              <b className="font-extrabold text-ink tabular-nums">{memCheckups}회</b> · 기억{" "}
+              <b className="font-extrabold text-ink tabular-nums">{memMemory}줄</b> · 캡처 수치{" "}
+              <b className="font-extrabold text-ink tabular-nums">{memCaptures}회</b> ·{" "}
+              {memoryOn ? (
+                <span className="font-extrabold text-[#B42A6C]">맞춤 AI 기억 ON</span>
+              ) : (
+                <span className="font-semibold text-[#7A6787]">맞춤 AI 기억 준비 중</span>
+              )}
+            </>
           ) : (
-            <span className="font-semibold text-[#7A6787]">진단하면 맞춤 AI 기억 ON</span>
+            <span className="font-semibold text-[#7A6787]">
+              아직 첫 기록 전 · 오늘 1개만 올려도 시작돼요
+            </span>
           )}
         </p>
       </div>
+
+      <StoreMemoryCard />
 
       <header className="px-0.5">
         <div className="flex items-center justify-between gap-2">
@@ -468,7 +572,7 @@ export default function HomeView() {
         </p>
         <details className="rounded-xl border border-line bg-white p-3.5">
           <summary className="cursor-pointer text-[13px] font-bold text-mint-strong">
-            🧬 내 유형 자세히 보기 — 강점 · 주의점 · 추천 채널 · 핵심 액션
+            🧬 내 유형 자세히 보기 · 강점 · 주의점 · 추천 채널 · 핵심 액션
           </summary>
           <DnaTypeProfile type={dnaType} className="mt-3" />
         </details>

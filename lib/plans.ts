@@ -3,11 +3,12 @@
 // - AI 호출 한도(원가 방어): 체험 15회 · 라이트 월 100회 · 프로 월 300회 · VIP 월 600회 · 대표 무제한
 // - 200종 카드뉴스 Canvas는 AI를 부르지 않으므로 유료·체험 활성 사용자 무제한
 // - 3단계 요금제 (랜딩 요금제 · 페이월 모달 · /admin 승인 플랜 · 실제 화면 권한이 모두 이 파일 하나를 봅니다)
-//   · 라이트 (월 29,000원): 100점 진단 · 밀착 나침반 & 비즈니스 DNA · 비즈니스 캔버스(월 1회) · 주력 채널 1곳 집중 최적화 · AI 월 100회 · 카드뉴스 200종
-//   · 프로 (월 59,000원 · 추천): 라이트 전체 + 4대 채널 올(ALL) 최적화 · 사진 1장 → 4채널 원고 · AI 월 300회
-//     · AI 주간 성과 피드백 + AI 4주 실행 로드맵 요약 리포트 · 나침반/DNA 수시 재진단 + 매장 2곳
-//   · VIP 올인원 (월 129,000원): 프로 전체 + 박미희 대표 직접 1:1 서면 확답 · 카피 첨삭 · 여백 넉넉한 5쪽 VIP 풀 컨설팅 보고서 PDF
-//     + AI 월 600회 + 매장 최대 5곳 관리 & 신규 시즌 팩 우선 제공 (체리피킹 방지를 위해 '밀착 명함'은 별도 단품으로 분리)
+//   2027-01-01 확정 사다리(중복 없이 '윗칸 전체 +'만 쌓아 올림 · 실제 결제 금액은 정가 그대로):
+//   · 라이트 (월 29,000원): 100점 진단 · 비즈니스 DNA & 밀착 나침반 · 주력 1채널 집중 · AI 월 100회 · 카드뉴스 200종 · 매장 1곳
+//   · 프로 (월 59,000원 · 추천): 라이트 전체 + 100점 진단표 + 4주 실행 로드맵 PDF · 5대 채널(인스타·스레드·네이버·당근·구글) 최적화
+//     · 사진 1장 → 표지 시안 3안 & 전 채널 · 캡처 수치 자동 피드백 · AI 월 300회 · 매장 2곳
+//   · VIP 올인원 (월 129,000원): 프로 전체 + 박미희 대표 직접 1:1 서면 확답 · 카피 첨삭 · 5쪽 VIP 풀 컨설팅 보고서 PDF
+//     · AI 월 600회 · 매장 최대 5곳 관리 (체리피킹 방지를 위해 '밀착 명함'은 별도 단품으로 분리)
 
 export const TRIAL_DAYS = 7;
 export const TRIAL_LABEL = "7일 무료 체험";
@@ -23,6 +24,16 @@ export const AI_MONTHLY_LIMITS = {
   light: 100,
   pro: 300,
   vip: 600,
+} as const;
+
+/** 첫 화면 · 요금제 상단에 쓰는 가격 앵커 · 창립 멤버 포지셔닝 문구 (2027-01-01 대표 확정) */
+export const PRICE_ANCHOR = {
+  cancel: "마케팅 대행 월 100만 원 · 1:1 컨설팅 수십만 원",
+  headline: "커피 10잔 값(월 59,000원)으로",
+  headlineStrong: "내 가게 전담 마케터 두기!",
+  sub: "라이트 월 29,000원부터 · 사진 1장 → 표지 3안 · 5대 채널 · 캡처 수치 피드백",
+  founding: "초기 50~100명 창립 멤버 혜택",
+  foundingNote: "결제 금액은 정가 그대로 29,000 / 59,000 / 129,000원 · 라이트 29,000원으로 먼저 가볍게 시작하세요",
 } as const;
 
 export type PlanKey = "light" | "pro" | "vip";
@@ -42,7 +53,9 @@ export interface PlanCard {
   priceNumber: number;
   /** 한 줄 안내 */
   desc: string;
-  /** 카드에 그대로 쓰는 기능 목록 */
+  /** 바로 아래 요금제를 그대로 포함한다는 한 줄 ("라이트 전체 +" 등) */
+  inherits?: string;
+  /** 카드에 그대로 쓰는 기능 목록 (윗칸과 겹치는 항목은 inherits 한 줄로 대신) */
   items: string[];
 }
 
@@ -54,29 +67,31 @@ export const PLAN_CARDS: Record<PlanKey, PlanCard> = {
     recommended: false,
     price: "월 29,000원",
     priceNumber: 29000,
-    desc: "주력 채널 1곳 집중 최적화",
+    desc: "라이트 29,000원으로 먼저 가볍게 시작",
     items: [
-      "100점 진단 · 밀착 나침반 & 비즈니스 DNA",
-      "비즈니스 캔버스(월 1회)",
-      "주력 채널 1곳 집중 최적화",
-      `AI 글·진단 월 ${AI_MONTHLY_LIMITS.light}회`,
+      "100점 진단 · 비즈니스 DNA & 밀착 나침반",
+      "주력 1채널 집중 (인스타·스레드·네이버·당근·구글 중 1곳)",
+      `AI 콘텐츠 월 ${AI_MONTHLY_LIMITS.light}회`,
       "카드뉴스 200종",
+      "매장 1곳",
     ],
   },
   pro: {
     key: "pro",
     label: "프로",
-    badge: "4대 채널 올(ALL) 최적화",
+    badge: "5대 채널 올 최적화",
     recommended: true,
     price: "월 59,000원",
     priceNumber: 59000,
-    desc: "4대 채널 올(ALL) 최적화",
+    desc: "커피 10잔 값으로 내 가게 전담 마케터 두기",
+    inherits: "라이트 전체 +",
     items: [
-      "라이트 전체 + 4대 채널 올(ALL) 최적화",
-      "사진 1장 → 4채널 원고",
-      `AI 글·진단 월 ${AI_MONTHLY_LIMITS.pro}회`,
-      "AI 주간 성과 피드백 + AI 4주 실행 로드맵 요약 리포트",
-      "나침반/DNA 수시 재진단 + 매장 2곳",
+      "100점 진단표 + 4주 실행 로드맵 PDF",
+      "5대 채널(인스타·스레드·네이버·당근·구글) 최적화",
+      "사진 1장 → 표지 시안 3안 & 전 채널 원고",
+      "캡처 1장 → 수치 자동 피드백",
+      `AI 콘텐츠 월 ${AI_MONTHLY_LIMITS.pro}회`,
+      "매장 2곳",
     ],
   },
   vip: {
@@ -86,12 +101,13 @@ export const PLAN_CARDS: Record<PlanKey, PlanCard> = {
     recommended: false,
     price: "월 129,000원",
     priceNumber: 129000,
-    desc: "다점포·집중 운영 사장님",
+    desc: "박미희 대표 직접 1:1 서면 확답 · 다점포 사장님",
+    inherits: "프로 전체 +",
     items: [
-      "프로 전체 + 박미희 대표 직접 1:1 서면 확답 · 카피 첨삭 · 여백 넉넉한 5쪽 VIP 풀 컨설팅 보고서 PDF",
-      `AI 글·진단 월 ${AI_MONTHLY_LIMITS.vip}회`,
-      "매장 최대 5곳 관리",
-      "신규 시즌 팩 우선 제공",
+      "박미희 대표 직접 1:1 서면 확답 · 카피 첨삭",
+      "5쪽 VIP 풀 컨설팅 보고서 PDF",
+      `AI 콘텐츠 월 ${AI_MONTHLY_LIMITS.vip}회`,
+      "매장 최대 5곳",
     ],
   },
 };
@@ -183,6 +199,14 @@ export const PLAN_CARD_LIST: PlanCard[] = PLAN_ORDER.map((k) => PLAN_CARDS[k]);
 /** 결제 신청·승인에서 받는 유료 플랜인지 */
 export function isPaidPlan(v: unknown): v is PlanKey {
   return v === "light" || v === "pro" || v === "vip";
+}
+
+/** 플랜별 관리 가능한 매장 수 (미구독·체험·라이트 1곳 · 프로 2곳 · VIP·대표 5곳) */
+export function maxStoresForPlan(plan: string | null | undefined): number {
+  if (plan === "vip" || plan === "admin") return 5;
+  if (plan === "pro" || plan === "coupon") return 2;
+  if (plan === "light") return 1;
+  return 1;
 }
 
 /** 잠금 문구 */

@@ -13,7 +13,7 @@ export const DIAGNOSE_TABS: NavPill[] = [
 
 export const CREATE_TABS: NavPill[] = [
   { href: "/channel-kit", label: "4대 채널 최적화 세팅" },
-  { href: "/photo", label: "사진→4채널 원고·카드" },
+  { href: "/photo", label: "사진→5대 채널 원고·카드" },
   { href: "/studio", label: "주간 글감" },
 ];
 

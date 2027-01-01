@@ -34,6 +34,7 @@ const CHANNEL_NAMES: Record<PostChannel, string> = {
   threads: "스레드",
   place: "네이버 플레이스",
   daangn: "당근",
+  google: "구글 비즈니스",
 };
 const AREAS: FunnelArea[] = ["inflow", "trust", "conversion"];
 
