@@ -262,23 +262,26 @@ export default function LandingPage() {
               className="absolute inset-x-0 top-0 h-[3px]"
               style={{ background: GRAD_BRAND }}
             />
-            {/* Q19 A안 확정 문구 3·2·2 원문 그대로 (2027-01-01 대표 확정) */}
+            {/* Q19 A안 확정 문구 3·2·2 원문 그대로 (2027-01-01 대표 확정) · 시(3·2·2) 여백·색 계층 다듬기 */}
             <div className="text-center">
-              <p className="flex flex-col gap-0.5 text-[12.5px] leading-[1.5] font-semibold tracking-[-0.015em] text-[#8E7B9B]">
+              {/* 1연 */}
+              <p className="flex flex-col gap-0.5 text-[13.5px] leading-[1.75] font-normal tracking-[-0.015em] text-[#7B7082]">
                 <span className="block whitespace-nowrap">매달 100만 원 이상 대행</span>
                 <span className="block whitespace-nowrap">수십만 원이 넘는 컨설팅과 교육</span>
                 <span className="block whitespace-nowrap">혼자 끌어안은 고민, 쏟아부은 돈과 시간들</span>
               </p>
-              <p className="mt-2 flex flex-col gap-0.5">
-                <span className="block whitespace-nowrap text-[15px] leading-[1.4] font-extrabold tracking-[-0.02em] text-[#B42A6C]">힘드셨죠.</span>
-                <span className="block whitespace-nowrap text-[12.5px] leading-[1.5] font-semibold tracking-[-0.015em] text-[#5B4667]">앞으로는 비용은 가볍게, 시간은 자유롭게.</span>
+              {/* 2연 */}
+              <p className="mt-5 flex flex-col gap-0.5 text-[14px] leading-[1.75] font-semibold tracking-[-0.015em] text-[#2B2034]">
+                <span className="block whitespace-nowrap">힘드셨죠.</span>
+                <span className="block whitespace-nowrap">앞으로는 비용은 가볍게, 시간은 자유롭게.</span>
               </p>
-              <p className="mt-2 flex flex-col gap-0.5">
-                <span className="block whitespace-nowrap text-[13.5px] leading-[1.4] font-extrabold tracking-[-0.02em] text-ink">밀착마케터가</span>
-                <span className="block whitespace-nowrap bg-clip-text text-[15px] leading-[1.42] font-extrabold tracking-[-0.025em] text-transparent" style={{ backgroundImage: "linear-gradient(100deg, #B42A6C 0%, #E23D8B 55%, #C97A4E 100%)" }}>가장 가까이에서 함께하겠습니다.</span>
+              {/* 3연 */}
+              <p className="mt-5 flex flex-col gap-0.5 leading-[1.75] tracking-[-0.02em]">
+                <span className="block whitespace-nowrap text-[14px] font-semibold text-[#2B2034]">밀착마케터가</span>
+                <span className="block whitespace-nowrap text-[15px] font-bold text-[#B8326F]">가장 가까이에서 함께하겠습니다.</span>
               </p>
             </div>
-            <div aria-hidden className="mx-auto mt-3 mb-2.5 h-px w-16" style={{ background: "linear-gradient(90deg, transparent 0%, #F2A6BE 50%, transparent 100%)" }} />
+            <div aria-hidden className="mx-auto my-5 h-px w-16" style={{ background: "linear-gradient(90deg, transparent 0%, #F2A6BE 50%, transparent 100%)" }} />
             <p className="text-center text-[18px] leading-[1.35] font-extrabold tracking-[-0.035em] break-keep text-ink">
               <span className="bg-clip-text text-transparent" style={{ backgroundImage: "linear-gradient(100deg, #B42A6C 0%, #E23D8B 55%, #C97A4E 100%)" }}>
                 시간당 약 40원부터
