@@ -121,11 +121,11 @@ export default function PricingView() {
           🧭 나침반으로 방향을 잡고,
           <br className="hidden sm:block" /> 🗺️ 매트릭스로 매일 실행하는 밀착마케터
         </h1>
-        {/* 창립 멤버 포지셔닝 배지 (2027-01-01) */}
+        {/* 런칭 얼리버드 포지셔닝 배지 (2027-01-01) */}
         <p className="mt-3 inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl border border-[#E8B89A]/55 bg-[#E8B89A]/[0.14] px-3.5 py-2 text-[12px] leading-snug font-extrabold break-keep text-[#F8D8BF]">
           <span aria-hidden>🎉</span>
           {PRICE_ANCHOR.founding}
-          <span className="font-semibold text-white/65">· 정가 그대로 라이트 29,000원으로 먼저 가볍게 시작</span>
+          <span className="font-semibold text-white/65">· {PRICE_ANCHOR.foundingNote}</span>
         </p>
         <p className="mt-2.5 max-w-2xl text-[13.5px] leading-relaxed text-white/70">
           요금제를 골라 <b className="text-white">구독하기</b>를 누르면 결제 신청이 접수돼요.
@@ -174,7 +174,7 @@ export default function PricingView() {
           {PRICE_ANCHOR.sub}
         </p>
         <p className="mt-3 text-center text-[12px] leading-relaxed break-keep text-ink/55">
-          {PRICE_ANCHOR.foundingNote}
+          결제 금액은 정가 그대로 29,000 / 59,000 / 129,000원 · 얼리버드 혜택은 프로 이상 선착순 20명 한정
         </p>
       </section>
 

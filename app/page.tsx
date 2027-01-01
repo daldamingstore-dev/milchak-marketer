@@ -457,7 +457,10 @@ export default function LandingPage() {
                 </table>
               </div>
               <p className="mx-auto mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-[#E8B89A]/50 bg-[#E8B89A]/[0.12] px-3.5 py-1.5 text-[12px] leading-snug font-bold break-keep text-[#F5D3B8]">
-                🎉 {PRICE_ANCHOR.founding} · 정가 그대로 라이트 29,000원으로 먼저 가볍게 시작
+                🎉 {PRICE_ANCHOR.founding}
+              </p>
+              <p className="mx-auto mt-2 text-[11.5px] leading-relaxed break-keep text-white/45">
+                {PRICE_ANCHOR.foundingNote}
               </p>
             </div>
             <div className="mx-auto grid max-w-5xl grid-cols-1 items-stretch gap-4 md:grid-cols-3">

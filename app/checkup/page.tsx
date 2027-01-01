@@ -11,7 +11,7 @@ export default function CheckupPage() {
   return (
     <>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pt-6 pb-10">
-      <header>
+      <header className="scroll-mt-20">
         <p className="text-[12px] font-bold text-mint-strong">진단</p>
         <h1 className="mt-0.5 text-[24px] leading-snug font-extrabold tracking-tight">
           100점 정밀 진단

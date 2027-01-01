@@ -794,6 +794,11 @@ export default function CheckupView() {
     };
   }, []);
 
+  // /checkup 으로 넘어오면 스티키 헤더(57px)에 첫 제목이 가리지 않도록 맨 위에서 시작합니다(2027-01-01 E2E).
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, []);
+
   // 로그인한 회원만 서버에 저장된 진단 기록을 불러와 이 기기 기록과 합칩니다.
   // (비로그인 상태로 GET /api/checkup 을 부르면 401 이 되어 브라우저 콘솔에 오류가 남으므로 auth.status === "in" 일 때만 호출)
   useEffect(() => {

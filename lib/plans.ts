@@ -26,14 +26,14 @@ export const AI_MONTHLY_LIMITS = {
   vip: 600,
 } as const;
 
-/** 첫 화면 · 요금제 상단에 쓰는 가격 앵커 · 창립 멤버 포지셔닝 문구 (2027-01-01 대표 확정) */
+/** 첫 화면 · 요금제 상단에 쓰는 가격 앵커 · 런칭 얼리버드 포지셔닝 문구 (2027-01-01 대표 확정) */
 export const PRICE_ANCHOR = {
   cancel: "마케팅 대행 월 100만 원 · 1:1 컨설팅 수십만 원",
   headline: "커피 10잔 값(월 59,000원)으로",
   headlineStrong: "내 가게 전담 마케터 두기!",
   sub: "라이트 월 29,000원부터 · 사진 1장 → 업종별 맞춤 디자인 3안 · 5대 채널 · 캡처 수치 피드백",
-  founding: "초기 50~100명 창립 멤버 혜택",
-  foundingNote: "결제 금액은 정가 그대로 29,000 / 59,000 / 129,000원 · 라이트 29,000원으로 먼저 가볍게 시작하세요",
+  founding: "런칭 얼리버드 · 프로 이상 선착순 20명",
+  foundingNote: "대표 1:1 서면 점검 + 『AI 비서 밀착과외』 핵심 요약 PDF",
 } as const;
 
 export type PlanKey = "light" | "pro" | "vip";

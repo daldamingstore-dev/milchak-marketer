@@ -23,7 +23,7 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/useAuth";
 
 // 로그인 뒤 돌아갈 곳. 앱 안 경로만 허용합니다. 기본은 새 홈(/home)이고,
-// ?start=coupon 이면 홈에서 쿠폰 입력 모달이 바로 열립니다. ?plan=pro 면 /pricing?plan=pro 로.
+// ?start=coupon 이면 홈에서 쿠폰 입력 모달이 바로 열립니다(?openCoupon=1). ?plan=pro 면 /pricing?plan=pro 로.
 // ?coupon=INSTA-E5XYCJ 처럼 쿠폰 코드를 들고 오면 홈에서 그 코드가 미리 입력된 모달이 열립니다(2027-01-01).
 function nextPath(): string {
   const params = new URLSearchParams(window.location.search);
@@ -31,9 +31,10 @@ function nextPath(): string {
   if (next.startsWith("/") && !next.startsWith("//")) return next;
   const coupon = (params.get("coupon") ?? "").trim();
   if (params.get("start") === "coupon" || coupon) {
-    return coupon && coupon !== "1"
-      ? `/home?coupon=${encodeURIComponent(coupon)}`
-      : "/home?coupon=1";
+    // ?start=coupon (코드 없음) 도 쿠폰 모달을 무조건 바로 엽니다(2027-01-01 E2E 버그 수정).
+    const code =
+      coupon && coupon !== "1" ? `&coupon=${encodeURIComponent(coupon)}` : "";
+    return `/home?openCoupon=1${code}`;
   }
   const plan = params.get("plan");
   if (isPaidPlan(plan)) return `/pricing?plan=${plan}`;
@@ -137,6 +138,13 @@ export default function LoginForm() {
         if (saved.length >= 3) setReferralCode(saved);
       }
       if (params.get("mode") === "signup") setMode("signup");
+      // 초대 쿠폰(?start=coupon · ?coupon=)이나 요금제(?plan=) 링크로 온 신규 고객은
+      // '간편 회원가입' 모드로 바로 엽니다(2027-01-01 E2E).
+      if (
+        params.get("mode") !== "login" &&
+        (params.get("start") === "coupon" || coupon || isPaidPlan(plan))
+      )
+        setMode("signup");
     } catch {
       // ignore
     }
@@ -163,9 +171,12 @@ export default function LoginForm() {
   useEffect(() => {
     if (auth.status === "in" && !recovery)
       router.replace(
-        justSignedUp.current && !planParam && !couponParam ? "/interview" : nextPath(),
+        // 초대 쿠폰 흐름이면 코드가 없어도(/start=coupon) /interview 대신 쿠폰 모달이 열리는 홈으로 갑니다.
+        justSignedUp.current && !planParam && !couponParam && !startCoupon
+          ? "/interview"
+          : nextPath(),
       );
-  }, [auth.status, router, recovery, planParam, couponParam]);
+  }, [auth.status, router, recovery, planParam, couponParam, startCoupon]);
 
   const passwordShort = password.length > 0 && password.length < MIN_PASSWORD;
   const basicsOk = email.trim().length > 0 && password.length >= MIN_PASSWORD;
@@ -299,7 +310,13 @@ export default function LoginForm() {
     setBusy(true);
     setNotice(null);
     try {
-      const redirectTo = `${window.location.origin}/login?reset=1`;
+      // 비밀번호 재설정 메일로 돌아온 뒤에도 초대 쿠폰 흐름이 이어지도록 쿠폰 파라미터를 함께 보냅니다.
+      const here = new URLSearchParams(window.location.search);
+      const keep = new URLSearchParams({ reset: "1" });
+      const keepCoupon = (here.get("coupon") ?? "").trim();
+      if (keepCoupon) keep.set("coupon", keepCoupon);
+      else if (here.get("start") === "coupon") keep.set("start", "coupon");
+      const redirectTo = `${window.location.origin}/login?${keep.toString()}`;
       const { error } = await supabase.auth.resetPasswordForEmail(addr, { redirectTo });
       if (error) {
         setNotice({ kind: "error", text: friendlyError(error.message) });
@@ -447,11 +464,15 @@ export default function LoginForm() {
           <b>초대 쿠폰으로 7일 무료 체험</b>을 시작하시나요?{" "}
           {couponParam ? (
             <>
-              로그인하면 쿠폰 번호 <b className="font-mono tracking-wide">{couponParam}</b>가 미리
-              입력된 창이 바로 열려요.
+              {mode === "signup" ? "가입하면" : "로그인하면"} 쿠폰 번호{" "}
+              <b className="font-mono tracking-wide">{couponParam}</b>가 미리 입력된 창이 바로
+              열려요.
             </>
           ) : (
-            <>로그인하면 쿠폰 번호를 넣는 창이 바로 열려요.</>
+            <>
+              {mode === "signup" ? "가입하면" : "로그인하면"} 쿠폰 번호를 넣는 창이 바로
+              열려요.
+            </>
           )}{" "}
           (계정당 1회 · 카드 등록·자동 결제 0원)
         </p>
