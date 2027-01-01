@@ -13,12 +13,20 @@ import FirstDayMission from "@/components/FirstDayMission";
 import ReferralTeaser from "@/components/ReferralTeaser";
 import { PreviewBanner } from "@/components/Paywall";
 import { STORAGE_KEYS } from "@/lib/brand";
+import {
+  AREA_LABEL,
+  CHECKUP_QUESTION_MAP,
+  readCheckupRecord,
+  sortCheckups,
+  weakestAreaOf,
+} from "@/lib/checkup";
+import { normalizeBoardState } from "@/lib/board";
 import { readSavedCompass, sectorInfoFor } from "@/lib/compass";
 import { SAMPLE_BRAND, SAMPLE_COMPASS } from "@/lib/sample";
 import { openPaywall, useEntitlement } from "@/lib/useEntitlement";
 import { resolveCompassFromAnswers } from "@/lib/compass";
 import { dnaTypeForAngle } from "@/lib/dna";
-import type { CompassPoint } from "@/types";
+import type { CheckupRecord, CompassPoint } from "@/types";
 
 // 홈 — 밀착마케터 첫 화면 (stitch HomeCompass)
 // 이용권이 열려 있으면 내 저장 나침반(또는 최근 100점 진단)을,
@@ -50,11 +58,125 @@ function readRealCompass(): CompassPoint | null {
   }
 }
 
+// ── 2027-01-01 7일 체험 홈 상단 (시안 03_home_5tab_lockin_390) ──────────
+// 내 가게 기록 진행바 · 오늘 딱 1가지 · 2×2 숏컷 · 쌓인 기록 락인 바.
+// 숫자는 이 기기에 실제로 저장된 진단·실행 보드 기록만 씁니다(없으면 안내 상태).
+
+const GOAL_SCORE = 70;
+const GRAD_BRAND = "linear-gradient(100deg, #FF66B5 0%, #F2A6BE 52%, #E8B89A 100%)";
+const GRAD_PLUM =
+  "radial-gradient(120% 90% at 92% 0%, rgba(242,166,190,0.30) 0%, rgba(242,166,190,0) 60%), radial-gradient(90% 70% at 0% 100%, rgba(232,184,154,0.16) 0%, rgba(232,184,154,0) 65%), linear-gradient(158deg, #1A0C25 0%, #241236 56%, #2F1842 100%)";
+
+function readLocalCheckupList(): CheckupRecord[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.checkups);
+    if (!raw) return [];
+    const list = JSON.parse(raw) as unknown;
+    if (!Array.isArray(list)) return [];
+    return sortCheckups(
+      list
+        .map((v) => readCheckupRecord(v))
+        .filter((r): r is CheckupRecord => r !== null),
+    );
+  } catch {
+    return [];
+  }
+}
+
+function readPostedCount(): number {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.board);
+    if (!raw) return 0;
+    const state = normalizeBoardState(JSON.parse(raw));
+    return Object.values(state.checks).reduce((sum, arr) => sum + arr.length, 0);
+  } catch {
+    return 0;
+  }
+}
+
+function firstSentence(text: string): string {
+  const m = text.match(/^.+?[.?!](?:\s|$)/);
+  return m ? m[0].trim() : text;
+}
+
+function CompassDeco({ className = "" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 160 160" fill="none" aria-hidden>
+      <circle cx="80" cy="80" r="70" stroke="#E8B89A" strokeOpacity="0.16" strokeWidth="1" />
+      <circle cx="80" cy="80" r="54" stroke="#F2A6BE" strokeOpacity="0.14" strokeWidth="1" strokeDasharray="2 6" />
+      <path d="M80 30 L89 80 L80 130 L71 80 Z" fill="#F2A6BE" fillOpacity="0.08" stroke="#F2A6BE" strokeOpacity="0.24" strokeWidth="1" />
+      <path d="M80 30 L89 80 L71 80 Z" fill="#E8B89A" fillOpacity="0.20" />
+      <circle cx="80" cy="80" r="3" fill="#E8B89A" fillOpacity="0.45" />
+    </svg>
+  );
+}
+
+function ShortcutSvg({ kind }: { kind: "photo" | "link" | "card" | "chat" }) {
+  const common = {
+    viewBox: "0 0 24 24",
+    className: "h-[19px] w-[19px]",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.9,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  if (kind === "photo") {
+    return (
+      <svg {...common}>
+        <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+        <circle cx="8.7" cy="9.5" r="1.5" />
+        <path d="M4 17l4.8-4.6a1.8 1.8 0 0 1 2.4 0l3 2.9 1.9-1.8a1.8 1.8 0 0 1 2.4 0L20 15.3" />
+      </svg>
+    );
+  }
+  if (kind === "link") {
+    return (
+      <svg {...common}>
+        <path d="M10 14a4.2 4.2 0 0 0 5.9 0l3.1-3.1a4.2 4.2 0 0 0-5.9-5.9L11.8 6.3" />
+        <path d="M14 10a4.2 4.2 0 0 0-5.9 0L5 13.1a4.2 4.2 0 0 0 5.9 5.9l1.3-1.3" />
+      </svg>
+    );
+  }
+  if (kind === "card") {
+    return (
+      <svg {...common}>
+        <rect x="3.5" y="4.5" width="13" height="15" rx="2.6" />
+        <path d="M8 9h4.2M8 12.5h4.2M8 16h2.4" />
+        <rect x="15" y="8.5" width="5.5" height="11" rx="2" fill="#F0E6F5" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M4 6.8A2.8 2.8 0 0 1 6.8 4h10.4A2.8 2.8 0 0 1 20 6.8v6.9a2.8 2.8 0 0 1-2.8 2.8H11l-3.8 3.2v-3.2H6.8A2.8 2.8 0 0 1 4 13.7V6.8z" />
+      <path d="M8.4 9h7.2M8.4 12.2h4.6" />
+    </svg>
+  );
+}
+
 export default function HomeView() {
   const ent = useEntitlement();
   const [real, setReal] = useState<CompassPoint | null>(null);
   const [checked, setChecked] = useState(false);
+  const [latest, setLatest] = useState<CheckupRecord | null>(null);
+  const [mem, setMem] = useState<{ checkups: number; posts: number } | null>(null);
   const openedCoupon = useRef(false);
+
+  // 이 기기에 저장된 진단 기록·실행 보드 기록 읽기 (상단 기록 바·오늘 딱 1가지·락인 바)
+  useEffect(() => {
+    let alive = true;
+    Promise.resolve().then(() => {
+      if (!alive) return;
+      const list = readLocalCheckupList();
+      setLatest(list[0] ?? null);
+      setMem({ checkups: list.length, posts: readPostedCount() });
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // 로그인 직후 ?coupon=1 로 오면 쿠폰 입력 모달을 바로 열어 줍니다.
   useEffect(() => {
@@ -91,16 +213,179 @@ export default function HomeView() {
   const prescription = point.prescription ?? sector.prescription;
   const dnaType = dnaTypeForAngle(point.angle);
 
+  // 7일 체험 홈 상단 데이터 (실제 저장값만 사용 · 없으면 안내 상태)
+  const total = latest?.total ?? null;
+  const weakArea = latest ? weakestAreaOf(latest.areas) : null;
+  const lowQ = latest ? CHECKUP_QUESTION_MAP[latest.lowest] : null;
+  const ddayLabel =
+    ent.status === "active" && ent.daysLeft !== null ? `D-${ent.daysLeft} 남음` : null;
+  const todayRemember =
+    latest && weakArea
+      ? `지난 진단에서 가장 약한 곳은 ${AREA_LABEL[weakArea]}${weakArea === "trust" ? "였어요" : "이었어요"}`
+      : "7일 체험 첫날, 5분이면 끝나요";
+  const todayMain = lowQ
+    ? firstSentence(lowQ.improve)
+    : "플레이스·당근 1칸만 고쳐서 바로 조회수 올려 볼까요?";
+  const memCheckups = mem?.checkups ?? 0;
+  const memPosts = mem?.posts ?? 0;
+  const memoryOn = memCheckups > 0;
+
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pt-6 pb-6">
+      {/* ── 내 가게 기록 진행바 (현재 점수 → 목표 70점 · 남은 체험일) ── */}
+      <section
+        aria-label="내 가게 기록"
+        className="rounded-[20px] border border-[#F1E3EA] bg-white px-3.5 pt-[11px] pb-3 shadow-[0_10px_28px_-20px_rgba(36,18,54,0.35),0_1px_2px_rgba(36,18,54,0.04)]"
+      >
+        <div className="flex h-6 items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="text-[12px] leading-none font-bold tracking-[-0.01em] whitespace-nowrap text-[#7A6787]">
+              내 가게 기록
+            </span>
+            <span aria-hidden className="text-[11px] leading-none font-bold text-[#C9B4D1]">
+              ·
+            </span>
+            {total !== null ? (
+              <span className="inline-flex items-baseline gap-1 text-[13px] leading-none font-bold tracking-[-0.015em] whitespace-nowrap text-[#5A4766]">
+                <b className="text-[14.5px] font-extrabold tracking-[-0.02em] text-ink tabular-nums">
+                  {total}점
+                </b>
+                <span aria-hidden className="text-[11.5px] font-bold text-[#C9A2B7]">
+                  →
+                </span>
+                <span className="font-extrabold tracking-[-0.015em] text-[#B42A6C]">
+                  목표 {GOAL_SCORE}점
+                </span>
+              </span>
+            ) : (
+              <Link
+                href="/checkup"
+                className="text-[12px] leading-none font-bold tracking-[-0.01em] whitespace-nowrap text-[#B42A6C] underline underline-offset-2"
+              >
+                아직 진단 전 · 진단하러 가기
+              </Link>
+            )}
+          </div>
+          {ddayLabel && (
+            <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-[#241236] px-2.5 text-[11.5px] leading-none font-extrabold tracking-[-0.01em] whitespace-nowrap text-[#FFE1EC] shadow-[0_4px_10px_-6px_rgba(36,18,54,0.65)]">
+              {ddayLabel}
+            </span>
+          )}
+        </div>
+        <div className="relative mt-[9px] h-2 rounded-full bg-[#F4E8EE]">
+          <span
+            className="block h-2 rounded-full shadow-[0_2px_6px_-2px_rgba(255,102,181,0.55)]"
+            style={{
+              width: `${Math.max(0, Math.min(100, total ?? 0))}%`,
+              background: GRAD_BRAND,
+            }}
+          />
+          <span
+            aria-hidden
+            className="absolute top-[-3px] h-[14px] w-0.5 -translate-x-px rounded-sm bg-ink/50"
+            style={{ left: `${GOAL_SCORE}%` }}
+          />
+        </div>
+      </section>
+
+      {/* ── 오늘 딱 1가지 (딥 플럼 히어로 카드) ── */}
+      <section
+        aria-label="오늘 딱 1가지"
+        className="relative overflow-hidden rounded-[26px] border border-[#E8B89A]/30 px-[18px] pt-[18px] pb-5 shadow-[0_20px_40px_-22px_rgba(36,18,54,0.6)]"
+        style={{ background: GRAD_PLUM }}
+      >
+        <CompassDeco className="pointer-events-none absolute -right-[26px] bottom-[70px] h-[150px] w-[150px]" />
+        <div className="relative z-[1] flex items-center justify-between gap-2">
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#F2A6BE]/40 bg-[#F2A6BE]/[0.14] pr-[11px] pl-[9px] text-[12px] leading-none font-extrabold tracking-[-0.015em] text-[#F8C6D6]">
+            <svg viewBox="0 0 24 24" className="h-[13px] w-[13px] text-[#E8B89A]" fill="currentColor" aria-hidden>
+              <path d="M12 2.5l1.9 6.1 6.1 1.9-6.1 1.9L12 18.5l-1.9-6.1L4 10.5l6.1-1.9L12 2.5z" />
+              <path d="M19 15.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6z" opacity=".8" />
+            </svg>
+            오늘 딱 1가지
+          </span>
+          <span className="text-[11px] leading-none font-medium tracking-[-0.005em] text-white/65">
+            하나만 하면 돼요
+          </span>
+        </div>
+        <div className="relative z-[1] mt-[18px]">
+          <p className="flex items-center gap-1.5 text-[14px] leading-[1.4] font-semibold tracking-[-0.015em] text-[#F2A6BE]">
+            <span className="inline-flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-full bg-[#E8B89A]/[0.22] text-[#E8B89A]">
+              <svg viewBox="0 0 24 24" className="h-[10px] w-[10px]" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+            {todayRemember}
+          </p>
+          <p className="mt-[7px] text-[19px] leading-[1.46] font-extrabold tracking-[-0.03em] text-white">
+            {todayMain}
+          </p>
+        </div>
+        <Link
+          href="/studio"
+          className="relative z-[1] mt-6 flex h-[58px] w-full items-center justify-center gap-1.5 rounded-[18px] px-4 text-[17px] font-extrabold tracking-[-0.025em] whitespace-nowrap text-[#2B0A1B] shadow-[0_12px_24px_-10px_rgba(255,102,181,0.55),inset_0_1px_0_rgba(255,255,255,0.45)] transition active:scale-[0.99]"
+          style={{ background: GRAD_BRAND }}
+        >
+          오늘 할 1가지 바로 만들기 <span aria-hidden>→</span>
+        </Link>
+      </section>
+
+      {/* ── 2×2 숏컷 ── */}
+      <section aria-label="빠른 기능" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {([
+          { href: "/photo", label: "사진 1장 → 4채널", kind: "photo", bg: "linear-gradient(145deg, #FDE4EF, #FFF2F7)", color: "#C0317A" },
+          { href: "/quick", label: "링크 30초 진단", kind: "link", bg: "linear-gradient(145deg, #FBEDE2, #FFF7F1)", color: "#A86A3E" },
+          { href: "/studio", label: "카드뉴스 200종", kind: "card", bg: "linear-gradient(145deg, #F0E6F5, #FAF5FC)", color: "#5C3A78" },
+          { href: "/chat", label: "고민 상담", kind: "chat", bg: "linear-gradient(145deg, #FDE4EF, #FFF3F8)", color: "#C0317A" },
+        ] as const).map((s) => (
+          <Link
+            key={s.href}
+            href={s.href}
+            className="flex h-[68px] items-center gap-2.5 rounded-[20px] border border-[#F1E3EA] bg-white px-2.5 shadow-[0_10px_28px_-20px_rgba(36,18,54,0.35),0_1px_2px_rgba(36,18,54,0.04)] transition hover:border-[#F2A6BE]/60 active:scale-[0.99]"
+          >
+            <span
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+              style={{ background: s.bg, color: s.color }}
+            >
+              <ShortcutSvg kind={s.kind} />
+            </span>
+            <span className="text-[12.5px] leading-[1.25] font-bold tracking-[-0.025em] whitespace-nowrap text-ink">
+              {s.label}
+            </span>
+          </Link>
+        ))}
+      </section>
+
+      {/* ── 부드러운 락인 바 (쌓인 기록) ── */}
+      <div
+        aria-label="쌓인 내 가게 기록"
+        className="flex min-h-[50px] items-center gap-2 rounded-2xl border border-[#F2DFE8] px-2.5 py-2.5"
+        style={{ background: "linear-gradient(100deg, #FDF2F8 0%, #FAF1F4 55%, #FBF4EE 100%)" }}
+      >
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-[#C0317A] shadow-[0_2px_6px_-3px_rgba(36,18,54,0.28)]">
+          <svg viewBox="0 0 24 24" className="h-[13px] w-[13px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M6.5 4h11a1 1 0 0 1 1 1v15.5l-6.5-4-6.5 4V5a1 1 0 0 1 1-1z" />
+          </svg>
+        </span>
+        <p className="min-w-0 text-[11.5px] leading-[1.35] font-medium tracking-[-0.02em] text-[#5E4B6B]">
+          <b className="font-extrabold text-ink">쌓인 내 가게 기록:</b> 진단{" "}
+          <b className="font-extrabold text-ink tabular-nums">{memCheckups}회</b> · 올린 글{" "}
+          <b className="font-extrabold text-ink tabular-nums">{memPosts}개</b> ·{" "}
+          {memoryOn ? (
+            <span className="font-extrabold text-[#B42A6C]">맞춤 AI 기억 ON</span>
+          ) : (
+            <span className="font-semibold text-[#7A6787]">진단하면 맞춤 AI 기억 ON</span>
+          )}
+        </p>
+      </div>
+
       <header className="px-0.5">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-[24px] leading-snug font-extrabold tracking-tight">
+          <h1 className="shrink-0 text-[24px] leading-snug font-extrabold tracking-tight whitespace-nowrap">
             내 마케팅 나침반
           </h1>
-          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-semibold text-ink/55">
-            <span className="h-1.5 w-1.5 rounded-full bg-mint" aria-hidden />
-            {locked ? "맛보기" : ent.planLabel || "홈"}
+          <span className="inline-flex min-w-0 items-center gap-1 rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-semibold text-ink/55">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-mint" aria-hidden />
+            <span className="truncate">{locked ? "맛보기" : ent.planLabel || "홈"}</span>
           </span>
         </div>
         <p className="mt-1 text-[13px] text-ink/55">

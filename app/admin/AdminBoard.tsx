@@ -270,11 +270,11 @@ export default function AdminBoard() {
       {/* 브랜드 로고 3안 비교 */}
       <section aria-labelledby="logos" className={`${card} p-5`}>
         <h2 id="logos" className="text-[17px] font-bold">
-          밀착마케터 로고 심볼 3안 비교
+          밀착마케터 로고 심볼 3안 비교 (이전 후보)
         </h2>
         <p className="mt-1 text-[13px] text-ink/55">
-          밀착과외 책 로고와 분리된 전용 미니멀 기하학 SVG 벡터 심볼입니다. 헤더·아이콘에는
-          2안(노스포인트)을 기본 적용했어요.
+          헤더·사이드바에는 2027-01-01 최종 확정한 <b>1번 M 로고</b>(public/logo-light.png ·
+          logo-dark.png)를 적용했어요. 아래 3안은 이전 SVG 후보 비교용입니다.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {LOGO_VARIANTS.map((v) => (

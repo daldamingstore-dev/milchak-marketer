@@ -10,114 +10,281 @@ import { AI_TRIAL_LIMIT, PLAN_CARD_LIST } from "@/lib/plans";
 import { SAMPLE_BRAND } from "@/lib/sample";
 
 // 밀착마케터 랜딩 (/)
-// 2026-12-22 피클앱 스타일 클릭형 개편:
-// 1단 딥 플럼 미니멀 히어로 → 2단 핵심 기능 메뉴 5칸(클릭 시 하단 시트/중앙 모달) → 3단 요금제·시작하기.
-// 상세 쇼룸(나침반·DNA 16종·4분면 실행표·4대 채널 세팅·SEO·카드뉴스 200종·성장 리포트·AI 밀착 코치)은
-// LandingFeatureMenu 의 시트 안에 그대로 담았습니다.
+// 2027-01-01 모바일 시안(01_landing_5step_hook_390) 반영:
+// 1단 딥 플럼 히어로(후킹 헤드라인) → 6단계 시스템 카드 → 예시 변화 카드(예시 화면 배지)
+// → 가격 앵커 1줄 → 2분 무료 진단 CTA → (기존) 핵심 기능 메뉴 5칸 시트 · 요금제 · 푸터.
+// 기존 요소(초대 쿠폰 7일 시작 · 구독하기 · 요금제 #pricing · 쇼룸 시트)는 그대로 유지합니다.
+
+const GRAD_BRAND = "linear-gradient(100deg, #FF66B5 0%, #F2A6BE 52%, #E8B89A 100%)";
+const GRAD_PLUM = "linear-gradient(158deg, #1A0C25 0%, #241236 56%, #2F1842 100%)";
+
+const SYSTEM_STEPS: {
+  no: number;
+  name: string;
+  meta: string;
+  q: string;
+  color: string;
+  border: string;
+  bg: string;
+}[] = [
+  { no: 1, name: "진단", meta: "100점 · 30초", q: "“우리 가게 지금 몇 점이지?”", color: "#B02C6D", border: "#F4B5CE", bg: "#FFF6FA" },
+  { no: 2, name: "비즈니스 DNA", meta: "16종 중 내 유형", q: "“내 가게는 어떤 체질·유형이지?”", color: "#B4367C", border: "#F0B2C8", bg: "#FFF6F9" },
+  { no: 3, name: "밀착 나침반", meta: "1순위 주력 채널 찾기", q: "“어느 방향으로 가야 하지?”", color: "#B4467E", border: "#EFB0C0", bg: "#FFF6F8" },
+  { no: 4, name: "밀착 매트릭스", meta: "4분면 · 4대 채널 실행표", q: "“그래서 오늘 뭘 올리지?”", color: "#B85E70", border: "#EBB7B0", bg: "#FFF7F5" },
+  { no: 5, name: "처방", meta: "딱 3가지 실행 리스트", q: "“이번 주 뭐부터 고치지?”", color: "#AC6A55", border: "#E8BCA6", bg: "#FFF8F3" },
+  { no: 6, name: "피드백 · 재진단", meta: "Before → After 변화", q: "“정말 늘었나?”", color: "#9E6438", border: "#E3BC9E", bg: "#FFF9F4" },
+];
+
+function LandingStepsCard() {
+  return (
+    <section
+      aria-label="6단계 시스템"
+      className="rounded-[22px] border border-[#F1E3EA] bg-white px-[15px] pt-3.5 pb-2 shadow-[0_10px_28px_-20px_rgba(36,18,54,0.35),0_1px_2px_rgba(36,18,54,0.04)] lg:px-6 lg:pt-5 lg:pb-4"
+    >
+      <div className="flex h-[21px] items-center gap-[7px]">
+        <span aria-hidden className="h-3.5 w-1 shrink-0 rounded-full" style={{ background: GRAD_BRAND }} />
+        <h2 className="text-[14px] leading-none font-extrabold tracking-[-0.025em] text-ink lg:text-[15px]">
+          6단계 시스템
+        </h2>
+        <span className="ml-auto text-[11px] font-medium tracking-[-0.01em] text-[#7A6787]">
+          진단하고, 고치고, 다시 확인해요
+        </span>
+      </div>
+      <ol className="relative mt-1">
+        <span
+          aria-hidden
+          className="absolute top-4 bottom-[18px] left-[13px] w-0.5 rounded-sm"
+          style={{
+            background: "linear-gradient(180deg, #F2A6BE 0%, #E6B5AE 52%, #E8B89A 100%)",
+            opacity: 0.55,
+          }}
+        />
+        {SYSTEM_STEPS.map((s) => (
+          <li key={s.no} className="relative flex items-start gap-[11px] py-[7px]">
+            <span
+              className="relative z-[1] mt-px flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border-[1.5px] text-[12.5px] leading-none font-extrabold shadow-[0_0_0_3px_#FFFFFF] tabular-nums"
+              style={{ color: s.color, borderColor: s.border, background: s.bg }}
+              aria-hidden
+            >
+              {s.no}
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-[3px] pt-0.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[14.5px] leading-[1.25] font-bold tracking-[-0.02em] whitespace-nowrap text-ink">
+                  <span className="sr-only">{s.no}단계 </span>
+                  {s.name}
+                </span>
+                <span className="flex-none text-[10.5px] leading-[1.25] font-semibold tracking-[-0.01em] whitespace-nowrap text-[#7A6787]">
+                  {s.meta}
+                </span>
+              </div>
+              <p className="text-[13px] leading-[1.35] font-semibold tracking-[-0.015em] text-[#B8326F]">
+                {s.q}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function LandingExampleChangeCard() {
+  return (
+    <section
+      aria-label="예시 변화"
+      className="mt-3 rounded-[22px] border border-[#F1E3EA] bg-white px-4 py-3.5 shadow-[0_10px_28px_-20px_rgba(36,18,54,0.35),0_1px_2px_rgba(36,18,54,0.04)] lg:mt-0"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2">
+          <span className="text-[20px] leading-none font-bold tracking-[-0.02em] text-[#9582A1]">
+            47점
+          </span>
+          <span aria-hidden className="text-[17px] leading-none font-bold text-[#D8A9BF]">
+            →
+          </span>
+          <span
+            className="bg-clip-text pb-0.5 text-[32px] leading-none font-extrabold tracking-[-0.035em] text-transparent"
+            style={{ backgroundImage: "linear-gradient(110deg, #E23D8B 0%, #F076A8 45%, #E8B89A 100%)" }}
+          >
+            78점
+          </span>
+        </div>
+        <span className="inline-flex h-[22px] shrink-0 items-center gap-1 rounded-[7px] border border-[#F5C8DC] bg-[#FDE9F1] px-2 text-[10.5px] leading-none font-bold tracking-[0.01em] whitespace-nowrap text-[#A82A66]">
+          <i aria-hidden className="block h-1 w-1 rounded-full bg-[#FF66B5]" />
+          예시 화면
+        </span>
+      </div>
+      <p className="mt-[5px] flex items-center gap-1.5 text-[12px] leading-[1.3] font-semibold tracking-[-0.01em] text-[#7A6787]">
+        <span>유입 부족형</span>
+        <span aria-hidden className="font-bold text-[#C9A2B7]">
+          →
+        </span>
+        <span className="font-bold text-ink">성장 안정형</span>
+      </p>
+      <div className="mt-[11px] grid grid-cols-[52px_1fr] items-center gap-x-3 border-t border-[#F6ECF0] pt-[11px]">
+        <span className="text-[11.5px] leading-[1.3] font-bold tracking-[-0.01em] text-[#7A6787]">
+          주간 문의
+        </span>
+        <div className="flex flex-col gap-[7px]">
+          <div className="grid grid-cols-[36px_1fr_32px] items-center gap-x-2">
+            <span className="text-[11px] leading-none font-semibold tracking-[-0.01em] text-[#7A6787]">
+              지금
+            </span>
+            <span className="relative block h-[9px] overflow-hidden rounded-full bg-[#F9EDF2]">
+              <span aria-hidden className="absolute top-[1.5px] left-0 h-[6px] w-[3px] rounded-full bg-[#D9B7C8]" />
+            </span>
+            <span className="text-right text-[12px] leading-none font-bold text-[#7A6787]">0건</span>
+          </div>
+          <div className="grid grid-cols-[36px_1fr_32px] items-center gap-x-2">
+            <span className="text-[11px] leading-none font-semibold tracking-[-0.01em] text-[#7A6787]">
+              4주 뒤
+            </span>
+            <span className="block h-[9px] overflow-hidden rounded-full bg-[#F9EDF2]">
+              <span className="block h-[9px] w-[84%] rounded-full" style={{ background: GRAD_BRAND }} />
+            </span>
+            <span className="text-right text-[13.5px] leading-none font-extrabold text-[#B42A6C]">
+              5건
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function LandingPage() {
   return (
-    <div className="min-h-dvh bg-bg text-ink">
+    <div className="min-h-dvh bg-[#FAF7F5] text-ink">
       <HomeRedirectIfActive />
 
-      {/* ── 하이엔드 딥 플럼 히어로 ─────────────────────────────── */}
-      <header className="mil-hero-grid relative flex min-h-dvh flex-col overflow-hidden bg-night text-white lg:min-h-0">
-        <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pt-4 pb-7 lg:px-10 lg:pt-6 lg:pb-14">
-          <nav className="flex items-center justify-between gap-2">
-            <BrandLogo href="/" tone="light" showTagline={false} />
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      {/* ── 첫 화면 히어로 (딥 플럼 + M 로고 + 후킹 헤드라인) ─────────────── */}
+      <header
+        className="relative overflow-hidden rounded-b-[30px] text-white lg:rounded-b-[40px]"
+        style={{ background: GRAD_PLUM }}
+      >
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-[-64px] right-[-46px] h-[230px] w-[230px] rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle at 50% 50%, rgba(242, 166, 190, 0.30), rgba(242, 166, 190, 0) 68%)",
+          }}
+        />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute bottom-[-78px] left-[-58px] h-[200px] w-[200px] rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle at 50% 50%, rgba(232, 184, 154, 0.18), rgba(232, 184, 154, 0) 70%)",
+          }}
+        />
+        <svg
+          className="pointer-events-none absolute top-11 right-0.5 h-[156px] w-[156px] lg:top-1/2 lg:right-[7%] lg:h-[300px] lg:w-[300px] lg:-translate-y-1/2"
+          viewBox="0 0 160 160"
+          fill="none"
+          aria-hidden
+        >
+          <circle cx="80" cy="80" r="70" stroke="#E8B89A" strokeOpacity="0.18" strokeWidth="1" />
+          <circle cx="80" cy="80" r="55" stroke="#F2A6BE" strokeOpacity="0.16" strokeWidth="1" strokeDasharray="2 6" />
+          <circle cx="80" cy="80" r="34" stroke="#E8B89A" strokeOpacity="0.13" strokeWidth="1" />
+          <path d="M80 30 L89 80 L80 130 L71 80 Z" fill="#F2A6BE" fillOpacity="0.09" stroke="#F2A6BE" strokeOpacity="0.30" strokeWidth="1" />
+          <path d="M80 30 L89 80 L71 80 Z" fill="#E8B89A" fillOpacity="0.26" />
+          <circle cx="80" cy="80" r="3" fill="#E8B89A" fillOpacity="0.55" />
+        </svg>
+
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-[18px] pt-3.5 pb-6 lg:px-10 lg:pt-7 lg:pb-16">
+          <nav className="flex h-[30px] items-center justify-between lg:h-12">
+            <BrandLogo href="/" tone="light" showTagline={false} showBadge={false} compact />
+            <div className="flex shrink-0 items-center gap-3.5 lg:gap-4">
               <a
                 href="#pricing"
-                className="hidden h-9 items-center rounded-full px-3 text-[13px] font-semibold text-white/65 hover:text-white sm:inline-flex"
+                className="hidden text-[13px] font-semibold text-white/65 hover:text-white sm:inline-flex"
               >
                 요금제
               </a>
               <Link
                 href="/login"
-                className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-white/20 px-3 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-white/10 sm:px-3.5"
+                className="text-[13px] leading-none font-semibold tracking-[-0.01em] whitespace-nowrap text-white/85 transition hover:text-white"
               >
                 로그인
               </Link>
               <SubscribeButton
                 plan="pro"
-                className="mil-cta-rose inline-flex h-9 shrink-0 items-center justify-center rounded-full px-3.5 text-[13px] font-bold whitespace-nowrap text-white shadow-sm transition hover:brightness-105 sm:px-4"
+                className="mil-grad-brand inline-flex h-[30px] items-center justify-center rounded-full px-3.5 text-[12.5px] leading-none font-extrabold tracking-[-0.01em] whitespace-nowrap text-[#2B0A1B] shadow-[0_6px_14px_-6px_rgba(255,102,181,0.65),inset_0_1px_0_rgba(255,255,255,0.4)] transition hover:brightness-105 active:scale-[0.99]"
               >
-                구독하기
+                구독
               </SubscribeButton>
             </div>
           </nav>
 
-          <div className="flex flex-1 flex-col items-center justify-center py-8 text-center sm:py-12 lg:py-24">
-            <div className="w-full min-w-0">
-              <p className="inline-flex items-center gap-2 rounded-full border border-[#F2A6BE]/30 bg-[#F2A6BE]/[0.08] px-3.5 py-1.5 text-[11.5px] font-semibold tracking-[0.04em] text-[#F5B6CA]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#E8B89A]" aria-hidden />
-                소상공인 AI 마케팅 비서 · BETA
-              </p>
-              <h1 className="mt-6 text-[30px] leading-[1.32] font-extrabold tracking-[-0.03em] break-keep text-white sm:mt-7 sm:text-[48px] sm:leading-[1.24] lg:text-[58px]">
-                열심히 올리는데 매출이
-                <br />
-                안 오르는 이유,
-                <br />
-                <span className="mil-text-rosegold">방향이 달라서입니다.</span>
-              </h1>
-              <p className="mx-auto mt-5 max-w-[335px] text-[14.5px] leading-[1.75] break-keep text-balance text-white/65 sm:mt-6 sm:max-w-xl sm:text-[17px]">
-                <b className="font-bold text-white">7년·1,500명 데이터</b>로
-                <br className="sm:hidden" />{" "}
-                <span className="font-bold text-[#F5B2C8]">내 가게 방향</span>부터{" "}
-                <span className="font-semibold text-[#E8B89A]">4대 채널 실행</span>까지.
-              </p>
+          <h1 className="mt-3.5 flex flex-col gap-[3px] lg:mt-16 lg:gap-1.5">
+            <span className="text-[21px] leading-[1.3] font-semibold tracking-[-0.025em] text-white/86 lg:text-[32px]">
+              열심히 올리는데 문의가 없다면?
+            </span>
+            <span
+              className="w-fit bg-clip-text pb-0.5 text-[35px] leading-[1.24] font-extrabold tracking-[-0.035em] text-transparent lg:text-[58px]"
+              style={{
+                backgroundImage:
+                  "linear-gradient(98deg, #FFD3E3 0%, #FFA9CC 38%, #F2A6BE 62%, #E8B89A 100%)",
+              }}
+            >
+              방향이 달라서입니다.
+            </span>
+          </h1>
+        </div>
+      </header>
 
-              <div className="mt-8 flex w-full flex-col items-center gap-2.5 sm:mt-9">
-                {/* 1순위 CTA · 무료 진단 → 로그인 없이 /checkup */}
-                <Link
-                  href="/checkup"
-                  className="mil-cta-rose inline-flex h-[56px] w-full max-w-[420px] items-center justify-center gap-2 rounded-2xl px-5 text-[17px] font-extrabold tracking-[-0.01em] whitespace-nowrap transition active:scale-[0.99] sm:h-[60px] sm:text-[19px]"
-                >
-                  2분 무료 진단하기 <span aria-hidden>→</span>
-                </Link>
-                <p className="text-[12px] leading-none font-semibold tracking-[0.01em] text-[#F5D9C6]/80">
-                  로그인 없이 바로 진단 · 가입 없이 결과 확인
-                </p>
-                <div className="mt-1 flex w-full items-stretch justify-center gap-2">
-                  <StartCta className="inline-flex h-[48px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[#E8B89A]/45 bg-white/[0.05] px-4 text-[14px] font-bold whitespace-nowrap text-[#F5D9C6] transition hover:bg-white/10 active:scale-[0.99] sm:h-[52px] sm:flex-none sm:px-7 sm:text-[15px]">
-                    초대 쿠폰으로 7일 시작 <span aria-hidden>→</span>
-                  </StartCta>
-                  <SubscribeButton
-                    plan="pro"
-                    className="inline-flex h-[48px] shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.03] px-4 text-[14px] font-semibold whitespace-nowrap text-white/80 transition hover:bg-white/10 sm:h-[52px] sm:px-7 sm:text-[15px]"
-                  >
-                    구독하기
-                  </SubscribeButton>
-                </div>
-              </div>
-              <p className="mt-3 text-[11.5px] leading-relaxed tracking-[0.01em] text-white/45">
-                카드 등록 0원 · 자동결제 없음 · 체험 AI {AI_TRIAL_LIMIT}회
-              </p>
-            </div>
-          </div>
+      <section
+        aria-label="6단계 시스템과 무료 진단"
+        className="mx-auto w-full max-w-6xl px-4 pt-4 pb-[18px] lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:gap-8 lg:px-10 lg:pt-10 lg:pb-8"
+      >
+        <LandingStepsCard />
 
-          <div className="border-t border-white/[0.08] pt-5">
-            <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] leading-none font-medium tracking-[0.01em] text-white/45 tabular-nums sm:gap-x-2.5 sm:text-[12.5px]">
-              <span>
-                <b className="font-semibold text-white/70">1,500명</b> 현장 데이터
-              </span>
-              <span className="text-white/20" aria-hidden>
-                ·
-              </span>
-              <span>
-                <b className="font-semibold text-white/70">16종</b> 비즈니스 DNA
-              </span>
-              <span className="text-white/20" aria-hidden>
-                ·
-              </span>
-              <span>
-                <b className="font-semibold text-white/70">4대 채널</b> 실행
-              </span>
+        <div className="lg:pt-1">
+          <LandingExampleChangeCard />
+
+          {/* 가격 앵커링 1줄 */}
+          <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[12px] leading-[1.3] font-medium tracking-[-0.015em] text-[#5A4766]">
+            <s className="text-[#8E7B9B] decoration-[#C9B4D1] decoration-1">1:1 컨설팅 수십만 원</s>
+            <span aria-hidden className="font-bold text-[#C9A2B7]">
+              →
+            </span>
+            <b className="text-[13.5px] font-extrabold tracking-[-0.02em] text-ink">월 59,000원</b>
+            <span>매일 옆에 두기</span>
+          </p>
+
+          {/* 메인 CTA · 2분 무료 진단 → 로그인 없이 /checkup */}
+          <div className="mt-3 flex flex-col items-center gap-2">
+            <Link
+              href="/checkup"
+              className="flex h-14 w-full items-center justify-center gap-1.5 rounded-[18px] px-5 text-[17px] font-extrabold tracking-[-0.025em] whitespace-nowrap text-[#2B0A1B] shadow-[0_12px_24px_-10px_rgba(255,102,181,0.55),inset_0_1px_0_rgba(255,255,255,0.45)] transition active:scale-[0.99]"
+              style={{ background: GRAD_BRAND }}
+            >
+              2분 무료 진단하기 <span aria-hidden>→</span>
+            </Link>
+            <p className="text-[11.5px] leading-[1.2] font-medium tracking-[-0.01em] text-[#7A6787]">
+              로그인 없이 바로 시작
             </p>
           </div>
+
+          {/* 기존 무료 체험·구독 진입 (기능 손실 0) */}
+          <div className="mt-4 flex w-full items-stretch gap-2">
+            <StartCta className="inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl border border-[#E8B89A]/70 bg-white px-3 text-[13px] font-bold tracking-[-0.01em] whitespace-nowrap text-[#8A5A38] shadow-[0_4px_14px_-10px_rgba(36,18,54,0.22)] transition hover:bg-[#FBF4EE] active:scale-[0.99]">
+              초대 쿠폰으로 7일 시작 <span aria-hidden>→</span>
+            </StartCta>
+            <SubscribeButton
+              plan="pro"
+              className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-[#F1E3EA] bg-white px-4 text-[13px] font-semibold whitespace-nowrap text-ink/70 shadow-[0_4px_14px_-10px_rgba(36,18,54,0.22)] transition hover:bg-[#FBF4F7] active:scale-[0.99]"
+            >
+              구독하기
+            </SubscribeButton>
+          </div>
+          <p className="mt-2 text-center text-[11.5px] leading-relaxed tracking-[0.01em] text-[#7A6787]/85">
+            카드 등록 0원 · 자동결제 없음 · 체험 AI {AI_TRIAL_LIMIT}회
+          </p>
         </div>
-        <div className="h-px bg-gradient-to-r from-transparent via-[#E8B89A]/45 to-transparent" />
-      </header>
+      </section>
 
       <main>
         {/* 2단 · 핵심 기능 메뉴 5칸 (카드를 누르면 하단 시트/중앙 모달로 상세 쇼룸) */}

@@ -4,14 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import CustomerCompass from "@/components/CustomerCompass";
 import CompassAngleGuide from "@/components/CompassAngleGuide";
-import CompassMatrixFlow from "@/components/CompassMatrixFlow";
 import MatrixPlanCard from "@/components/MatrixPlanCard";
 import {
   DnaEncyclopediaLauncher,
   DnaTypeProfile,
 } from "@/components/DnaEncyclopedia";
-import { PreviewBanner } from "@/components/Paywall";
 import { StartCta, SubscribeButton } from "@/components/landing/LandingClient";
+import CheckupHookResult from "./CheckupHookResult";
 import ScoreDonut from "@/app/history/ScoreDonut";
 import { STORAGE_KEYS } from "@/lib/brand";
 import {
@@ -20,7 +19,6 @@ import {
   profileAnswersText,
   resolveCompassFromAnswers,
   saveCompass,
-  sectorInfoFor,
 } from "@/lib/compass";
 import {
   CHECKUP_DNA_QUESTIONS,
@@ -31,7 +29,6 @@ import {
 import {
   EMPTY_LEAN_CANVAS,
   LEAN_CANVAS_KEYS,
-  SAMPLE_LEAN_CANVAS,
   hasLeanCanvasSignal,
   leanCanvasIndustryLabel,
   leanCanvasIndustryOf,
@@ -71,7 +68,6 @@ import {
   readCheckupRecord,
   sortCheckups,
 } from "@/lib/checkup";
-import { SAMPLE_BRAND, SAMPLE_CHECKUP, SAMPLE_COMPASS } from "@/lib/sample";
 import { authHeader } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/useAuth";
 import { openPaywall, useEntitlement } from "@/lib/useEntitlement";
@@ -727,92 +723,6 @@ const CHECKUP_STEPS: { n: 1 | 2 | 3 | 4; label: string; sub: string }[] = [
   { n: 4, label: "비즈니스 캔버스", sub: "Step 4" },
 ];
 
-function CheckupPreview() {
-  const sector = sectorInfoFor(SAMPLE_COMPASS);
-  return (
-    <div className="flex flex-col gap-4">
-      <PreviewBanner sampleName={SAMPLE_BRAND.name} />
-      <CompassMatrixFlow />
-      <section className={`${card} flex flex-col items-center gap-3`}>
-        <div className="flex w-full items-center justify-between gap-2">
-          <h2 className="text-[16px] font-bold">종합 마케팅 점수 · 맛보기</h2>
-          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-            {SAMPLE_CHECKUP.total}점 · 유입 보완 필요
-          </span>
-        </div>
-        <div className="flex items-end gap-3">
-          <span className="text-[46px] leading-none font-extrabold tabular-nums">
-            {SAMPLE_CHECKUP.areasPct.inflow}
-          </span>
-          <span className="pb-1.5 text-[12px] text-ink/50">유입</span>
-          <span className="text-[46px] leading-none font-extrabold text-mint-strong tabular-nums">
-            {SAMPLE_CHECKUP.areasPct.trust}
-          </span>
-          <span className="pb-1.5 text-[12px] text-ink/50">신뢰</span>
-          <span className="text-[46px] leading-none font-extrabold tabular-nums">
-            {SAMPLE_CHECKUP.areasPct.conversion}
-          </span>
-          <span className="pb-1.5 text-[12px] text-ink/50">전환</span>
-        </div>
-        <p className="text-center text-[13px] leading-relaxed text-ink/60">
-          {SAMPLE_CHECKUP.summary}
-        </p>
-      </section>
-      <section className={card}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[18px] font-bold">🧭 밀착 나침반</h2>
-          <span className="rounded-full bg-navy px-3 py-1 text-[12px] font-bold text-white tabular-nums">
-            비즈니스 DNA 좌표 · {SAMPLE_COMPASS.angle}°
-          </span>
-        </div>
-        <p className="mt-1 text-[12.5px] font-semibold text-mint-strong">
-          {(() => {
-            const t = dnaTypeForAngle(SAMPLE_COMPASS.angle);
-            return `${t.emoji} ${t.name} · ${t.tagline}`;
-          })()}
-        </p>
-        <div className="mt-3">
-          <CustomerCompass point={SAMPLE_COMPASS} highlightLabel="샘플 위치" />
-        </div>
-        <CompassAngleGuide point={SAMPLE_COMPASS} compact className="mt-4 w-full" />
-        <div className="mt-3 w-full">
-          <DnaEncyclopediaLauncher
-            currentAngle={SAMPLE_COMPASS.angle}
-            className="w-full"
-          />
-        </div>
-        <MatrixPlanCard angle={SAMPLE_COMPASS.angle} className="mt-3 w-full" />
-        <div className="mt-4 w-full rounded-2xl bg-[#0F172A] px-4 py-3.5 text-white">
-          <p className="text-[12px] font-bold text-mint">
-            🧩 비즈니스 캔버스 맛보기 · {leanCanvasIndustryLabel("food")} 기준
-          </p>
-          <dl className="mt-2 flex flex-col gap-1.5">
-            {leanCanvasRows(SAMPLE_LEAN_CANVAS).map((r) => (
-              <div key={r.key} className="flex gap-2 text-[12.5px] leading-snug">
-                <dt className="shrink-0 font-bold text-mint/90">{r.no}</dt>
-                <dd className="text-white/80">
-                  <b className="font-semibold text-white">{r.label}</b> · {r.text}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-2 text-[12px] leading-relaxed text-white/55">
-            Step 4에서 업종에 맞는 칩으로 고르면 1순위 채널 문구·매주 글감·밀착코치에 그대로
-            반영돼요.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => openPaywall("초대 쿠폰을 입력하면 내 가게로 100점 정밀 진단을 받을 수 있어요.")}
-          className="mt-4 h-12 w-full rounded-xl bg-navy text-[15px] font-bold text-white shadow-sm"
-        >
-          초대 쿠폰으로 내 가게 진단하기 →
-        </button>
-      </section>
-    </div>
-  );
-}
-
 export default function CheckupView() {
   const auth = useAuth();
   const ent = useEntitlement();
@@ -1098,6 +1008,10 @@ export default function CheckupView() {
   }
 
   const isGuest = auth.status === "out" || auth.status === "unavailable";
+  // 로그인 + 활성 이용권(7일 체험·구독·대표) 회원만 전체 결과(처방·Before/After)를 봅니다.
+  // 비회원·미구독 회원에게는 갈고리 ② 결과(점수·약점 #1 공개 + 잠금)를 보여 줍니다.
+  const isActiveMember = auth.status === "in" && ent.status === "active";
+  const memberChecking = auth.status === "in" && ent.status === "loading";
   const before = latestOf(records, "before");
   const after = latestOf(records, "after");
   const comparison = before && after ? compareCheckups(before, after) : null;
@@ -1123,8 +1037,6 @@ export default function CheckupView() {
     leanCanvas,
     previewCompass.primaryChannel ?? previewCompass.channels[0],
   );
-
-  if (ent.status === "locked") return <CheckupPreview />;
 
   return (
     <div ref={topRef} className="flex flex-col gap-5">
@@ -1177,8 +1089,8 @@ export default function CheckupView() {
           {isGuest && (
             <p className="rounded-2xl border border-[#F2A6BE]/35 bg-rose-soft px-4 py-3 text-[12.5px] leading-relaxed text-ink/70">
               <b className="font-bold text-ink">로그인 없이 바로 진단할 수 있어요.</b> 결과는
-              이 기기에 저장되고, 아래 <b>결과 저장하고 7일 먼저 써 보기 →</b> 로 7일 무료
-              체험까지 이어서 써요.
+              이 기기에 저장되고, 점수·가장 아픈 약점 #1을 바로 보여 드려요. 맞춤 처방전은
+              아래 <b>7일 무료로 열기</b> 버튼으로 이어서 볼 수 있어요.
             </p>
           )}
                     <nav aria-label="진단 단계" className="rounded-2xl border border-line bg-white p-2 shadow-sm">
@@ -2065,6 +1977,12 @@ export default function CheckupView() {
                 정밀 진단 시작하기
               </button>
             </section>
+          ) : !isActiveMember ? (
+            memberChecking ? (
+              <p className={`${card} text-base text-ink/60`}>불러오는 중…</p>
+            ) : (
+              <CheckupHookResult record={selected ?? records[0]} />
+            )
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">

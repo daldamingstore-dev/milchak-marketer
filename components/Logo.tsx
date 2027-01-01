@@ -4,7 +4,8 @@ import Link from "next/link";
 // 밀착과외 '책' 로고와 분리된 심볼입니다. 과녁 조준경·곡선 화살표·클립아트 없이
 // 단순 도형만으로 '나침반·방향'을 표현합니다.
 // 2026-12-20 하이엔드 리뉴얼: 딥 플럼 × 로즈 핑크 × 샴페인 골드 톤으로 「밀착 명함」 쇼룸과 결을 맞췄습니다.
-// 가장 세련된 2안(노스포인트)을 헤더·아이콘 기본값으로 씁니다. /admin 에서 3안을 비교할 수 있어요.
+// 2027-01-01 최종 확정한 '1번 M 로고'(public/logo-light.png · logo-dark.png)를 헤더·사이드바에 씁니다.
+// 아래 SVG 3안(LogoMark)은 /admin 의 예전 3안 비교용으로만 남겨 두었습니다.
 
 export type LogoVariant = 1 | 2 | 3;
 
@@ -103,39 +104,67 @@ export function LogoMark({
   );
 }
 
+/** 확정 1번 M 로고 (2027-01-01) — public/logo-light.png(밝은 배경) · public/logo-dark.png(어두운 배경).
+ *  tone 은 기존 SVG 심볼과 같은 뜻입니다. dark = 밝은 바탕 위(로즈 타일) / light = 어두운 바탕 위(딥 플럼 타일). */
+export function MLogoMark({
+  size = 34,
+  tone = "dark",
+  className = "",
+}: {
+  size?: number;
+  tone?: "dark" | "light";
+  className?: string;
+}) {
+  const src = tone === "light" ? "/logo-dark.png" : "/logo-light.png";
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      width={size}
+      height={size}
+      alt=""
+      aria-hidden
+      className={`block shrink-0 select-none ${className}`}
+      style={{ width: size, height: size }}
+    />
+  );
+}
+
 /** 헤더·사이드바용 가로 로고 (심볼 + 워드마크) */
 export default function BrandLogo({
   href = "/",
-  variant = 2,
   tone = "dark",
   showTagline = true,
+  showBadge = true,
   compact = false,
 }: {
   href?: string;
+  /** (예전 SVG 3안 비교용 — 헤더에는 확정 1번 M 로고를 씁니다) */
   variant?: LogoVariant;
   tone?: "dark" | "light";
   showTagline?: boolean;
+  showBadge?: boolean;
   compact?: boolean;
 }) {
   return (
     <Link href={href} className="flex min-w-0 items-center gap-2.5">
-      <LogoMark variant={variant} size={compact ? 32 : 36} tone={tone} className="shrink-0" />
+      <MLogoMark size={compact ? 30 : 34} tone={tone} className="shrink-0" />
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="flex items-center gap-1.5">
           <span
-            className={`text-[17px] font-bold tracking-tight whitespace-nowrap ${
+            className={`text-[17px] font-extrabold tracking-[-0.025em] whitespace-nowrap ${
               tone === "light" ? "text-white" : "text-ink"
             }`}
           >
             밀착마케터
           </span>
-          {!compact && (
+          {!compact && showBadge && (
             <span
               className={`rounded-full px-1.5 py-px text-[10px] font-bold ${
                 tone === "light"
                   ? "bg-[#F2A6BE]/15 text-[#F8C4D4] ring-1 ring-[#F2A6BE]/30"
                   : "bg-rose-soft text-rose-strong"
-              }`}
+            }`}
             >
               BETA
             </span>

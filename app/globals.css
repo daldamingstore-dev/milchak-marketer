@@ -115,6 +115,11 @@ body {
   background-size: auto;
 }
 
+/* 로즈핫→로즈→샴페인골드 그라디언트 (2027-01-01 모바일 시안의 메인 버튼·구독 알약) */
+.mil-grad-brand {
+  background: linear-gradient(100deg, #ff66b5 0%, #f2a6be 52%, #e8b89a 100%);
+}
+
 /* 로즈→샴페인골드 그라디언트 CTA (「밀착 명함」 쇼룸 버튼과 같은 결) */
 .mil-cta-rose {
   background: linear-gradient(135deg, #f7b9ce 0%, #f2a6be 44%, #e8b89a 100%);

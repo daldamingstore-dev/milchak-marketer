@@ -264,6 +264,15 @@ export function areaScores(scores: CheckupScores): Record<CheckupArea, number> {
   return out;
 }
 
+/** 세 영역 중 만점 대비 가장 낮은 영역 (병목 판독·'가장 약해요' 표시와 같은 기준) */
+export function weakestAreaOf(areas: Record<CheckupArea, number>): CheckupArea {
+  const order: CheckupArea[] = ["inflow", "trust", "conversion"];
+  return order.reduce(
+    (a, b) => (areas[b] / AREA_MAX[b] < areas[a] / AREA_MAX[a] - 1e-9 ? b : a),
+    order[0],
+  );
+}
+
 /** 4대 병목 유형 판독 */
 export function judgeBottleneck(areas: Record<CheckupArea, number>): BottleneckType {
   const total = areas.inflow + areas.trust + areas.conversion;

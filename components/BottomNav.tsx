@@ -4,76 +4,56 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isFullScreen } from "@/components/MainFrame";
 
-// 모바일 하단 고정 5탭: 홈 / 진단 / 만들기 / 기록 / 밀착코치
-// 기존 '실행 도구' 분리 메뉴를 없애고 각 화면은 상단 아카이브 알약 탭(PillTabs)으로 통합했습니다.
+// 모바일 하단 고정 단순 5탭 (2027-01-01 개편 · 시안 03_home_5tab_lockin_390)
+// 1 진단(/checkup) · 2 나침반(/home · 비즈니스 DNA 포함) · 3 매트릭스(/channel-kit)
+// · 4 처방(/studio) · 5 피드백(/tracker)
+// 나머지 화면(/chat · /board · /pricing 등)은 사이드바·메뉴와 각 화면 상단 알약 탭으로 갑니다.
+
+const GRAD_BRAND = "linear-gradient(100deg, #FF66B5 0%, #F2A6BE 52%, #E8B89A 100%)";
 
 type Tab = {
   key: string;
+  no: number;
   label: string;
   href: string;
   match: string[];
-  icon: (active: boolean) => React.ReactNode;
 };
 
 const TABS: Tab[] = [
   {
-    key: "home",
-    label: "홈",
-    href: "/home",
-    match: ["/home"],
-    icon: (a) => (
-      <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill={a ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
-        <path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" />
-      </svg>
-    ),
-  },
-  {
-    key: "diagnose",
+    key: "checkup",
+    no: 1,
     label: "진단",
     href: "/checkup",
     match: ["/checkup", "/quick", "/result", "/interview"],
-    icon: (a) => (
-      <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth={a ? 2.2 : 1.8} strokeLinecap="round" aria-hidden>
-        <path d="M5 19v-6M10 19V7M15 19v-9M20 19V5" />
-      </svg>
-    ),
   },
   {
-    key: "create",
-    label: "만들기",
+    key: "compass",
+    no: 2,
+    label: "나침반",
+    href: "/home",
+    match: ["/home"],
+  },
+  {
+    key: "matrix",
+    no: 3,
+    label: "매트릭스",
     href: "/channel-kit",
-    match: ["/channel-kit", "/photo", "/studio"],
-    icon: (a) => (
-      <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth={a ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17z" />
-        <path d="M13.5 7.5l3 3" />
-      </svg>
-    ),
+    match: ["/channel-kit"],
   },
   {
-    key: "record",
-    label: "기록",
-    href: "/history",
-    match: ["/history", "/board", "/tracker"],
-    icon: (a) => (
-      <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth={a ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M4 12a8 8 0 1 0 2.4-5.7" />
-        <path d="M4 5v4h4" />
-        <path d="M12 8v4l2.5 2" />
-      </svg>
-    ),
+    key: "prescribe",
+    no: 4,
+    label: "처방",
+    href: "/studio",
+    match: ["/studio", "/photo"],
   },
   {
-    key: "coach",
-    label: "밀착코치",
-    href: "/chat",
-    match: ["/chat"],
-    icon: (a) => (
-      <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill={a ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
-        <path d="M4 5.5h16v11H8.5L4 20z" />
-        <path d="M12 8.2l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill={a ? "#0A1120" : "none"} stroke={a ? "#0A1120" : "currentColor"} strokeWidth="1.2" />
-      </svg>
-    ),
+    key: "feedback",
+    no: 5,
+    label: "피드백",
+    href: "/tracker",
+    match: ["/tracker", "/history", "/board"],
   },
 ];
 
@@ -87,30 +67,43 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="하단 메인 메뉴"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#F1E3EA] bg-white shadow-[0_-10px_24px_-20px_rgba(36,18,54,0.35)] lg:hidden"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-5 items-center px-1 pt-1.5 pb-[max(8px,env(safe-area-inset-bottom))]">
+      <div className="mx-auto grid max-w-lg grid-cols-5 items-stretch px-1.5 pt-1.5 pb-[max(10px,env(safe-area-inset-bottom))]">
         {TABS.map((t) => {
-          const active = t.match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
+          const active = t.match.some(
+            (m) => pathname === m || pathname.startsWith(`${m}/`),
+          );
           return (
             <Link
               key={t.key}
               href={t.href}
               aria-current={active ? "page" : undefined}
-              className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1 transition-colors ${
-                active ? "text-navy" : "text-ink/45 hover:text-ink/70"
-              }`}
+              className="relative flex flex-col items-center justify-center gap-1 py-1"
             >
-              <span className="relative">
-                {t.icon(active)}
-                {active && (
-                  <span
-                    className="absolute -top-0.5 -right-1.5 h-1.5 w-1.5 rounded-full bg-mint"
-                    aria-hidden
-                  />
-                )}
+              {active && (
+                <span
+                  aria-hidden
+                  className="absolute -top-[7px] left-1/2 h-[3px] w-[22px] -translate-x-1/2 rounded-full"
+                  style={{ background: GRAD_BRAND }}
+                />
+              )}
+              <span
+                className={`flex h-[26px] w-[26px] items-center justify-center rounded-full text-[12.5px] leading-none font-extrabold tracking-normal tabular-nums ${
+                  active
+                    ? "text-[#2B0A1B] shadow-[0_5px_12px_-5px_rgba(255,102,181,0.7)]"
+                    : "bg-[#F3E8EE] text-[#6E5B7B]"
+                }`}
+                style={active ? { background: GRAD_BRAND } : undefined}
+                aria-hidden
+              >
+                {t.no}
               </span>
-              <span className={`text-[11px] leading-none ${active ? "font-bold" : "font-semibold"}`}>
+              <span
+                className={`text-[10.5px] leading-none tracking-[-0.02em] whitespace-nowrap ${
+                  active ? "font-extrabold text-ink" : "font-semibold text-[#6E5B7B]"
+                }`}
+              >
                 {t.label}
               </span>
             </Link>
