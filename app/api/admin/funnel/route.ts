@@ -39,15 +39,22 @@ interface PageResult {
 async function readAll(
   table: string,
   columns: string,
-  opts: { since?: string | null; sinceColumn?: string; eq?: { column: string; value: string } } = {},
+  opts: {
+    since?: string | null;
+    sinceColumn?: string;
+    eq?: { column: string; value: string };
+    /** 정렬 기준 열. 표마다 달라서 기본은 created_at, member_entitlements 는 started_at 을 넘깁니다. */
+    orderColumn?: string;
+  } = {},
 ): Promise<PageResult> {
   const db = createServerSupabase();
+  const orderColumn = opts.orderColumn ?? "created_at";
   const rows: Record<string, unknown>[] = [];
   for (let from = 0; from < MAX_ROWS; from += PAGE_SIZE) {
     let q = db
       .from(table)
       .select(columns)
-      .order("created_at", { ascending: false })
+      .order(orderColumn, { ascending: false })
       .range(from, from + PAGE_SIZE - 1)
       .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
     if (opts.eq) q = q.eq(opts.eq.column, opts.eq.value);
@@ -124,9 +131,11 @@ export async function GET(request: Request) {
   let paidDbReady = true;
   let paidUsers: Set<string> | null = null;
   try {
+    // member_entitlements 에는 created_at 이 없고 started_at 이 이용권 시작 시각입니다.
     const ent = await readAll("member_entitlements", "user_id, plan, started_at", {
       since,
       sinceColumn: "started_at",
+      orderColumn: "started_at",
     });
     if (ent.error) {
       if (MISSING_TABLE.has(ent.error.code ?? "") || isMissingTable(ent.error.code)) {
