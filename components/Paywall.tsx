@@ -18,9 +18,9 @@ import {
 // 요금제: 라이트 월 29,000원(주력 채널 1곳 집중 최적화) / 프로 월 59,000원(추천 · 4대 채널 올(ALL) 최적화) / VIP 올인원 월 129,000원 → 결제 신청 → /admin 1클릭 승인.
 // 세 플랜 카드는 lib/plans.ts 의 PLAN_CARD_LIST 하나를 랜딩·모달·잠금 안내가 함께 씁니다.
 
-function CouponForm({ onDone }: { onDone?: () => void }) {
+function CouponForm({ onDone, initialCode = "" }: { onDone?: () => void; initialCode?: string }) {
   const auth = useAuth();
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(initialCode.toUpperCase());
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
@@ -110,7 +110,11 @@ function CouponForm({ onDone }: { onDone?: () => void }) {
         있습니다.
       </p>
       <Link
-        href="/login?start=coupon"
+        href={
+          initialCode
+            ? `/login?start=coupon&coupon=${encodeURIComponent(initialCode.toUpperCase())}`
+            : "/login?start=coupon"
+        }
         className="mt-2.5 inline-flex h-10 items-center rounded-xl bg-navy px-4 text-[13px] font-bold text-white"
       >
         로그인하고 초대 쿠폰 입력하기 →
@@ -184,13 +188,17 @@ function PlanRequestButton({ plan }: { plan: PlanKey }) {
 export function PaywallHost() {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
+  // 진단 결과 버튼처럼 쿠폰 코드를 들고 들어오면 입력칸에 미리 채웁니다(복사·붙여넣기 없음).
+  const [couponCode, setCouponCode] = useState("");
   const [registered, setRegistered] = useState(false);
   const ent = useEntitlement();
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onOpen = (e: Event) => {
-      setReason((e as CustomEvent<{ reason?: string }>).detail?.reason ?? "");
+      const detail = (e as CustomEvent<{ reason?: string; couponCode?: string }>).detail;
+      setReason(detail?.reason ?? "");
+      setCouponCode((detail?.couponCode ?? "").trim().toUpperCase());
       setRegistered(false);
       setOpen(true);
     };
@@ -273,7 +281,11 @@ export function PaywallHost() {
           </div>
         ) : (
           <div className="mt-4">
-            <CouponForm onDone={() => setRegistered(true)} />
+            <CouponForm
+              key={couponCode || "none"}
+              initialCode={couponCode}
+              onDone={() => setRegistered(true)}
+            />
           </div>
         )}
 

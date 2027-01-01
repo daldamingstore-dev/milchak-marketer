@@ -10,6 +10,7 @@ import {
   DnaTypeProfile,
 } from "@/components/DnaEncyclopedia";
 import { StartCta, SubscribeButton } from "@/components/landing/LandingClient";
+import CouponSourceGuide, { INSTA_COUPON_CODE } from "@/components/CouponSourceGuide";
 import TrialPreviewBox from "@/components/TrialPreviewBox";
 import CheckupHookResult from "./CheckupHookResult";
 import ScoreDonut from "@/app/history/ScoreDonut";
@@ -698,10 +699,15 @@ function ResultConversionCard() {
             내 홈에서 이어서 쓰기 <span aria-hidden>→</span>
           </Link>
         ) : (
-          <StartCta className="mil-cta-rose inline-flex h-14 w-full items-center justify-center gap-1.5 rounded-2xl px-4 text-[15.5px] font-extrabold whitespace-nowrap transition active:scale-[0.99]">
+          <StartCta
+            coupon={INSTA_COUPON_CODE}
+            className="mil-cta-rose inline-flex h-14 w-full items-center justify-center gap-1.5 rounded-2xl px-4 text-[15.5px] font-extrabold whitespace-nowrap transition active:scale-[0.99]"
+          >
             결과 저장하고 7일 먼저 써 보기 <span aria-hidden>→</span>
           </StartCta>
         )}
+        {/* 쿠폰 출처 안내 — 인스타 DM에서 받은 7일 무료 쿠폰임을 먼저 알립니다 (2027-01-01) */}
+        {!active && <CouponSourceGuide />}
         <div className="mt-3 flex flex-col items-center gap-1.5 text-[12.5px]">
           <SubscribeButton
             plan="pro"

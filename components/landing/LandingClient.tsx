@@ -185,12 +185,15 @@ export function LockedCopyButton({
 }
 
 /** 랜딩 CTA 버튼 — 비로그인은 /login?start=coupon, 로그인 상태면 쿠폰 모달 */
+// coupon 을 넘기면 그 쿠폰 코드가 가입·쿠폰 입력 화면에 자동으로 채워집니다(2027-01-01).
 export function StartCta({
   children,
   className = "",
+  coupon,
 }: {
   children: React.ReactNode;
   className?: string;
+  coupon?: string;
 }) {
   const auth = useAuth();
   const ent = useEntitlement();
@@ -203,13 +206,16 @@ export function StartCta({
       );
     }
     return (
-      <button type="button" onClick={() => openPaywall()} className={className}>
+      <button type="button" onClick={() => openPaywall(undefined, coupon)} className={className}>
         {children}
       </button>
     );
   }
+  const href = coupon
+    ? `/login?start=coupon&coupon=${encodeURIComponent(coupon)}`
+    : "/login?start=coupon";
   return (
-    <a href="/login?start=coupon" className={className}>
+    <a href={href} className={className}>
       {children}
     </a>
   );

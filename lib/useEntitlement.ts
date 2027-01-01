@@ -101,8 +101,15 @@ export function useEntitlement(): Entitlement & { refresh: () => Promise<Entitle
   return { ...state, refresh };
 }
 
-/** 쿠폰·요금제 안내 모달을 엽니다. reason 은 모달 위 짧은 안내 문구. */
-export function openPaywall(reason = "이 기능은 유료 구독자 또는 초대 쿠폰으로 체험 중인 계정에서 열려요."): void {
+/** 쿠폰·요금제 안내 모달을 엽니다. reason 은 모달 위 짧은 안내 문구, couponCode 는 쿠폰 입력칸에 미리 채울 코드. */
+export function openPaywall(
+  reason = "이 기능은 유료 구독자 또는 초대 쿠폰으로 체험 중인 계정에서 열려요.",
+  couponCode?: string,
+): void {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent(PAYWALL_EVENT, { detail: { reason } }));
+  window.dispatchEvent(
+    new CustomEvent(PAYWALL_EVENT, {
+      detail: { reason, couponCode: (couponCode ?? "").trim().toUpperCase() },
+    }),
+  );
 }

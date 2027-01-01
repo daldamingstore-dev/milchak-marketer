@@ -258,13 +258,16 @@ export default function HomeView() {
   }, []);
 
   // 로그인 직후 ?coupon=1 로 오면 쿠폰 입력 모달을 바로 열어 줍니다.
+  // ?coupon=INSTA-E5XYCJ 처럼 쿠폰 코드를 들고 오면 그 코드를 입력칸에 미리 채워 열어 줍니다(2027-01-01).
   useEffect(() => {
     if (ent.status !== "locked" || openedCoupon.current) return;
     try {
-      if (new URLSearchParams(window.location.search).get("coupon") === "1") {
-        openedCoupon.current = true;
-        openPaywall("초대 쿠폰 코드를 입력하면 내 가게로 모든 기능이 열려요.");
-      }
+      const coupon = (new URLSearchParams(window.location.search).get("coupon") ?? "").trim();
+      if (!coupon) return;
+      openedCoupon.current = true;
+      const reason = "초대 쿠폰 코드를 입력하면 내 가게로 모든 기능이 열려요.";
+      if (coupon !== "1") openPaywall(reason, coupon);
+      else openPaywall(reason);
     } catch {
       // ignore
     }

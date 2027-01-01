@@ -472,49 +472,15 @@ function FlywheelCard() {
         </span>
       </div>
 
-      <div className="relative mx-auto mt-2.5 h-[156px] w-[156px]">
-        <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden>
-          <defs>
-            <linearGradient id="fw-ring" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#FF66B5" />
-              <stop offset="52%" stopColor="#F2A6BE" />
-              <stop offset="100%" stopColor="#E8B89A" />
-            </linearGradient>
-          </defs>
-          <circle cx="60" cy="60" r="45" fill="none" stroke="#F7E6EE" strokeWidth="7" />
-          <circle
-            cx="60"
-            cy="60"
-            r="45"
-            fill="none"
-            stroke="url(#fw-ring)"
-            strokeWidth="7"
-            strokeLinecap="round"
-            strokeDasharray="236 47"
-            transform="rotate(-90 60 60)"
-          />
-          <path d="M86.8 23.5 L78.6 23.9 L83.1 16.1 Z" fill="#E8B89A" />
-        </svg>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[26px] leading-none font-extrabold text-[#B42A6C]">↻</span>
-          <span className="mt-0.5 text-[10.5px] leading-none font-bold text-[#7A6787]">매주 반복</span>
-        </div>
-        {["①", "②", "③", "④", "⑤", "⑥", "⑦"].slice(0, steps).map((n, i) => {
-          const rad = ((-90 + i * (360 / steps)) * Math.PI) / 180;
-          const left = 50 + 37.5 * Math.cos(rad);
-          const top = 50 + 37.5 * Math.sin(rad);
-          return (
-            <span
-              key={n}
-              aria-hidden
-              className="absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[12px] leading-none font-extrabold text-[#B42A6C] shadow-[0_2px_6px_-2px_rgba(36,18,54,0.3)]"
-              style={{ left: `${left}%`, top: `${top}%` }}
-            >
-              {n}
-            </span>
-          );
-        })}
-      </div>
+      {/* 2027-01-01 확정 v9 인포그래픽 — 기존 CSS 7노드 원형 링 자리를 대신합니다. */}
+      <img
+        src="/images/flywheel_6step_v9.png"
+        alt="밀착마케터 6단계 성장 루프"
+        width={1080}
+        height={1080}
+        data-flywheel-img
+        className="w-full max-w-[420px] mx-auto mt-3 rounded-2xl"
+      />
 
       <ol className="mt-3 flex flex-col gap-1.5 text-[12.5px] leading-[1.5] font-semibold tracking-[-0.01em] text-ink break-keep">
         {Q19_FLYWHEEL_LINES.map((line) => (

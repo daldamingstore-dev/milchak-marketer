@@ -50,7 +50,15 @@ function LandingStepsCard() {
           진단하고, 고치고, 다시 확인해요
         </span>
       </div>
-      <ol className="relative mt-1">
+      <img
+        src="/images/flywheel_6step_v9.png"
+        alt="밀착마케터 6단계 성장 루프"
+        width={1080}
+        height={1080}
+        data-landing-flywheel
+        className="w-full max-w-[420px] mx-auto mt-2.5 rounded-2xl"
+      />
+      <ol className="relative mt-3">
         <span
           aria-hidden
           className="absolute top-4 bottom-[18px] left-[13px] w-0.5 rounded-sm"

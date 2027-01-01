@@ -1,6 +1,7 @@
 "use client";
 
 import { StartCta, SubscribeButton } from "@/components/landing/LandingClient";
+import CouponSourceGuide, { INSTA_COUPON_CODE } from "@/components/CouponSourceGuide";
 import TrialPreviewBox from "@/components/TrialPreviewBox";
 import {
   AREA_LABEL,
@@ -243,9 +244,14 @@ export default function CheckupHookResult({ record }: { record: CheckupRecord })
       >
         {/* 왜 눌러야 하는지(7일 동안 열리는 것) 4줄 미리보기 (2027-01-01 추가) */}
         <TrialPreviewBox className="mb-3 w-full" />
-        <StartCta className="mil-grad-brand inline-flex h-14 w-full items-center justify-center gap-1 rounded-[18px] px-3 text-[15px] font-extrabold tracking-[-0.03em] whitespace-nowrap text-[#2B0A1B] shadow-[0_12px_24px_-10px_rgba(255,102,181,0.55),inset_0_1px_0_rgba(255,255,255,0.45)] transition active:scale-[0.99]">
+        <StartCta
+          coupon={INSTA_COUPON_CODE}
+          className="mil-grad-brand inline-flex h-14 w-full items-center justify-center gap-1 rounded-[18px] px-3 text-[15px] font-extrabold tracking-[-0.03em] whitespace-nowrap text-[#2B0A1B] shadow-[0_12px_24px_-10px_rgba(255,102,181,0.55),inset_0_1px_0_rgba(255,255,255,0.45)] transition active:scale-[0.99]"
+        >
           INSTA-E5XYCJ로 7일 무료 열고 다 보기 <span aria-hidden>→</span>
         </StartCta>
+        {/* 쿠폰 출처 안내 — 인스타 DM에서 받은 7일 무료 쿠폰임을 먼저 알립니다 (2027-01-01) */}
+        <CouponSourceGuide className="mt-2.5 w-full" />
         <p className="mt-2.5 text-center text-[12px] leading-[1.2] font-medium tracking-[-0.005em] text-[#F6DCE7]">
           카드 등록 0원 · 자동결제 없음
         </p>

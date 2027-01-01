@@ -23,11 +23,17 @@ import { useAuth } from "@/lib/supabase/useAuth";
 
 // 로그인 뒤 돌아갈 곳. 앱 안 경로만 허용합니다. 기본은 새 홈(/home)이고,
 // ?start=coupon 이면 홈에서 쿠폰 입력 모달이 바로 열립니다. ?plan=pro 면 /pricing?plan=pro 로.
+// ?coupon=INSTA-E5XYCJ 처럼 쿠폰 코드를 들고 오면 홈에서 그 코드가 미리 입력된 모달이 열립니다(2027-01-01).
 function nextPath(): string {
   const params = new URLSearchParams(window.location.search);
   const next = params.get("next") ?? "";
   if (next.startsWith("/") && !next.startsWith("//")) return next;
-  if (params.get("start") === "coupon") return "/home?coupon=1";
+  const coupon = (params.get("coupon") ?? "").trim();
+  if (params.get("start") === "coupon" || coupon) {
+    return coupon && coupon !== "1"
+      ? `/home?coupon=${encodeURIComponent(coupon)}`
+      : "/home?coupon=1";
+  }
   const plan = params.get("plan");
   if (isPaidPlan(plan)) return `/pricing?plan=${plan}`;
   return "/home";
@@ -90,6 +96,8 @@ export default function LoginForm() {
   // 막 가입한 사람은 가게 인터뷰부터 시작합니다.
   const justSignedUp = useRef(false);
   const [startCoupon, setStartCoupon] = useState(false);
+  // 쿠폰 코드를 들고 들어오면 로그인·가입 직후 쿠폰 입력칸에 자동으로 채웁니다.
+  const [couponParam, setCouponParam] = useState("");
   // ?plan=pro (랜딩·요금제의 [구독하기] 후) · ?ref=MING-XXXX (친구 초대 링크)
   const [planParam, setPlanParam] = useState<PlanKey | null>(null);
   const [referralCode, setReferralCode] = useState("");
@@ -100,7 +108,13 @@ export default function LoginForm() {
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      setStartCoupon(params.get("start") === "coupon");
+      const coupon = (params.get("coupon") ?? "").trim();
+      if (coupon && coupon !== "1") {
+        setCouponParam(coupon.toUpperCase());
+        setStartCoupon(true);
+      } else {
+        setStartCoupon(params.get("start") === "coupon" || coupon === "1");
+      }
       const plan = params.get("plan");
       if (isPaidPlan(plan)) setPlanParam(plan);
       const ref = normalizeReferralCode(params.get("ref") ?? "");
@@ -145,9 +159,9 @@ export default function LoginForm() {
   useEffect(() => {
     if (auth.status === "in" && !recovery)
       router.replace(
-        justSignedUp.current && !planParam ? "/interview" : nextPath(),
+        justSignedUp.current && !planParam && !couponParam ? "/interview" : nextPath(),
       );
-  }, [auth.status, router, recovery, planParam]);
+  }, [auth.status, router, recovery, planParam, couponParam]);
 
   const passwordShort = password.length > 0 && password.length < MIN_PASSWORD;
   const basicsOk = email.trim().length > 0 && password.length >= MIN_PASSWORD;
@@ -416,8 +430,16 @@ export default function LoginForm() {
       </p>
       {startCoupon && (
         <p className="mt-3 rounded-xl border border-mint/40 bg-mint-soft px-4 py-3 text-[13px] leading-relaxed text-mint-strong">
-          <b>초대 쿠폰으로 7일 무료 체험</b>을 시작하시나요? 로그인하면 쿠폰 번호를 넣는
-          창이 바로 열려요. (계정당 1회 · 카드 등록·자동 결제 0원)
+          <b>초대 쿠폰으로 7일 무료 체험</b>을 시작하시나요?{" "}
+          {couponParam ? (
+            <>
+              로그인하면 쿠폰 번호 <b className="font-mono tracking-wide">{couponParam}</b>가 미리
+              입력된 창이 바로 열려요.
+            </>
+          ) : (
+            <>로그인하면 쿠폰 번호를 넣는 창이 바로 열려요.</>
+          )}{" "}
+          (계정당 1회 · 카드 등록·자동 결제 0원)
         </p>
       )}
       {planParam && (
