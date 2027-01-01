@@ -227,18 +227,23 @@ export default function LandingPage() {
             </div>
           </nav>
 
+          {/* 2027-01-01 대표 확정 3줄 카피: ① 문제 → ② 핵심 → ③ 해결책 (한 글자도 임의 변경 금지) */}
           <h1 className="mt-3.5 flex flex-col gap-[3px] lg:mt-16 lg:gap-1.5">
-            <span className="text-[21px] leading-[1.3] font-semibold tracking-[-0.025em] text-white/86 lg:text-[32px]">
-              열심히 올리는데 문의가 없다면?
+            <span className="text-[21px] leading-[1.3] font-semibold tracking-[-0.025em] break-keep text-white/86 lg:text-[32px]">
+              혼자 애쓰는데도 제자리라면,
             </span>
             <span
-              className="w-fit bg-clip-text pb-0.5 text-[35px] leading-[1.24] font-extrabold tracking-[-0.035em] text-transparent lg:text-[58px]"
+              className="w-fit bg-clip-text pb-0.5 text-[35px] leading-[1.24] font-extrabold tracking-[-0.035em] break-keep text-transparent lg:text-[58px]"
               style={{
                 backgroundImage:
                   "linear-gradient(98deg, #FFD3E3 0%, #FFA9CC 38%, #F2A6BE 62%, #E8B89A 100%)",
               }}
             >
-              방향이 달라서입니다.
+              방향에 맞는 시스템이 없어서입니다.
+            </span>
+            <span className="mt-1 text-[13.5px] leading-[1.55] font-medium tracking-[-0.015em] break-keep text-white/74 lg:mt-2.5 lg:text-[18px]">
+              <span className="inline-block">진단 · 실행 · 피드백을 넘어,</span>{" "}
+              <span className="inline-block">다음 전략까지 재설계하는 7단계 성장 루프.</span>
             </span>
           </h1>
         </div>
