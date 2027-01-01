@@ -3,6 +3,7 @@ import { checkAdmin } from "@/lib/admin";
 import { normalizeCheckupProfile } from "@/lib/checkup";
 import { resolveCompassAngle } from "@/lib/compass";
 import { dnaTypeForAngle } from "@/lib/dna";
+import { storeIndustry } from "@/lib/storeInfo";
 import { isMissingTable } from "@/lib/entitlement";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -122,22 +123,52 @@ export async function GET(request: Request) {
 
   // 회원별 최신 진단(나침반 각도·비즈니스 DNA) · AI 사용 · 유입 쿠폰 코드
   const compassByUser = new Map<string, { angle: number | null; dna: string }>();
+  // 전체 합산 통계 재료 (2027-01-01 P4)
+  const aggRows: {
+    userId: string;
+    total: number | null;
+    timing: string;
+    createdAt: string;
+    industry: string;
+  }[] = [];
   try {
-    const { data, error } = await db
+    const q1 = await db
       .from("checkups")
-      .select("user_id, profile, scores, created_at")
+      .select("user_id, profile, scores, total, timing, created_at")
       .order("created_at", { ascending: false })
       .limit(2000)
       .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
+    let data = (q1.data ?? null) as Record<string, unknown>[] | null;
+    let error = q1.error as { code?: string | null; message?: string } | null;
+    if (error && (error.code === "42703" || error.code === "PGRST204")) {
+      // 예전 스키마(일부 열 없음)면 있는 열만 읽습니다.
+      const q2 = await db
+        .from("checkups")
+        .select("user_id, profile, scores, created_at")
+        .order("created_at", { ascending: false })
+        .limit(2000)
+        .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
+      data = (q2.data ?? null) as Record<string, unknown>[] | null;
+      error = q2.error as { code?: string | null; message?: string } | null;
+    }
     if (error) {
       if (!isMissingTable(error.code) && error.code !== "42703" && error.code !== "PGRST204") {
         console.log(`[admin/overview] checkups 조회 실패 reason="${error.code ?? ""} ${error.message}"`);
       }
     } else {
-      for (const r of (data ?? []) as Record<string, unknown>[]) {
+      for (const r of data ?? []) {
         const uid = String(r.user_id ?? "");
-        if (!uid || compassByUser.has(uid)) continue;
         const prof = normalizeCheckupProfile(r.profile);
+        if (uid) {
+          aggRows.push({
+            userId: uid,
+            total: typeof r.total === "number" ? r.total : null,
+            timing: typeof r.timing === "string" ? r.timing : "before",
+            createdAt: String(r.created_at ?? ""),
+            industry: storeIndustry(prof?.store),
+          });
+        }
+        if (!uid || compassByUser.has(uid)) continue;
         if (!prof) {
           compassByUser.set(uid, { angle: null, dna: "" });
           continue;
@@ -153,6 +184,52 @@ export async function GET(request: Request) {
   } catch (e) {
     console.log(`[admin/overview] checkups 조회 실패 reason="${e instanceof Error ? e.message : String(e)}"`);
   }
+
+  // ── 전체 합산 통계 (2027-01-01 P4) ────────────────────────────────
+  // 평균 진단 점수 · 업종 분포 TOP · 재진단 평균 점수 변화폭(있는 경우만) · PDF 발행 총수.
+  const scored = aggRows.filter((r): r is typeof r & { total: number } => r.total !== null);
+  const avgScore = scored.length
+    ? Math.round((scored.reduce((s, r) => s + r.total, 0) / scored.length) * 10) / 10
+    : null;
+  const industryMap = new Map<string, number>();
+  for (const r of aggRows) {
+    const key = r.industry.trim();
+    if (!key) continue;
+    industryMap.set(key, (industryMap.get(key) ?? 0) + 1);
+  }
+  const industryTop = [...industryMap.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "ko"))
+    .slice(0, 3);
+  // 재진단: 회원의 가장 최근 BEFORE와 가장 최근 AFTER가 둘 다 있을 때만 차이를 셉니다.
+  const perUser = new Map<string, { before: number | null; beforeAt: string; after: number | null; afterAt: string }>();
+  for (const r of aggRows) {
+    if (r.total === null) continue;
+    const cur = perUser.get(r.userId) ?? { before: null, beforeAt: "", after: null, afterAt: "" };
+    if (r.timing === "after") {
+      if (cur.after === null || r.createdAt > cur.afterAt) {
+        cur.after = r.total;
+        cur.afterAt = r.createdAt;
+      }
+    } else if (cur.before === null || r.createdAt > cur.beforeAt) {
+      cur.before = r.total;
+      cur.beforeAt = r.createdAt;
+    }
+    perUser.set(r.userId, cur);
+  }
+  const deltas: number[] = [];
+  for (const u of perUser.values()) {
+    if (u.before !== null && u.after !== null) deltas.push(u.after - u.before);
+  }
+  const recheck =
+    deltas.length > 0
+      ? {
+          count: deltas.length,
+          avgDelta: Math.round((deltas.reduce((s, d) => s + d, 0) / deltas.length) * 10) / 10,
+        }
+      : null;
+  const pdfTotal = await countRows("report_logs");
+  const aggregate = { checkupCount: aggRows.length, avgScore, industryTop, recheck, pdfTotal };
 
   const aiTotalByUser = new Map<string, number>();
   const aiMonthByUser = new Map<string, number>();
@@ -219,6 +296,7 @@ export async function GET(request: Request) {
   return json({
     ok: !brandRows.error,
     stats: { brands, diagnoses, aiToday, feedback },
+    aggregate,
     brands: list,
   });
 }

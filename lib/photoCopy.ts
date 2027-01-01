@@ -75,7 +75,7 @@ export function buildFallbackCards(input: PhotoCopyInput): PhotoCardCopy {
   };
 }
 
-/** AI 없이 쓰는 5대 채널 기본 원고 */
+/** AI 없이 쓰는 6대 채널 기본 원고 */
 export function buildFallbackPhotoCopy(input: PhotoCopyInput): PhotoChannelCopy {
   const brand = input.brandName.trim() || "우리 가게";
   const place = input.place.trim();

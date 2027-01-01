@@ -7,6 +7,7 @@ import { BOTTLENECK_TYPES, CHECKUP_QUESTION_MAP } from "@/lib/checkup";
 import { LEAN_CANVAS_QUESTIONS } from "@/lib/leanCanvas";
 import { printFeedbackReport } from "@/lib/feedbackReportHtml";
 import ReportLogsAdmin from "./ReportLogsAdmin";
+import MemberDetailDrawer from "./MemberDetailDrawer";
 import type { BottleneckType, CheckupQuestionId } from "@/types";
 
 // 대표 전용 /admin — 회원 이용권 On/Off · 만료일 연장 · 쿠폰 코드 발급/현황 · 요금제 결제 신청 1클릭 승인.
@@ -651,6 +652,8 @@ export default function BillingAdmin() {
   const [cPrefix, setCPrefix] = useState("");
   const [couponFilter, setCouponFilter] = useState("");
   const [openMemberId, setOpenMemberId] = useState<string | null>(null);
+  /** 회원 1명 360° 상세 서랍 (P4) */
+  const [drawerId, setDrawerId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -971,6 +974,13 @@ export default function BillingAdmin() {
                     <td className="px-3 py-2.5">
                       <p className="font-semibold">{m.name || "(이름 없음)"}</p>
                       <p className="text-[11.5px] text-ink/50">{m.email} · 가입 {fmt(m.createdAt)}</p>
+                      <button
+                        type="button"
+                        onClick={() => setDrawerId(m.id)}
+                        className="mt-1.5 inline-flex h-7 items-center rounded-lg bg-navy px-2.5 text-[11px] font-bold text-mint hover:bg-slate-800"
+                      >
+                        360° 상세 보기
+                      </button>
                     </td>
                     <td className="px-3 py-2.5 align-top">
                       <span className="inline-flex items-center rounded-full bg-[#FDE9F1] px-2 py-0.5 text-[11.5px] font-extrabold whitespace-nowrap text-[#A82A66] tabular-nums">
@@ -1331,6 +1341,12 @@ export default function BillingAdmin() {
 
       {/* 4) 📄 고객 PDF 리포트 발행 기록 (P2 · 018) */}
       <ReportLogsAdmin />
+
+      {/* 회원 1명 360° 상세 서랍 (P4) */}
+      {drawerId && (() => {
+        const m = members.find((x) => x.id === drawerId);
+        return m ? <MemberDetailDrawer member={m} onClose={() => setDrawerId(null)} /> : null;
+      })()}
     </div>
   );
 }

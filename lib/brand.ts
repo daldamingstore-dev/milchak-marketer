@@ -43,7 +43,7 @@ export const STORAGE_KEYS = {
   channelKit: "milchak:channel-kit-v1",
   /** V2 · 가게 링크 30초 진단 마지막 결과 */
   quickLast: "milchak:quick-last-v1",
-  /** V2 · 사진 1장 → 5대 채널 원고 마지막 결과 */
+  /** V2 · 사진 1장 → 6대 채널 원고 마지막 결과 */
   photoLast: "milchak:photo-last-v1",
   /** V2 · 실행 보드(발행 체크·주간 숫자·후기) */
   board: "milchak:board-v1",

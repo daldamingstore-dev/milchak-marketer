@@ -34,7 +34,7 @@ import {
 import type { CheckupLeanCanvas, SavedCompass, WeeklyFeedback, WeeklyTopic } from "@/types";
 import BrandCardMaker from "./BrandCardMaker";
 
-// 콘텐츠 스튜디오: 사진 올리기 → 이번 주 글감(5대 채널) → 카드뉴스 제작기.
+// 콘텐츠 스튜디오: 사진 올리기 → 이번 주 글감(6대 채널) → 카드뉴스 제작기.
 
 const card = "rounded-2xl border border-line bg-white p-5 shadow-sm lg:p-6";
 
@@ -131,7 +131,7 @@ export default function Studio() {
   async function regenerate() {
     if (busy) return;
     setBusy(true);
-    setNotice("새 글감과 5개 채널 원고를 쓰는 중이에요. 30초쯤 걸려요.");
+    setNotice("새 글감과 6개 채널 원고를 쓰는 중이에요. 30초쯤 걸려요.");
     const titles = [...seen, ...snap.weekly.map((t) => t.title)].slice(-12);
     const mem = readStoreMemory();
     const note = todayNote.trim();
@@ -356,8 +356,8 @@ export default function Studio() {
             className="mt-2 h-11 w-full rounded-xl border border-line bg-white px-3 text-[14px] font-semibold outline-none placeholder:text-ink/35 focus:border-mint"
           />
           <p className="mt-1.5 text-[12px] leading-snug text-ink/50">
-            적어 두고 [새 글감 3개 다시 받기]를 누르면 다섯 채널 원고(인스타·스레드·네이버
-            플레이스·당근·구글)에 바로 반영해요.
+            적어 두고 [새 글감 3개 다시 받기]를 누르면 여섯 채널 원고(인스타·스레드·네이버
+            플레이스·네이버 블로그·당근·구글)에 바로 반영해요.
           </p>
         </label>
       </section>

@@ -39,7 +39,7 @@ import {
   readStoreMemory,
 } from "@/lib/storeMemory";
 
-// 사진 1장(또는 한 줄 메모) → 5대 채널 원고 + 카드뉴스 문구.
+// 사진 1장(또는 한 줄 메모) → 6대 채널 원고 + 카드뉴스 문구.
 // 아래 '카드 이미지 4장 자동 만들기'(CardSetMaker)가 문구를 받아 브라우저 Canvas 로 PNG 4장을 그립니다.
 
 const card = "rounded-2xl border border-line bg-white p-5 shadow-sm lg:p-6";
@@ -172,7 +172,7 @@ export default function PhotoView() {
 
   async function run() {
     if (locked) {
-      openPaywall("초대 쿠폰을 입력하면 내 사진으로 5대 채널 원고와 카드뉴스를 만들 수 있어요.");
+      openPaywall("초대 쿠폰을 입력하면 내 사진으로 6대 채널 원고와 카드뉴스를 만들 수 있어요.");
       return;
     }
     if (!canRun) return;
@@ -335,7 +335,7 @@ export default function PhotoView() {
         { key: "daangn", label: "당근 비즈프로필", show: true },
         { key: "google", label: "구글 비즈니스", show: !!copy.google },
         { key: "reels", label: "릴스 큐시트", show: !!copy.reels },
-        { key: "blog", label: "블로그", show: true },
+        { key: "blog", label: "네이버 블로그", show: true },
         { key: "cardnews", label: "카드뉴스 7장", show: cardNewsSlides.length > 0 },
       ]
     : [];
@@ -484,10 +484,10 @@ export default function PhotoView() {
           className="mt-4 h-14 w-full rounded-2xl bg-navy text-[17px] font-bold text-white shadow-sm hover:bg-slate-800 disabled:bg-ink/15 disabled:text-ink/45"
         >
           {locked
-            ? "초대 쿠폰으로 내 사진 5대 채널 원고 만들기 →"
+            ? "초대 쿠폰으로 내 사진 6대 채널 원고 만들기 →"
             : busy
-              ? "사진과 메모를 읽고 5대 채널 원고를 쓰는 중… (최대 1분)"
-              : "📸 5대 채널 원고 + 릴스·카드뉴스 만들기"}
+              ? "사진과 메모를 읽고 6대 채널 원고를 쓰는 중… (최대 1분)"
+              : "📸 6대 채널 원고 + 릴스·카드뉴스 만들기"}
         </button>
         {!locked && !canRun && !busy && (
           <p className="mt-2 text-center text-[13px] text-ink/55">
@@ -496,10 +496,10 @@ export default function PhotoView() {
         )}
         <p className="mt-2 text-center text-[12px] leading-relaxed text-ink/55">
           <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-mint-soft px-2 py-0.5 text-[11px] font-bold text-mint-strong">✓ SEO · GEO · AEO 최적화 반영</span>
-          플랫폼별 글 내용·글자 수·말투를 완전히 분리해 씁니다 (인스타 · 스레드 · 플레이스 · 당근 · 구글 · 블로그 1,200자+)
+          플랫폼별 글 내용·글자 수·말투를 완전히 분리해 씁니다 (인스타 · 스레드 · 네이버 플레이스 · 네이버 블로그(1,200자+) · 당근 · 구글)
         </p>
         <p className="mt-2 text-center text-[13px] text-ink/50">
-          인스타그램 · 스레드 · 네이버 플레이스 · 당근 비즈프로필 · 구글 비즈니스 + 블로그(1,200자+) · 릴스 큐시트 · 카드뉴스 7장
+          인스타그램 · 스레드 · 네이버 플레이스 · 네이버 블로그(1,200자+) · 당근 비즈프로필 · 구글 비즈니스 · 릴스 큐시트 · 카드뉴스 7장
         </p>
       </section>
 
@@ -530,14 +530,14 @@ export default function PhotoView() {
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[20px] font-extrabold">5대 채널 원고가 나왔어요</h2>
+              <h2 className="text-[20px] font-extrabold">6대 채널 원고가 나왔어요</h2>
               <span className="inline-flex items-center gap-1 rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong">
                 ✓ SEO · GEO · AEO 최적화 반영
               </span>
             </div>
             <CopyButton
               text={allCopy}
-              label="5대 채널 원고 전체"
+              label="6대 채널 원고 전체"
               locked={locked}
               className=""
             />
@@ -549,7 +549,7 @@ export default function PhotoView() {
             </p>
           )}
 
-          {/* 5대 채널 · 릴스 · 카드뉴스 탭 */}
+          {/* 6대 채널 · 릴스 · 카드뉴스 탭 */}
           <div
             role="tablist"
             aria-label="채널별 원고"

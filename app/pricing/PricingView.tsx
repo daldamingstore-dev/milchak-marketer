@@ -121,12 +121,15 @@ export default function PricingView() {
           🧭 나침반으로 방향을 잡고,
           <br className="hidden sm:block" /> 🗺️ 매트릭스로 매일 실행하는 밀착마케터
         </h1>
-        {/* 런칭 얼리버드 포지셔닝 배지 (2027-01-01) */}
-        <p className="mt-3 inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl border border-[#E8B89A]/55 bg-[#E8B89A]/[0.14] px-3.5 py-2 text-[12px] leading-snug font-extrabold break-keep text-[#F8D8BF]">
-          <span aria-hidden>🎉</span>
-          {PRICE_ANCHOR.founding}
-          <span className="font-semibold text-white/65">· {PRICE_ANCHOR.foundingNote}</span>
-        </p>
+        {/* 런칭 얼리버드 · 눈에 확 띄는 큰 카드형 배너 (2027-01-01 대표 지시) */}
+        <div className="mt-4 w-full max-w-[560px] rounded-2xl border-2 border-[#F59CC0]/70 bg-gradient-to-r from-[#531942]/80 to-[#2F163D]/90 px-5 py-4 shadow-[0_20px_44px_-24px_rgba(245,156,192,0.75)]">
+          <p className="text-[15.5px] leading-snug font-extrabold tracking-[-0.02em] break-keep text-white sm:text-[17px]">
+            🎉 {PRICE_ANCHOR.founding}
+          </p>
+          <p className="mt-1.5 text-[13px] leading-relaxed font-medium tracking-[-0.01em] break-keep text-[#FCE7F1]">
+            {PRICE_ANCHOR.foundingNote}
+          </p>
+        </div>
         <p className="mt-2.5 max-w-2xl text-[13.5px] leading-relaxed text-white/70">
           요금제를 골라 <b className="text-white">구독하기</b>를 누르면 결제 신청이 접수돼요.
           지금은 카드 등록·자동 결제 없이 대표 확인(1클릭)으로 열리고, 승인 전까지 비용은 0원이에요.

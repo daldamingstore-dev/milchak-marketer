@@ -435,9 +435,9 @@ export default function HomeView() {
       {/* ── 2×2 숏컷 ── */}
       <section aria-label="빠른 기능" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {([
-          { href: "/photo", label: "사진 → 5대 채널", kind: "photo", bg: "linear-gradient(145deg, #FDE4EF, #FFF2F7)", color: "#C0317A" },
+          { href: "/photo", label: "사진 → 6대 채널", kind: "photo", bg: "linear-gradient(145deg, #FDE4EF, #FFF2F7)", color: "#C0317A" },
           { href: "/quick", label: "링크 30초 진단", kind: "link", bg: "linear-gradient(145deg, #FBEDE2, #FFF7F1)", color: "#A86A3E" },
-          { href: "/studio", label: "카드뉴스 200종", kind: "card", bg: "linear-gradient(145deg, #F0E6F5, #FAF5FC)", color: "#5C3A78" },
+          { href: "/studio", label: "카드뉴스 500종", kind: "card", bg: "linear-gradient(145deg, #F0E6F5, #FAF5FC)", color: "#5C3A78" },
           { href: "/chat", label: "고민 상담", kind: "chat", bg: "linear-gradient(145deg, #FDE4EF, #FFF3F8)", color: "#C0317A" },
         ] as const).map((s) => (
           <Link
@@ -632,7 +632,7 @@ export default function HomeView() {
         />
       </section>
 
-      {/* 🗺️ 밀착 매트릭스 · 나침반으로 잡은 방향을 5대 채널 실행표로 */}
+      {/* 🗺️ 밀착 매트릭스 · 나침반으로 잡은 방향을 6대 채널 실행표로 */}
       <MatrixPlanCard angle={point.angle} />
 
       {/* 🎁 친구 초대 → AI 10회 즉시 리셋권 */}
@@ -641,8 +641,8 @@ export default function HomeView() {
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {[
           { href: "/checkup", label: "100점 정밀 진단", desc: "유입·신뢰·전환 점수", emoji: "📊" },
-          { href: "/channel-kit", label: "5대 채널 세팅", desc: "복붙 박스 + 위치 가이드", emoji: "🎯" },
-          { href: "/photo", label: "200종 카드뉴스", desc: "사진 1장 → 원고·카드", emoji: "🖼️" },
+          { href: "/channel-kit", label: "6대 채널 세팅", desc: "복붙 박스 + 위치 가이드", emoji: "🎯" },
+          { href: "/photo", label: "500종 카드뉴스", desc: "사진 1장 → 원고·카드", emoji: "🖼️" },
           { href: "/chat", label: "밀착코치", desc: "가게 기록 기반 질문", emoji: "💬" },
         ].map((q) => (
           <Link

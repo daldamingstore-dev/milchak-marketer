@@ -232,7 +232,7 @@ export default function CheckupHookResult({ record }: { record: CheckupRecord })
         <LockedRow blur={lowQ.improve} title="맞춤 처방전 3가지" />
         <LockedRow
           blur={`1주차 ${primary} 정리 → 2주차 ${second} 소식 → 3주차 후기·사례 → 4주차 재진단`}
-          title="내 5대 채널 4주 실행표"
+          title="내 6대 채널 4주 실행표"
         />
       </section>
 

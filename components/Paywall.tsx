@@ -24,7 +24,7 @@ import {
 
 // 유료 잠금 안내 모달 + 맛보기 배지 + 잠금 화면(쿠폰 입력·요금제 신청).
 // 7일 무료 체험: 코드 입력 → 정확히 7일(쿠폰별 설정 일수, 기본 7일) 이용권 활성화 → 만료일 지나면 자동 잠금.
-// 요금제: 라이트 월 29,000원(주력 채널 1곳 집중 최적화) / 프로 월 59,000원(추천 · 5대 채널 올(ALL) 최적화) / VIP 올인원 월 129,000원 → 결제 신청 → /admin 1클릭 승인.
+// 요금제: 라이트 월 29,000원(주력 채널 1곳 집중 최적화) / 프로 월 59,000원(추천 · 6대 채널 올(ALL) 최적화) / VIP 올인원 월 129,000원 → 결제 신청 → /admin 1클릭 승인.
 // 세 플랜 카드는 lib/plans.ts 의 PLAN_CARD_LIST 하나를 랜딩·모달·잠금 안내가 함께 씁니다.
 
 function CouponForm({ onDone, initialCode = "" }: { onDone?: () => void; initialCode?: string }) {
@@ -531,7 +531,7 @@ export function LockPanel({
       <p className="mt-2 text-[14px] leading-relaxed text-ink/60">{desc}</p>
       <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-[12px] leading-relaxed text-ink/60">
         <b className="text-ink">라이트 월 29,000원</b> · 주력 1채널 집중 · AI 월 100회 /{" "}
-        <b className="text-ink">프로 월 59,000원</b> · 라이트 전체 + 100점 진단표·4주 실행 로드맵 PDF + 5대 채널 최적화
+        <b className="text-ink">프로 월 59,000원</b> · 라이트 전체 + 100점 진단표·4주 실행 로드맵 PDF + 6대 채널 최적화
         + 캡처 수치 자동 피드백 + 매장 2곳 /{" "}
         <b className="text-ink">VIP 129,000원</b> · 프로 전체 + 대표 1:1 서면 확답·카피 첨삭·5쪽 풀 컨설팅 보고서 PDF +
         매장 5곳

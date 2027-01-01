@@ -15,6 +15,15 @@ interface Stats {
   feedback: number | null;
 }
 
+/** 전체 회원 합산 통계 (2027-01-01 P4) · /api/admin/overview 의 aggregate */
+interface Aggregate {
+  checkupCount: number;
+  avgScore: number | null;
+  industryTop: { name: string; count: number }[];
+  recheck: { count: number; avgDelta: number } | null;
+  pdfTotal: number | null;
+}
+
 interface BrandRow {
   id: string;
   name: string;
@@ -35,7 +44,7 @@ type State =
   | { status: "loading" }
   | { status: "forbidden" }
   | { status: "error" }
-  | { status: "ready"; stats: Stats; brands: BrandRow[]; partial: boolean };
+  | { status: "ready"; stats: Stats; brands: BrandRow[]; aggregate: Aggregate | null; partial: boolean };
 
 const card = "rounded-2xl border border-line bg-white shadow-sm";
 
@@ -56,9 +65,20 @@ async function load(): Promise<State> {
   try {
     const res = await fetch("/api/admin/overview", { headers: await authHeader(), cache: "no-store" });
     if (res.status === 401 || res.status === 403) return { status: "forbidden" };
-    const d = (await res.json()) as { ok?: boolean; stats?: Stats; brands?: BrandRow[] };
+    const d = (await res.json()) as {
+      ok?: boolean;
+      stats?: Stats;
+      aggregate?: Aggregate | null;
+      brands?: BrandRow[];
+    };
     if (!d.stats) return { status: "error" };
-    return { status: "ready", stats: d.stats, brands: Array.isArray(d.brands) ? d.brands : [], partial: !d.ok };
+    return {
+      status: "ready",
+      stats: d.stats,
+      aggregate: d.aggregate ?? null,
+      brands: Array.isArray(d.brands) ? d.brands : [],
+      partial: !d.ok,
+    };
   } catch {
     return { status: "error" };
   }
@@ -93,7 +113,7 @@ export default function AdminBoard() {
     );
   }
 
-  const { stats, brands } = state;
+  const { stats, brands, aggregate } = state;
   const tiles = [
     { label: "전체 가입 브랜드", value: stats.brands, unit: "곳" },
     { label: "누적 진단", value: stats.diagnoses, unit: "회" },
@@ -157,12 +177,83 @@ export default function AdminBoard() {
           <div key={t.label} className={`${card} p-5`}>
             <dt className="text-[14px] text-ink/55">{t.label}</dt>
             <dd className="mt-2 text-[30px] leading-none font-bold">
-              {t.value === null ? "–" : t.value.toLocaleString("ko-KR")}
+              {t.value === null ? "-" : t.value.toLocaleString("ko-KR")}
               {t.value !== null && <span className="ml-1 text-[15px] font-semibold text-ink/45">{t.unit}</span>}
             </dd>
           </div>
         ))}
       </dl>
+
+      {/* 전체 회원 합산 통계 (2027-01-01 P4) · 평균 진단 점수 · 업종 분포 TOP · 재진단 평균 변화폭 · PDF 발행 총수 */}
+      <section aria-labelledby="aggregate" className={`${card} p-5`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="aggregate" className="text-[17px] font-bold">
+            전체 회원 합산 통계
+          </h2>
+          <span className="text-[12px] text-ink/45 tabular-nums">
+            회원 진단 {aggregate?.checkupCount ?? 0}건 기준 · 없는 값은 '-'
+          </span>
+        </div>
+        <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="rounded-2xl border border-line bg-bg px-4 py-3">
+            <dt className="text-[12px] font-semibold text-ink/55">평균 진단 점수</dt>
+            <dd className="mt-1.5 text-[24px] leading-none font-extrabold text-ink tabular-nums">
+              {aggregate?.avgScore !== null && aggregate?.avgScore !== undefined ? (
+                <>
+                  {aggregate.avgScore}
+                  <span className="ml-0.5 text-[13px] font-semibold text-ink/45">점</span>
+                </>
+              ) : (
+                "-"
+              )}
+            </dd>
+          </div>
+          <div className="rounded-2xl border border-line bg-bg px-4 py-3">
+            <dt className="text-[12px] font-semibold text-ink/55">업종 분포 TOP</dt>
+            <dd className="mt-1.5 flex flex-col gap-0.5 text-[12px] leading-snug font-semibold text-ink">
+              {aggregate && aggregate.industryTop.length > 0 ? (
+                aggregate.industryTop.map((x, i) => (
+                  <span key={x.name} className="tabular-nums">
+                    {i + 1}위 {x.name} · {x.count}건
+                  </span>
+                ))
+              ) : (
+                <span className="font-normal text-ink/40">아직 진단 기록 없음</span>
+              )}
+            </dd>
+          </div>
+          <div className="rounded-2xl border border-line bg-bg px-4 py-3">
+            <dt className="text-[12px] font-semibold text-ink/55">재진단 평균 점수 변화폭</dt>
+            <dd className="mt-1.5 text-[24px] leading-none font-extrabold text-ink tabular-nums">
+              {aggregate?.recheck ? (
+                <>
+                  {aggregate.recheck.avgDelta > 0 ? "+" : ""}
+                  {aggregate.recheck.avgDelta}
+                  <span className="ml-0.5 text-[13px] font-semibold text-ink/45">점</span>
+                  <span className="ml-1.5 text-[11px] font-semibold text-ink/45">
+                    재진단 {aggregate.recheck.count}명
+                  </span>
+                </>
+              ) : (
+                <span className="text-[13px] font-semibold text-ink/40">아직 재진단 기록 없음</span>
+              )}
+            </dd>
+          </div>
+          <div className="rounded-2xl border border-line bg-bg px-4 py-3">
+            <dt className="text-[12px] font-semibold text-ink/55">PDF 발행 총수</dt>
+            <dd className="mt-1.5 text-[24px] leading-none font-extrabold text-ink tabular-nums">
+              {aggregate?.pdfTotal !== null && aggregate?.pdfTotal !== undefined ? (
+                <>
+                  {aggregate.pdfTotal.toLocaleString("ko-KR")}
+                  <span className="ml-0.5 text-[13px] font-semibold text-ink/45">건</span>
+                </>
+              ) : (
+                "-"
+              )}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
       <section aria-labelledby="brands" className={card}>
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
@@ -214,10 +305,10 @@ export default function AdminBoard() {
                     </td>
                     <td className="px-3 py-3">
                       <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[12px] font-semibold text-slate-700">
-                        {b.industry || "–"}
+                        {b.industry || "-"}
                       </span>
                     </td>
-                    <td className="px-3 py-3 text-ink/70">{b.area || "–"}</td>
+                    <td className="px-3 py-3 text-ink/70">{b.area || "-"}</td>
                     <td className="px-3 py-3 text-ink/70">{b.owner}</td>
                     <td className="px-3 py-3">
                       <p className="text-[12.5px] font-semibold text-ink">

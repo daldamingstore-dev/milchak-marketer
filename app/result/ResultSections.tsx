@@ -116,8 +116,8 @@ export function MatrixSection({
 
   if (!matrix) {
     return (
-      <section aria-label="밀착 매트릭스 · 5대 채널 실행표" className={className}>
-        <Title no={1} title="밀착 매트릭스 · 5대 채널 실행표" />
+      <section aria-label="밀착 매트릭스 · 6대 채널 실행표" className={className}>
+        <Title no={1} title="밀착 매트릭스 · 6대 채널 실행표" />
         <p className="mt-1 text-[13px] text-ink/45">
           밀착 매트릭스 — 가로축(동네 상권 ↔ 온라인 확장) × 세로축(실력·검증 ↔ 분위기·감성) 4분면
         </p>
@@ -135,17 +135,17 @@ export function MatrixSection({
   ].join("\n");
   return (
     <section
-      aria-label="밀착 매트릭스 · 5대 채널 실행표"
+      aria-label="밀착 매트릭스 · 6대 채널 실행표"
       className={className}
     >
       <Title
         no={1}
-        title="밀착 매트릭스 · 5대 채널 실행표"
+        title="밀착 매트릭스 · 6대 채널 실행표"
         example={example}
         right={<CopyButton text={planText} label="채널 처방 전체" />}
       />
       <p className="mt-1 text-[13px] text-ink/45">
-        밀착 나침반으로 방향을 잡고, 4분면(동네 상권 ↔ 온라인 확장 × 실력·검증 ↔ 분위기·감성)에 맞춰 5대 채널에 무엇을 채울지 정리했어요
+        밀착 나침반으로 방향을 잡고, 4분면(동네 상권 ↔ 온라인 확장 × 실력·검증 ↔ 분위기·감성)에 맞춰 6대 채널에 무엇을 채울지 정리했어요
       </p>
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {/* 2×2 나침반 도표 */}
@@ -508,7 +508,7 @@ export function ProfileSection({
   );
 }
 
-// 4) 이번 주 글감 3개 × 5대 채널 탭(예전 결과는 있는 채널만)
+// 4) 이번 주 글감 3개 × 6대 채널 탭(예전 결과는 있는 채널만)
 export function WeeklySection({
   topics,
   example,

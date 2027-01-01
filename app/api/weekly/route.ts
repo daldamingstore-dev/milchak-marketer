@@ -13,7 +13,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { getRemaining, limitMessageFor, logUsage } from "@/lib/usage";
 import type { StatementBrand, WeeklyTopic } from "@/types";
 
-// 콘텐츠 스튜디오: 새 글감 3개 × 5대 채널 원고(+ 카드뉴스 문구).
+// 콘텐츠 스튜디오: 새 글감 3개 × 6대 채널 원고(+ 카드뉴스 문구).
 // POST { brand?, photo?: dataURL, exclude?: string[], leanCanvas?, feedback? }
 // → { ok, topics, example, remaining, limitReached, message }
 // - 가게 정보: 화면이 보낸 인터뷰 답(brand)이 있으면 그것을, 없으면 DB brands 의 내 행을 씁니다.

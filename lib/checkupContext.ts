@@ -22,7 +22,7 @@ import type {
 } from "@/types";
 
 // /checkup 결과(가게 정보 · 비즈니스 DNA · 비즈니스 캔버스 · 100점 진단 점수)를
-// 결과 리포트(/api/statement) · 5대 채널 세팅(/api/channel-kit) · 주간 글감(/api/weekly) ·
+// 결과 리포트(/api/statement) · 6대 채널 세팅(/api/channel-kit) · 주간 글감(/api/weekly) ·
 // 밀착코치(/api/chat) 프롬프트에 넣는 공용 문장으로 조립합니다. (순수 함수, 서버·브라우저 공용)
 
 export interface CheckupScoreSummary {

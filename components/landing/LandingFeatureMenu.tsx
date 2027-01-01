@@ -81,10 +81,10 @@ const MENU_CARDS: MenuCard[] = [
     badge: "간판·프로필 세팅",
     title: (
       <>
-        밀착 마케팅 매트릭스 · <span className="whitespace-nowrap">5대 채널 세팅</span>
+        밀착 마케팅 매트릭스 · <span className="whitespace-nowrap">6대 채널 세팅</span>
       </>
     ),
-    sub: "인스타 · 네이버 플레이스 · 당근 · 구글",
+    sub: "인스타 · 스레드 · 네이버 플레이스 · 네이버 블로그 · 당근 · 구글",
     desc: "마케팅 매트릭스로 한 번 제대로 맞추는 간판·검색(SEO·GEO·AEO) 최적화",
   },
   {
@@ -92,11 +92,11 @@ const MENU_CARDS: MenuCard[] = [
     no: "03",
     badge: "매일 업로드 글 · 검색/AI 최적화",
     title: "매일 콘텐츠 발행",
-    sub: "인스타 · 블로그 · 스레드 · 당근",
+    sub: "인스타 · 스레드 · 네이버 플레이스 · 네이버 블로그 · 당근 · 구글",
     desc: (
       <>
         사진 1장 올리면 <b className="font-bold text-ink/80">SEO·GEO·AEO 최적화 원고</b>·카드뉴스
-        200종으로 바로 완성
+        500종으로 바로 완성
       </>
     ),
   },
@@ -114,7 +114,13 @@ const MENU_CARDS: MenuCard[] = [
     badge: "1:1 전담 코칭",
     title: "AI 밀착 코치",
     sub: "우리 가게 정보 기반 · 업종별 맞춤 코칭",
-    desc: "내 가게 데이터와 사례를 바탕으로 다음 할 일을 1:1로 물어요.",
+    desc: (
+      <>
+        내 가게 데이터와 사례를 바탕으로
+        <br />
+        다음 할 일을 1:1로 물어요.
+      </>
+    ),
     wide: true,
   },
 ];
@@ -127,7 +133,7 @@ const SHEET_META: Record<
   setup: {
     no: "02",
     badge: "간판·프로필 세팅",
-    title: "밀착 마케팅 매트릭스 · 5대 채널 세팅",
+    title: "밀착 마케팅 매트릭스 · 6대 채널 세팅",
   },
   content: {
     no: "03",
@@ -400,12 +406,14 @@ export default function LandingFeatureMenu() {
             한 번 세팅과 매일 발행,
             <br className="sm:hidden" /> 나눠서 챙겨드려요.
           </h2>
-          <p className="mt-2.5 text-[13.5px] leading-relaxed text-ink/60 sm:text-[14.5px]">
+          <p className="mt-2.5 text-[13.5px] leading-relaxed break-keep text-ink/60 sm:text-[14.5px]">
             <b className="font-bold text-ink/80">밀착 나침반</b> ·{" "}
             <b className="font-bold text-ink/80">밀착 마케팅 매트릭스</b> ·{" "}
-            <b className="font-bold text-ink/80">비즈니스 DNA</b>로 가게 간판을 한 번
-            맞추고, <b className="font-bold text-ink/80">매일 콘텐츠</b>는 SEO·GEO·AEO
-            최적화로 올려요.
+            <b className="font-bold text-ink/80">비즈니스 DNA</b>로
+            <br />
+            가게 간판을 한 번 맞추고, 매일 콘텐츠는
+            <br />
+            SEO·GEO·AEO 최적화로 올려요.
           </p>
         </div>
 
@@ -518,13 +526,13 @@ export default function LandingFeatureMenu() {
                   </div>
                   <div className="mt-6">
                     <p className="text-[12px] font-bold text-mint-strong">
-                      🗺️ 밀착 마케팅 매트릭스 · 4분면별 5대 채널 실행표
+                      🗺️ 밀착 마케팅 매트릭스 · 4분면별 6대 채널 실행표
                     </p>
                     <h3 className="mt-1 text-[18px] leading-snug font-extrabold sm:text-[21px]">
                       동네 상권형 ↔ 온라인 확장형 × 실력·검증형 ↔ 분위기·감성형
                     </h3>
                     <p className="mt-1.5 text-[13px] leading-relaxed text-ink/60">
-                      궁금한 분면을 누르면 5대 채널별 실행 항목과 전략 코멘트가 펼쳐져요.
+                      궁금한 분면을 누르면 6대 채널별 실행 항목과 전략 코멘트가 펼쳐져요.
                     </p>
                   </div>
                   <div className="mt-3">
@@ -544,14 +552,14 @@ export default function LandingFeatureMenu() {
                   </SheetNotice>
 
                   <SheetSubHead
-                    kicker="02 · 5대 채널 최적화 세팅"
+                    kicker="02 · 6대 채널 최적화 세팅"
                     title={
                       <>
                         플랫폼마다 다른 입력 칸에 맞춰,
                         <br className="hidden sm:block" /> 그대로 붙여넣는 세팅 폼
                       </>
                     }
-                    desc="인스타그램·스레드·네이버 플레이스·당근 비즈프로필·구글 비즈니스 프로필. 각 플랫폼의 실제 입력 칸(소개글·대표 키워드·소식·예약 안내)에 맞춘 복붙 박스와 1줄 입력 위치 가이드, 완료 체크박스를 제공합니다."
+                    desc="인스타그램·스레드·네이버 플레이스·네이버 블로그·당근 비즈프로필·구글 비즈니스 프로필. 각 플랫폼의 실제 입력 칸(소개글·대표 키워드·소식·예약 안내)에 맞춘 복붙 박스와 1줄 입력 위치 가이드, 완료 체크박스를 제공합니다."
                   />
 
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -657,7 +665,7 @@ export default function LandingFeatureMenu() {
                           <br className="hidden sm:block" /> 걸리는 간판으로 맞춰 드려요.
                         </>
                       }
-                      desc="인스타그램·스레드·네이버 플레이스·당근 비즈프로필·구글 비즈니스에 들어가는 가게 소개·키워드·소식 칸에 SEO(네이버 검색), GEO(생성형 AI 검색 노출), AEO(답변 엔진 최적화)를 자동 반영하고 화면에 ‘SEO · GEO · AEO 최적화 반영’ 배지를 표시합니다. 플랫폼별 글자 수·말투는 완전히 분리돼요."
+                      desc="인스타그램·스레드·네이버 플레이스·네이버 블로그·당근 비즈프로필·구글 비즈니스에 들어가는 가게 소개·키워드·소식 칸에 SEO(네이버 검색), GEO(생성형 AI 검색 노출), AEO(답변 엔진 최적화)를 자동 반영하고 화면에 ‘SEO · GEO · AEO 최적화 반영’ 배지를 표시합니다. 플랫폼별 글자 수·말투는 완전히 분리돼요."
                     />
                     <div className="grid gap-3 md:grid-cols-3">
                       {[
@@ -690,10 +698,12 @@ export default function LandingFeatureMenu() {
                         </div>
                       ))}
                     </div>
-                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                       {[
                         ["인스타그램", "바이오 150자 · 후킹 캡션 · 해시태그 8~10"],
+                        ["스레드", "대화형 3~4줄 · 질문 마무리 · 키워드 5개"],
                         ["네이버 플레이스", "소개글 500자 · 키워드 5개 · 소식글"],
+                        ["네이버 블로그", "본문 1,200자 이상 · 키워드 5개"],
                         ["당근 비즈프로필", "동네 말투 120자 · 소식 400자"],
                         ["구글 비즈니스", "업체 설명 750자 · 새 소식 500자"],
                       ].map(([c, spec]) => (
@@ -723,23 +733,25 @@ export default function LandingFeatureMenu() {
                   </SheetNotice>
 
                   <SheetSubHead
-                    kicker="03 · 매일 업로드 글 · 카드뉴스 템플릿 200종"
+                    kicker="03 · 매일 업로드 글 · 카드뉴스 템플릿 500종"
                     title={
                       <>
                         업종 · 계절 · 분위기를 고르면{" "}
-                        <span className="text-rose-strong">200종</span> 카드뉴스가
+                        <span className="text-rose-strong">500종</span> 카드뉴스가
                         <br className="hidden sm:block" /> 브라우저에서 바로 완성돼요.
                       </>
                     }
-                    desc="레이아웃 골격 10종 × 계절·시즌 5종(봄·여름·가을·겨울·이벤트) × 분위기 4종(깔끔·다크·감성·임팩트) = 200종. 업종(외식·카페 / 뷰티·시술 / 강사·전문가 / 쇼핑몰)을 고르면 색감과 추천 문구가 맞춰지고, 문구·색상 실시간 편집과 PNG 4장 일괄 다운로드까지 됩니다."
+                    desc="레이아웃 골격 10종 × 계절·시즌 5종(봄·여름·가을·겨울·이벤트) × 분위기·팔레트 10종(깔끔·따뜻·시크·활기·감성·다크·임팩트·흑백·네이처·럭셔리) = 500종. 업종(외식·카페 / 뷰티·시술 / 강사·전문가 / 쇼핑몰)을 고르면 색감과 추천 문구가 맞춰지고, 내 가게 브랜드 색 1클릭 커스텀·문구·색상 실시간 편집과 PNG 4장 일괄 다운로드까지 됩니다."
                   />
 
-                  <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {[
                       ["인스타그램", "피드·캡션·해시태그"],
-                      ["블로그", "본문 1,200자 이상"],
                       ["스레드", "짧은 대화형 글"],
+                      ["네이버 플레이스", "소식글·리뷰 답글"],
+                      ["네이버 블로그", "본문 1,200자 이상"],
                       ["당근", "동네 소식 글"],
+                      ["구글 비즈니스", "새 소식·업체 정보"],
                     ].map(([c, spec]) => (
                       <div
                         key={c}
@@ -810,7 +822,7 @@ export default function LandingFeatureMenu() {
                     4:5) / 1200×900(블로그 4:3) PNG 를 저장합니다.
                   </p>
                   <p className="mt-2 text-center text-[12px] leading-relaxed text-ink/50">
-                    사진 1장으로 만드는 5대 채널 원고는 블로그 본문 1,200자 이상 · 스레드 ·
+                    사진 1장으로 만드는 6대 채널 원고는 블로그 본문 1,200자 이상 · 스레드 ·
                     플레이스 · 당근까지 채널별로 완전히 다르게 쓰고, 매번 SEO·GEO·AEO
                     최적화를 반영해요.
                   </p>
@@ -977,7 +989,13 @@ export default function LandingFeatureMenu() {
                         <span className="text-rose-strong">AI 밀착 코치</span>
                       </>
                     }
-                    desc="내 가게 데이터와 사례를 바탕으로 다음 할 일을 1:1로 물어요."
+                    desc={
+                      <>
+                        내 가게 데이터와 사례를 바탕으로
+                        <br />
+                        다음 할 일을 1:1로 물어요.
+                      </>
+                    }
                   />
 
                   <div className="mx-auto max-w-2xl">

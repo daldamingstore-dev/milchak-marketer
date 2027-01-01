@@ -1,11 +1,11 @@
 // 요금제·무료 체험 공통 숫자와 플랜 카드 (서버·브라우저 모두에서 읽는 순수 상수 모음).
 // - 기본 무료 체험 기간은 7일 (대표가 /admin 에서 쿠폰별 7·14·30일 등으로 발급 가능)
 // - AI 호출 한도(원가 방어): 체험 15회 · 라이트 월 100회 · 프로 월 300회 · VIP 월 600회 · 대표 무제한
-// - 200종 카드뉴스 Canvas는 AI를 부르지 않으므로 유료·체험 활성 사용자 무제한
+// - 500종 카드뉴스 Canvas는 AI를 부르지 않으므로 유료·체험 활성 사용자 무제한
 // - 3단계 요금제 (랜딩 요금제 · 페이월 모달 · /admin 승인 플랜 · 실제 화면 권한이 모두 이 파일 하나를 봅니다)
 //   2027-01-01 확정 사다리(중복 없이 '윗칸 전체 +'만 쌓아 올림 · 실제 결제 금액은 정가 그대로):
-//   · 라이트 (월 29,000원): 100점 진단 · 비즈니스 DNA & 밀착 나침반 · 주력 1채널 집중 · AI 월 100회 · 카드뉴스 200종 · 매장 1곳
-//   · 프로 (월 59,000원 · 추천): 라이트 전체 + 100점 진단표 + 4주 실행 로드맵 PDF · 5대 채널(인스타·스레드·네이버·당근·구글) 최적화
+//   · 라이트 (월 29,000원): 100점 진단 · 비즈니스 DNA & 밀착 나침반 · 주력 1채널 집중 · AI 월 100회 · 카드뉴스 500종 · 매장 1곳
+//   · 프로 (월 59,000원 · 추천): 라이트 전체 + 100점 진단표 + 4주 실행 로드맵 PDF · 6대 채널(인스타·스레드·네이버 플레이스·네이버 블로그·당근·구글) 최적화
 //     · 사진 1장 → 업종별 맞춤 디자인 3안 & 전 채널 · 캡처 수치 자동 피드백 · AI 월 300회 · 매장 2곳
 //   · VIP 올인원 (월 129,000원): 프로 전체 + 박미희 대표 직접 1:1 서면 확답 · 카피 첨삭 · 5쪽 VIP 풀 컨설팅 보고서 PDF
 //     · AI 월 600회 · 매장 최대 5곳 관리 (체리피킹 방지를 위해 '밀착 명함'은 별도 단품으로 분리)
@@ -31,7 +31,7 @@ export const PRICE_ANCHOR = {
   cancel: "마케팅 대행 월 100만 원 · 1:1 컨설팅 수십만 원",
   headline: "커피 10잔 값(월 59,000원)으로",
   headlineStrong: "내 가게 전담 마케터 두기!",
-  sub: "라이트 월 29,000원부터 · 사진 1장 → 업종별 맞춤 디자인 3안 · 5대 채널 · 캡처 수치 피드백",
+  sub: "라이트 월 29,000원부터 · 사진 1장 → 업종별 맞춤 디자인 3안 · 6대 채널 · 캡처 수치 피드백",
   founding: "런칭 얼리버드 · 프로 이상 선착순 20명",
   foundingNote: "대표 1:1 서면 점검 + 『AI 비서 밀착과외』 핵심 요약 PDF",
 } as const;
@@ -70,16 +70,16 @@ export const PLAN_CARDS: Record<PlanKey, PlanCard> = {
     desc: "라이트 29,000원으로 먼저 가볍게 시작",
     items: [
       "100점 진단 · 비즈니스 DNA & 밀착 나침반",
-      "주력 1채널 집중 (인스타·스레드·네이버·당근·구글 중 1곳)",
+      "주력 1채널 집중 (인스타·스레드·네이버 플레이스·네이버 블로그·당근·구글 중 1곳)",
       `AI 콘텐츠 월 ${AI_MONTHLY_LIMITS.light}회`,
-      "카드뉴스 200종",
+      "카드뉴스 500종",
       "매장 1곳",
     ],
   },
   pro: {
     key: "pro",
     label: "프로",
-    badge: "5대 채널 올 최적화",
+    badge: "6대 채널 올 최적화",
     recommended: true,
     price: "월 59,000원",
     priceNumber: 59000,
@@ -87,7 +87,7 @@ export const PLAN_CARDS: Record<PlanKey, PlanCard> = {
     inherits: "라이트 전체 +",
     items: [
       "100점 진단표 + 4주 실행 로드맵 PDF",
-      "5대 채널(인스타·스레드·네이버·당근·구글) 최적화",
+      "6대 채널(인스타·스레드·네이버 플레이스·네이버 블로그·당근·구글) 최적화",
       "사진 1장 → 업종별 맞춤 디자인 3안 & 전 채널 원고",
       "캡처 1장 → 수치 자동 피드백",
       `AI 콘텐츠 월 ${AI_MONTHLY_LIMITS.pro}회`,
@@ -123,7 +123,7 @@ export const PLAN_FEATURES = {
 
 /** 플랜별 실제 화면 권한 구분 */
 export interface PlanCapability {
-  /** "primary" = 1순위 주력 채널 1곳만 최적화 · "all" = 5대 채널 전체 */
+  /** "primary" = 1순위 주력 채널 1곳만 최적화 · "all" = 6대 채널 전체 */
   channels: "primary" | "all";
   /** 매월 AI 호출 한도 (null = 제한 없음) */
   monthlyAi: number | null;
@@ -131,7 +131,7 @@ export interface PlanCapability {
   recheckPerMonth: number | null;
   /** 관리 가능한 매장 수 */
   maxStores: number;
-  /** 사진 1장 → 5대 채널 원고·카드 동시 생성 */
+  /** 사진 1장 → 6대 채널 원고·카드 동시 생성 */
   photoFourChannels: boolean;
   /** 주간 성과 피드백 AI 리포트 & 다음 주 자동 처방 */
   weeklyAiReport: boolean;
@@ -148,7 +148,7 @@ const CAP_LIGHT: PlanCapability = {
   maxStores: 1,
   photoFourChannels: false,
   weeklyAiReport: false,
-  cardNewsLabel: "카드뉴스 200종",
+  cardNewsLabel: "카드뉴스 500종",
   vipConcierge: false,
 };
 
@@ -159,7 +159,7 @@ const CAP_PRO: PlanCapability = {
   maxStores: 2,
   photoFourChannels: true,
   weeklyAiReport: true,
-  cardNewsLabel: "카드뉴스 200종 · SEO·GEO·AEO 우선 적용",
+  cardNewsLabel: "카드뉴스 500종 · SEO·GEO·AEO 우선 적용",
   vipConcierge: false,
 };
 
@@ -170,7 +170,7 @@ const CAP_VIP: PlanCapability = {
   vipConcierge: true,
 };
 
-/** 플랜별 권한. 체험(coupon)은 7일 동안 5대 채널 올(ALL) 최적화를 그대로 체험합니다. 대표 계정은 무제한. */
+/** 플랜별 권한. 체험(coupon)은 7일 동안 6대 채널 올(ALL) 최적화를 그대로 체험합니다. 대표 계정은 무제한. */
 export function planCapability(plan: string | null | undefined): PlanCapability {
   if (plan === "light") return CAP_LIGHT;
   if (plan === "pro") return CAP_PRO;
@@ -183,7 +183,7 @@ export function planCapability(plan: string | null | undefined): PlanCapability 
   return CAP_PRO;
 }
 
-/** 플랜 이름 + 배지: "라이트 · 주력 채널 1곳 집중 최적화" / "프로 · 5대 채널 올(ALL) 최적화" / "VIP 올인원 · ..." */
+/** 플랜 이름 + 배지: "라이트 · 주력 채널 1곳 집중 최적화" / "프로 · 6대 채널 올(ALL) 최적화" / "VIP 올인원 · ..." */
 export function planTitle(plan: string | null | undefined): string {
   if (plan === "light") return `${PLAN_CARDS.light.label} · ${PLAN_CARDS.light.badge}`;
   if (plan === "pro") return `${PLAN_CARDS.pro.label} · ${PLAN_CARDS.pro.badge}`;

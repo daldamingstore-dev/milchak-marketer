@@ -6,6 +6,7 @@ import {
   CARD_LAYOUTS,
   CARD_MOODS,
   CARD_SEASONS,
+  QUICK_MOODS,
   TOTAL_CARD_TEMPLATES,
   drawTemplateCard,
   sampleContentFor,
@@ -25,10 +26,10 @@ import { openPaywall } from "@/lib/useEntitlement";
 import { recommendCardIndustry } from "@/lib/designMapping";
 import { readStoreMemory } from "@/lib/storeMemory";
 
-// 카드뉴스 템플릿 200종 모듈형 Canvas 엔진 (만들기 › 사진→5대 채널 원고·카드)
-// 레이아웃 골격 10종 × 계절·시즌 5종 × 분위기 4종 = 200종.
+// 카드뉴스 템플릿 500종 모듈형 Canvas 엔진 (만들기 › 사진→6대 채널 원고·카드)
+// 레이아웃 골격 10종 × 계절·시즌 5종 × 분위기·팔레트 10종 = 500종.
 // 업종 필터(외식·카페 / 뷰티·시술 / 강사·전문가 / 쇼핑몰) + 계절·시즌 + 분위기를 고르고,
-// 문구·포인트 색상을 실시간 편집해 4장(표지→포인트→CTA)을 PNG 로 일괄 저장합니다.
+// 문구·브랜드 색상을 실시간 편집해 4장(표지→포인트→CTA)을 PNG 로 일괄 저장합니다.
 // 잠긴 계정(맛보기)에서는 샘플 '온기제과'로만 미리보고 PNG 저장·복사는 쿠폰 모달을 엽니다.
 
 const field =
@@ -284,19 +285,20 @@ export default function CardSetMaker({
   const filterCount = 10; // 선택한 계절·분위기 조합에서 레이아웃 10종
 
   return (
-    <section aria-label="카드뉴스 템플릿 200종 만들기" className={className}>
+    <section aria-label="카드뉴스 템플릿 500종 만들기" className={className}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mint-soft text-[14px] font-bold text-mint-strong">
           2
         </span>
-        <h2 className="text-[19px] font-extrabold">카드뉴스 템플릿 200종 자동 만들기</h2>
+        <h2 className="text-[19px] font-extrabold">카드뉴스 템플릿 500종 자동 만들기</h2>
         <span className="rounded-full bg-night px-2.5 py-0.5 text-[11px] font-bold text-mint tabular-nums">
-          10 레이아웃 × 5 시즌 × 4 무드 = {TOTAL_CARD_TEMPLATES}종
+          10 레이아웃 × 5 시즌 × 10 무드 = {TOTAL_CARD_TEMPLATES}종
         </span>
       </div>
       <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
-        업종·계절·분위기를 고르면 그 조합의 레이아웃 10종이 나와요. 문구와 포인트 색상을
-        고치면 아래 카드에 바로 반영되고, 4장(표지 → 포인트 → CTA)을 PNG 로 저장합니다.
+        업종·계절·분위기를 고르면 그 조합의 레이아웃 10종이 나와요. 분위기 10종은 배경·대비·포인트 색·제목
+        굵기가 실제로 달라요. 문구와 브랜드 색을 고치면 아래 카드에 바로 반영되고, 4장(표지 → 포인트 → CTA)을
+        PNG 로 저장합니다.
       </p>
       {locked && (
         <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] leading-relaxed text-amber-900">
@@ -363,10 +365,33 @@ export default function CardSetMaker({
         </div>
       </fieldset>
 
-      {/* 필터 3: 분위기 */}
+      {/* 필터 3: 분위기 · 오늘 분위기는? 빠른 4버튼 + 10종 팔레트 */}
       <fieldset className="mt-3">
-        <legend className="text-[12.5px] font-bold text-ink/70">분위기</legend>
-        <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+        <legend className="text-[12.5px] font-bold text-ink/70">분위기 · 팔레트 10종</legend>
+        <p className="mt-2 text-[12px] font-bold text-ink/65">
+          오늘 분위기는? <span className="font-semibold text-ink/45">빠른 선택 4가지</span>
+        </p>
+        <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+          {QUICK_MOODS.map((key) => {
+            const m = CARD_MOODS.find((x) => x.key === key);
+            if (!m) return null;
+            const on = m.key === mood;
+            return (
+              <button
+                key={m.key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setMood(m.key)}
+                className={`h-10 rounded-xl border text-[13px] font-bold transition ${
+                  on ? "border-rose bg-rose text-white shadow-sm" : "border-line bg-white text-ink hover:bg-slate-50"
+                }`}
+              >
+                {m.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-5">
           {CARD_MOODS.map((m) => {
             const on = m.key === mood;
             return (
@@ -430,9 +455,33 @@ export default function CardSetMaker({
         </div>
       </fieldset>
 
-      {/* 포인트 색상 */}
+      {/* 포인트 색상 + 내 가게 브랜드 색 1클릭 커스텀 */}
       <fieldset className="mt-3">
-        <legend className="text-[12.5px] font-bold text-ink/70">포인트 색상 (실시간)</legend>
+        <legend className="flex flex-wrap items-center gap-2 text-[12.5px] font-bold text-ink/70">
+          포인트 색상 (실시간)
+          <span className="font-semibold text-ink/45">내 가게 브랜드 색 1클릭 커스텀</span>
+        </legend>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-navy bg-white px-2.5 text-[11.5px] font-bold text-ink">
+            <input
+              type="color"
+              value={accent ?? CARD_INDUSTRIES.find((i) => i.key === industry)?.accent ?? "#10B981"}
+              onChange={(e) => setAccent(e.target.value)}
+              aria-label="내 가게 브랜드 색 고르기"
+              className="h-5 w-5 cursor-pointer rounded-full border border-black/10 bg-transparent p-0"
+            />
+            내 브랜드 색
+            <span className="font-mono text-[10.5px] font-semibold text-ink/55">{accent ?? "업종 기본"}</span>
+          </label>
+          <button
+            type="button"
+            onClick={() => setAccent(null)}
+            disabled={accent === null}
+            className="inline-flex h-8 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-[11.5px] font-semibold text-ink/65 transition hover:bg-slate-50 disabled:opacity-40"
+          >
+            ↺ 초기화
+          </button>
+        </div>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {ACCENTS.map((a) => {
             const on = a.color === accent;

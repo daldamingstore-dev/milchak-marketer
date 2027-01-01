@@ -1,13 +1,25 @@
-// 카드뉴스 템플릿 200종 모듈형 Canvas 엔진
-// = 레이아웃 골격 10종 × 계절·시즌 5종(봄·여름·가을·겨울·이벤트) × 분위기 4종(깔끔·다크·감성·임팩트)
+// 카드뉴스 템플릿 500종 모듈형 Canvas 엔진
+// = 레이아웃 골격 10종 × 계절·시즌 5종(봄·여름·가을·겨울·이벤트) × 분위기·팔레트 10종
+//   (깔끔·따뜻·시크·활기·감성·다크·임팩트·흑백·네이처·럭셔리) = 500종
 // 업종 필터(외식·카페 / 뷰티·시술 / 강사·전문가 / 쇼핑몰)가 색감과 기본 문구를 맞춰 줍니다.
+// 무드마다 배경·대비·포인트 색·제목 굵기(headingWeight)가 실제로 달라 500종이 겹치지 않습니다.
 // 서버·AI 호출 없이 브라우저 Canvas 로 100% 무료로 그립니다.
 
 import { CARD_RATIOS, type CardRatioKey, type CardSetContent } from "@/lib/cardTemplates";
 
 export type CardIndustryKey = "food" | "beauty" | "expert" | "shop";
 export type CardSeasonKey = "spring" | "summer" | "autumn" | "winter" | "event";
-export type CardMoodKey = "clean" | "dark" | "soft" | "impact";
+export type CardMoodKey =
+  | "clean"
+  | "warm"
+  | "chic"
+  | "vivid"
+  | "soft"
+  | "dark"
+  | "impact"
+  | "mono"
+  | "forest"
+  | "luxury";
 export type CardLayoutKey =
   | "editorial"
   | "band"
@@ -30,6 +42,10 @@ export interface CardPalette {
   accent: string;
   accent2: string;
   dark: boolean;
+  /** 포인트 색(accent) 위에 얹는 글자 색 · 밝은 포인트에는 짙게, 어두운 포인트에는 흰색 */
+  onAccent: string;
+  /** 제목 굵기(700~900) · 무드마다 폰트 느낌을 다르게 합니다 */
+  headingWeight: number;
 }
 
 export const CARD_INDUSTRIES: {
@@ -96,10 +112,19 @@ export const CARD_SEASONS: {
 
 export const CARD_MOODS: { key: CardMoodKey; label: string; desc: string }[] = [
   { key: "clean", label: "깔끔", desc: "화이트 여백 · 잉크 타이포" },
-  { key: "dark", label: "다크", desc: "딥 네이비 · 에메랄드 포인트" },
+  { key: "warm", label: "따뜻", desc: "크림 베이지 · 코랄 포인트" },
+  { key: "chic", label: "시크", desc: "차콜 블랙 · 실버 라인 · 얇은 제목" },
+  { key: "vivid", label: "활기", desc: "비비드 컬러 · 큰 제목" },
   { key: "soft", label: "감성", desc: "시즌 파스텔 · 부드러운 인상" },
+  { key: "dark", label: "다크", desc: "딥 네이비 · 에메랄드 포인트" },
   { key: "impact", label: "임팩트", desc: "강한 업종 컬러 · 큰 타이포" },
+  { key: "mono", label: "흑백", desc: "모노크롬 · 신문 지면 느낌" },
+  { key: "forest", label: "네이처", desc: "딥 그린 · 크림 포인트" },
+  { key: "luxury", label: "럭셔리", desc: "딥 플럼 · 골드 포인트" },
 ];
+
+/** '오늘 분위기는?' 빠른 4버튼 · 깔끔 · 따뜻 · 시크 · 활기 */
+export const QUICK_MOODS: CardMoodKey[] = ["clean", "warm", "chic", "vivid"];
 
 export const CARD_LAYOUTS: {
   key: CardLayoutKey;
@@ -119,7 +144,7 @@ export const CARD_LAYOUTS: {
 ];
 
 export const TOTAL_CARD_TEMPLATES =
-  CARD_LAYOUTS.length * CARD_SEASONS.length * CARD_MOODS.length; // 200
+  CARD_LAYOUTS.length * CARD_SEASONS.length * CARD_MOODS.length; // 10 × 5 × 10 = 500
 
 export interface CardTemplateId {
   layout: CardLayoutKey;
@@ -174,6 +199,90 @@ export function paletteFor(
   const sea = CARD_SEASONS.find((s) => s.key === season) ?? CARD_SEASONS[0];
   const ia = accentOverride || ind.accent;
   const sa = sea.accent;
+  if (mood === "warm") {
+    // 따뜻 · 크림빛 종이 배경 · 코랄로 따뜻하게 기운 포인트
+    return {
+      bg: "#FBF3EA",
+      surface: "#FFF9F3",
+      fg: "#3B2A20",
+      sub: "#8A6A58",
+      accent: mix(ia, "#C2410C", 0.35),
+      accent2: mix(sa, "#C96A4A", 0.5),
+      dark: false,
+      onAccent: "#FFF8F2",
+      headingWeight: 800,
+    };
+  }
+  if (mood === "chic") {
+    // 시크 · 차콜 블랙 · 실버 라인 · 얇은 제목(600)
+    return {
+      bg: "#121216",
+      surface: "#1D1D24",
+      fg: "#F5F5F7",
+      sub: "#A1A1AA",
+      accent: mix(ia, "#C9CBD3", 0.72),
+      accent2: "#E4E4E7",
+      dark: true,
+      onAccent: "#121216",
+      headingWeight: 600,
+    };
+  }
+  if (mood === "vivid") {
+    // 활기 · 밝고 쨍한 업종 컬러 배경 · 가장 굵은 제목(900)
+    return {
+      bg: mix(ia, "#FFFFFF", 0.32),
+      surface: "#FFFFFF",
+      fg: "#1E1145",
+      sub: mix(ia, "#334155", 0.55),
+      accent: ia,
+      accent2: mix(sa, "#F59E0B", 0.4),
+      dark: false,
+      onAccent: "#FFFFFF",
+      headingWeight: 900,
+    };
+  }
+  if (mood === "mono") {
+    // 흑백 · 모노크롬 · 신문 지면 느낌
+    return {
+      bg: "#F4F4F5",
+      surface: "#FFFFFF",
+      fg: "#111113",
+      sub: "#52525B",
+      accent: "#111113",
+      accent2: "#71717A",
+      dark: false,
+      onAccent: "#FFFFFF",
+      headingWeight: 800,
+    };
+  }
+  if (mood === "forest") {
+    // 네이처 · 딥 그린 · 크림 포인트 · 차분한 제목(700)
+    return {
+      bg: "#0E2A22",
+      surface: "#16382C",
+      fg: "#F4F8F3",
+      sub: "#A3C4B3",
+      accent: "#E7D8BC",
+      accent2: mix(sa, "#8FD3B6", 0.5),
+      dark: true,
+      onAccent: "#0E2A22",
+      headingWeight: 700,
+    };
+  }
+  if (mood === "luxury") {
+    // 럭셔리 · 딥 플럼 · 골드 포인트 · 차분한 제목(700)
+    return {
+      bg: "#1B0E2A",
+      surface: "#2A1840",
+      fg: "#FBF1E2",
+      sub: "#C9B6C9",
+      accent: "#E3BE86",
+      accent2: mix(sa, "#F2A6BE", 0.5),
+      dark: true,
+      onAccent: "#1B0E2A",
+      headingWeight: 700,
+    };
+  }
   if (mood === "dark") {
     return {
       bg: "#0A1120",
@@ -183,6 +292,8 @@ export function paletteFor(
       accent: mix(ia, "#FFFFFF", 0.18),
       accent2: mix(sa, "#FFFFFF", 0.25),
       dark: true,
+      onAccent: "#0F172A",
+      headingWeight: 800,
     };
   }
   if (mood === "soft") {
@@ -194,6 +305,8 @@ export function paletteFor(
       accent: sa,
       accent2: ia,
       dark: false,
+      onAccent: "#FFFFFF",
+      headingWeight: 800,
     };
   }
   if (mood === "impact") {
@@ -205,6 +318,8 @@ export function paletteFor(
       accent: "#FFFFFF",
       accent2: mix(sa, "#FFFFFF", 0.35),
       dark: true,
+      onAccent: "#0F172A",
+      headingWeight: 900,
     };
   }
   // clean
@@ -216,6 +331,8 @@ export function paletteFor(
     accent: ia,
     accent2: sa,
     dark: false,
+    onAccent: "#FFFFFF",
+    headingWeight: 800,
   };
 }
 
@@ -260,13 +377,23 @@ interface FitOpts {
   maxHeight?: number;
 }
 
+// 무드별 제목 굵기 · drawTemplateCard 가 레이아웃을 그리는 동안(동기)만 잠깐 바꿔 끼웁니다.
+// 700 이상(제목·강조)만 무드의 headingWeight 로 바뀌고 본문 굵기는 그대로입니다.
+let headingWeightNow: number | null = null;
+function weightFor(weight: number | string): number | string {
+  if (headingWeightNow === null) return weight;
+  const n = Number(weight);
+  if (!Number.isFinite(n) || n < 700) return weight;
+  return headingWeightNow;
+}
+
 function fitText(ctx: CanvasRenderingContext2D, raw: string, o: FitOpts) {
   const text = (raw ?? "").trim();
   const maxSize = Math.max(o.minSize, Math.round(o.maxSize));
   const minSize = Math.max(10, Math.round(o.minSize));
   const mul = o.lineHeight ?? 1.28;
   for (let size = maxSize; size >= minSize; size -= 2) {
-    ctx.font = `${o.weight} ${size}px ${FONT}`;
+    ctx.font = `${weightFor(o.weight)} ${size}px ${FONT}`;
     const lines = text ? clampLines(ctx, text, o.maxWidth, o.maxLines) : [];
     const lh = size * mul;
     if (!o.maxHeight || lines.length * lh <= o.maxHeight || size - 2 < minSize) {
@@ -282,7 +409,7 @@ function drawFit(
   o: FitOpts & { x: number; y: number; color: string; align?: CanvasTextAlign },
 ): number {
   const f = fitText(ctx, raw, o);
-  ctx.font = `${o.weight} ${f.size}px ${FONT}`;
+  ctx.font = `${weightFor(o.weight)} ${f.size}px ${FONT}`;
   ctx.fillStyle = o.color;
   ctx.textAlign = o.align ?? "left";
   ctx.textBaseline = "top";
@@ -579,7 +706,7 @@ function drawEditorial(d: DrawCtx) {
     minSize: 22 * s,
     lineHeight: 1.3,
     maxHeight: bandH * 0.8,
-    color: index === 3 ? (p.dark ? "#0F172A" : "#FFFFFF") : p.fg,
+    color: index === 3 ? p.onAccent : p.fg,
   });
 }
 
@@ -592,7 +719,7 @@ function drawBand(d: DrawCtx) {
   ctx.fillStyle = p.accent;
   ctx.fillRect(0, 0, W, bandH);
   seasonMotif(ctx, W, bandH, s, d.seasonKey, "#FFFFFF");
-  ctx.fillStyle = p.dark ? "#0F172A" : "#FFFFFF";
+  ctx.fillStyle = p.onAccent;
   ctx.font = `700 ${Math.round(20 * s)}px ${FONT}`;
   ctx.fillText(`${d.seasonLabel} · ${t.kicker}`, pad, 58 * s);
   pageMark(ctx, pageText(d), W - pad, 58 * s, s, p.dark ? "rgba(15,23,42,0.7)" : "rgba(255,255,255,0.8)");
@@ -606,7 +733,7 @@ function drawBand(d: DrawCtx) {
     minSize: 46 * s,
     lineHeight: 1.18,
     maxHeight: bandH - 150 * s,
-    color: p.dark ? "#0F172A" : "#FFFFFF",
+    color: p.onAccent,
   });
   // 본문
   let y = bandH + 46 * s;
@@ -638,7 +765,7 @@ function drawFrame(d: DrawCtx) {
   strokeRR(ctx, pad, pad, W - pad * 2, H - pad * 2, 36 * s, p.accent, 4 * s);
   const inner = pad + 34 * s;
   const cw = W - inner * 2;
-  labelChip(ctx, `${d.seasonLabel} · ${t.kicker}`, inner, pad + 38 * s, s, p.accent, "#FFFFFF");
+  labelChip(ctx, `${d.seasonLabel} · ${t.kicker}`, inner, pad + 38 * s, s, p.accent, p.onAccent);
   pageMark(ctx, pageText(d), W - inner, pad + 48 * s, s, p.sub);
 
   // 아치형 사진
@@ -772,7 +899,7 @@ function drawStack(d: DrawCtx) {
   ctx.fillStyle = p.bg;
   ctx.fillRect(0, 0, W, H);
   seasonMotif(ctx, W, H, s, d.seasonKey, p.accent);
-  labelChip(ctx, `${d.seasonLabel} · ${t.kicker}`, pad, 60 * s, s, p.accent, "#FFFFFF");
+  labelChip(ctx, `${d.seasonLabel} · ${t.kicker}`, pad, 60 * s, s, p.accent, p.onAccent);
   pageMark(ctx, pageText(d), W - pad, 68 * s, s, p.sub);
   drawFit(ctx, index === 0 ? t.headline : index === 3 ? "지금 바로 확인하세요" : "핵심 포인트", {
     x: pad,
@@ -979,7 +1106,7 @@ function drawGrid(d: DrawCtx) {
   ctx.fillRect(0, 0, W, H);
   const cw = W - pad * 2;
   const topH = 130 * s;
-  labelChip(ctx, `${d.seasonLabel} · ${t.kicker}`, pad, 56 * s, s, p.accent, "#FFFFFF");
+  labelChip(ctx, `${d.seasonLabel} · ${t.kicker}`, pad, 56 * s, s, p.accent, p.onAccent);
   pageMark(ctx, pageText(d), W - pad, 64 * s, s, p.sub);
   const cellW = (cw - gap) / 2;
   const cellH = (H - pad * 2 - topH - gap * 2) / 2;
@@ -1017,7 +1144,7 @@ function drawGrid(d: DrawCtx) {
     minSize: 24 * s,
     lineHeight: 1.3,
     maxHeight: cellH - 70 * s,
-    color: "#FFFFFF",
+    color: p.onAccent,
   });
   // 타일 4: 포인트 2·3 + CTA
   fillRR(ctx, cells[3].x, cells[3].y, cellW, cellH, 30 * s, p.surface);
@@ -1094,7 +1221,7 @@ function drawTicket(d: DrawCtx) {
     ctx.arc(nx, cardY + cardH * 0.68, 24 * s, 0, Math.PI * 2);
     ctx.fill();
   }
-  labelChip(ctx, `${d.seasonLabel} · ${t.kicker}`, cardX + 54 * s, cardY + 58 * s, s, p.accent, "#FFFFFF");
+  labelChip(ctx, `${d.seasonLabel} · ${t.kicker}`, cardX + 54 * s, cardY + 58 * s, s, p.accent, p.onAccent);
   pageMark(ctx, pageText(d), cardX + cardW - 54 * s, cardY + 68 * s, s, p.sub);
   drawFit(ctx, index === 0 ? t.headline : index === 3 ? "지금 바로 확인하세요" : t.headline, {
     x: W / 2,
@@ -1128,7 +1255,7 @@ function drawTicket(d: DrawCtx) {
   const bh = 104 * s;
   const by = cardY + cardH - bh - 64 * s;
   fillRR(ctx, bx, by, bw, bh, 22 * s, p.accent);
-  drawFit(ctx, t.cta, { x: W / 2, y: by + 34 * s, maxWidth: bw - 40 * s, maxLines: 1, weight: 700, maxSize: 30 * s, minSize: 18 * s, color: "#FFFFFF", align: "center" });
+  drawFit(ctx, t.cta, { x: W / 2, y: by + 34 * s, maxWidth: bw - 40 * s, maxLines: 1, weight: 700, maxSize: 30 * s, minSize: 18 * s, color: p.onAccent, align: "center" });
   footerAccount(ctx, d.c.account || "우리 가게", W / 2, by - 46 * s, s, p.sub, "center");
 }
 
@@ -1175,6 +1302,8 @@ export function drawTemplateCard(ctx: CanvasRenderingContext2D, o: EngineDrawOpt
   const s = W / 1080;
   const sea = CARD_SEASONS.find((x) => x.key === o.season) ?? CARD_SEASONS[0];
   const t = roleTexts(o.content, o.index, sea.titleDefault);
+  // 무드별 제목 굵기(600~900)를 이 카드에만 적용했다가 원래대로 돌립니다.
+  headingWeightNow = p.headingWeight;
   LAYOUT_FN[o.layout]({
     ctx,
     W,
@@ -1189,6 +1318,7 @@ export function drawTemplateCard(ctx: CanvasRenderingContext2D, o: EngineDrawOpt
     t,
     seasonLabel: sea.label,
   });
+  headingWeightNow = null;
   if (o.locked) {
     ctx.fillStyle = "rgba(15,23,42,0.55)";
     rr(ctx, W - 190 * s, H - 62 * s, 150 * s, 40 * s, 20 * s);

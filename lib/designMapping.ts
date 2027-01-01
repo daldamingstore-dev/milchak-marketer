@@ -2,7 +2,7 @@ import { dnaTypeForAngle } from "@/lib/dna";
 import type { CardIndustryKey } from "@/lib/cardNewsEngine";
 
 // ② 업종·DNA → 디자인 3안 자동 매핑 (순수 함수, 서버·브라우저 공용)
-// - CardSetMaker(200종 템플릿): 내 가게 기억 카드의 업종 글에서 업종 필터 기본값을 고릅니다.
+// - CardSetMaker(500종 템플릿): 내 가게 기억 카드의 업종 글에서 업종 필터 기본값을 고릅니다.
 // - CardNewsStudio(업종별 맞춤 디자인 3안): 저장된 나침반 각도(비즈니스 DNA 유형)로 추천 무드 1개를 고릅니다.
 // 두 함수 모두 추천일 뿐이라 화면에서 언제든 수동으로 바꿀 수 있습니다.
 
@@ -122,7 +122,7 @@ const INDUSTRY_RULES: { key: CardIndustryKey; words: string[] }[] = [
   },
 ];
 
-/** 업종 글 → 카드뉴스 200종 업종 필터 key. 맞는 단어가 없으면 null */
+/** 업종 글 → 카드뉴스 500종 업종 필터 key. 맞는 단어가 없으면 null */
 export function recommendCardIndustry(
   industryText: string | null | undefined,
 ): { key: CardIndustryKey; from: string } | null {

@@ -658,7 +658,7 @@ function SummaryScreen({
           href="/photo"
           className="flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl border border-line bg-white px-4 text-[14.5px] font-bold tracking-[-0.02em] whitespace-nowrap text-ink transition hover:border-[#F2A6BE] active:scale-[0.99]"
         >
-          사진 → 5대 채널 만들기 <span aria-hidden>→</span>
+          사진 → 6대 채널 만들기 <span aria-hidden>→</span>
         </Link>
         <button
           type="button"

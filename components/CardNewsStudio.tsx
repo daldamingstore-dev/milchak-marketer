@@ -1038,8 +1038,8 @@ export default function CardNewsStudio({
         </div>
         <p className="mt-2 text-[11.5px] leading-snug text-ink/50">
           {givenSlides && givenSlides.length >= 3
-            ? "AI가 만든 카드뉴스 7장 구조를 그대로 그렸어요. 문구는 위 [사진→5대 채널] 원고에서 복사해 고칠 수 있어요."
-            : "사진 1장과 제목을 넣으면 표지가 완성돼요. 5대 채널 원고를 먼저 만들면 카드뉴스 7장 문구가 자동으로 채워져요."}
+            ? "AI가 만든 카드뉴스 7장 구조를 그대로 그렸어요. 문구는 위 [사진→6대 채널] 원고에서 복사해 고칠 수 있어요."
+            : "사진 1장과 제목을 넣으면 표지가 완성돼요. 6대 채널 원고를 먼저 만들면 카드뉴스 7장 문구가 자동으로 채워져요."}
         </p>
       </div>
     </section>

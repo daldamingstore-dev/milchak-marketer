@@ -31,7 +31,7 @@ const SYSTEM_STEPS: {
   { no: 2, name: "비즈니스 DNA", meta: "16종 중 내 유형", q: "“내 가게는 어떤 체질·유형이지?”", color: "#B2347A", border: "#F1B3CB", bg: "#FFF6F9" },
   { no: 3, name: "밀착 나침반", meta: "1순위 주력 채널", q: "“어느 방향으로 가야 하지?”", color: "#B43D80", border: "#EFB1C4", bg: "#FFF6F8" },
   { no: 4, name: "밀착 매트릭스", meta: "이번 주 실행표", q: "“그래서 오늘 뭘 올리지?”", color: "#B5497C", border: "#EDB2BC", bg: "#FFF6F7" },
-  { no: 5, name: "맞춤 디자인 · 5대 채널", meta: "사진 1장 → 3안", q: "“콘텐츠를 뭘로 만들지?”", color: "#B45B74", border: "#EAB8B2", bg: "#FFF7F5" },
+  { no: 5, name: "맞춤 디자인 · 6대 채널", meta: "사진 1장 → 3안", q: "“콘텐츠를 뭘로 만들지?”", color: "#B45B74", border: "#EAB8B2", bg: "#FFF7F5" },
   { no: 6, name: "캡처 수치 · PDF 피드백", meta: "성과 한눈에", q: "“정말 늘었나?”", color: "#AC6A55", border: "#E8BCA6", bg: "#FFF8F3" },
   { no: 7, name: "다음 전략 재설계 ↻", meta: "매주 다시 진단", q: "“다음 주엔 뭘 바꾸지?”", color: "#9E6438", border: "#E3BC9E", bg: "#FFF9F4" },
 ];
@@ -105,7 +105,7 @@ const PLAN_COMPARE_ROWS: {
   vip: string;
 }[] = [
   { label: "월 요금", light: "2.9만", pro: "5.9만", vip: "12.9만" },
-  { label: "채널", light: "1곳", pro: "5대 채널", vip: "5대 채널" },
+  { label: "채널", light: "1곳", pro: "6대 채널", vip: "6대 채널" },
   { label: "AI 횟수", light: "100회", pro: "300회", vip: "600회" },
   { label: "매장 수", light: "1곳", pro: "2곳", vip: "5곳" },
   { label: "PDF", light: "-", pro: "2쪽 · 로드맵", vip: "5쪽 풀" },
@@ -330,7 +330,7 @@ export default function LandingPage() {
             </p>
             <p className="mt-2 text-center text-[11.5px] leading-[1.5] font-semibold tracking-[-0.015em] text-[#7A6787]">
               <span className="block whitespace-nowrap">진단 → DNA → 나침반 → 매트릭스</span>
-              <span className="block whitespace-nowrap">처방(5대 채널) → 캡처 수치 · 피드백 PDF ↻</span>
+              <span className="block whitespace-nowrap">처방(6대 채널) → 캡처 수치 · 피드백 PDF ↻</span>
             </p>
           </section>
 
@@ -456,12 +456,15 @@ export default function LandingPage() {
                   </tbody>
                 </table>
               </div>
-              <p className="mx-auto mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-[#E8B89A]/50 bg-[#E8B89A]/[0.12] px-3.5 py-1.5 text-[12px] leading-snug font-bold break-keep text-[#F5D3B8]">
-                🎉 {PRICE_ANCHOR.founding}
-              </p>
-              <p className="mx-auto mt-2 text-[11.5px] leading-relaxed break-keep text-white/45">
-                {PRICE_ANCHOR.foundingNote}
-              </p>
+              {/* 런칭 얼리버드 · 눈에 확 띄는 큰 카드형 배너 (2027-01-01 대표 지시) */}
+              <div className="mx-auto mt-4 w-full max-w-[560px] rounded-2xl border-2 border-[#F59CC0]/70 bg-gradient-to-r from-[#531942]/80 to-[#2F163D]/90 px-5 py-4 text-center shadow-[0_20px_44px_-24px_rgba(245,156,192,0.75)]">
+                <p className="text-[15.5px] leading-snug font-extrabold tracking-[-0.02em] break-keep text-white sm:text-[17px]">
+                  🎉 {PRICE_ANCHOR.founding}
+                </p>
+                <p className="mt-1.5 text-[13px] leading-relaxed font-medium tracking-[-0.01em] break-keep text-[#FCE7F1]">
+                  {PRICE_ANCHOR.foundingNote}
+                </p>
+              </div>
             </div>
             <div className="mx-auto grid max-w-5xl grid-cols-1 items-stretch gap-4 md:grid-cols-3">
               {PLAN_CARD_LIST.map((p) => (

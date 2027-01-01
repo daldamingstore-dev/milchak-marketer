@@ -54,6 +54,13 @@ export interface VisionRun<T> {
   reason: string;
 }
 
+/** 후기·DM 캡처 1장에서 뽑은 '내 가게 기억 카드' 1줄 */
+export type MemoryLineKind = "review" | "faq" | "praise";
+export interface MemoryLineReading {
+  line: string;
+  kind: MemoryLineKind;
+}
+
 function readOnboard(raw: string): OnboardReading {
   const d = extractJson(raw) as Record<string, unknown>;
   return {
@@ -225,6 +232,73 @@ export async function readCapture(
   run.ms = Date.now() - startedAt;
   console.log(
     `[vision] provider=${provider} model=${run.model} tokens_in=${run.usage.input} tokens_out=${run.usage.output} ms=${run.ms} kind=${kind} ok=${!!run.value}${run.reason ? ` reason="${run.reason}"` : ""}`,
+  );
+  return run;
+}
+
+// ── 후기·DM 캡처 1장 → '내 가게 기억 카드' 1줄 자동 추출 (2027-01-01 P4) ──────────
+
+const MEMORY_SYSTEM = `당신은 가게 사장님이 보낸 손님 후기·리뷰·DM 캡처에서 '내 가게 기억 카드'에 남길 핵심 1줄을 뽑는 도우미입니다.
+- line: 캡처에 실제로 보이는 손님의 칭찬·후기·자주 묻는 질문을 사장님이 기억 카드에 붙여 둘 수 있는 짧은 한국어 1줄(15~60자).
+  · 화면에 없는 내용은 절대 지어내지 않고, 보이는 글자만 요약합니다.
+  · 이모지·해시태그·계정 아이디·전화번호·주소·계좌번호는 넣지 않습니다.
+- kind: 손님 후기·리뷰 글은 "review", 반복되는 손님 질문은 "faq", 짧은 칭찬 한마디는 "praise".
+- 후기·질문을 찾을 수 없으면 line 은 빈 문자열("")입니다.
+[출력] JSON만.`;
+
+const MEMORY_SCHEMA = {
+  type: "object",
+  properties: {
+    line: STR,
+    kind: { type: "string", enum: ["review", "faq", "praise"] },
+  },
+  required: ["line", "kind"],
+};
+
+function readMemory(raw: string): MemoryLineReading | null {
+  let d: Record<string, unknown> = {};
+  try {
+    d = extractJson(raw) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  const line = str(d.line).replace(/\s+/g, " ").trim().slice(0, 120);
+  if (!line) return null;
+  const kind: MemoryLineKind =
+    d.kind === "faq" ? "faq" : d.kind === "praise" ? "praise" : "review";
+  return { line, kind };
+}
+
+/** 후기·DM 캡처 1장 → 고객 칭찬·후기·자주 묻는 질문 핵심 1줄. 못 읽으면 null. */
+export async function readMemoryLine(image: LlmImage): Promise<VisionRun<MemoryLineReading>> {
+  const startedAt = Date.now();
+  const run: VisionRun<MemoryLineReading> = {
+    value: null,
+    usage: { input: 0, output: 0 },
+    model: process.env.LLM_MODEL || "-",
+    ms: 0,
+    reason: "",
+  };
+  let provider = "gemini";
+  try {
+    const res = await callLlm({
+      system: MEMORY_SYSTEM,
+      user: "이 후기·DM 캡처에서 기억 카드에 남길 핵심 1줄과 종류(review·faq·praise)를 뽑아 주세요.",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      jsonSchema: MEMORY_SCHEMA,
+      images: [image],
+    });
+    provider = res.provider;
+    run.model = res.model;
+    run.usage = res.usage;
+    run.value = readMemory(res.text);
+  } catch (e) {
+    if (e instanceof LlmError) run.usage = e.usage;
+    run.reason = e instanceof Error ? e.message.slice(0, 120) : "알 수 없는 오류";
+  }
+  run.ms = Date.now() - startedAt;
+  console.log(
+    `[memory-parse] provider=${provider} model=${run.model} tokens_in=${run.usage.input} tokens_out=${run.usage.output} ms=${run.ms} ok=${!!run.value}${run.reason ? ` reason="${run.reason}"` : ""}`,
   );
   return run;
 }

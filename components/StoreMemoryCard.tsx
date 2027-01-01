@@ -17,6 +17,14 @@ import {
   type StoreMemory,
 } from "@/lib/storeMemory";
 import { hasDeepIntake, subscribeDeepIntakeChange } from "@/lib/deepIntake";
+import { fileToDataUrl } from "@/lib/photo";
+import { authHeader } from "@/lib/supabase/client";
+
+const CAPTURE_KIND_LABEL: Record<"review" | "faq" | "praise", string> = {
+  review: "손님 후기",
+  faq: "자주 묻는 질문",
+  praise: "손님 칭찬",
+};
 
 // 살아 있는 '내 가게 기억 카드' 미니 카드 (2027-01-01)
 // - 홈에서 확인·편집하고, 매장별(activeStoreId)로 따로 저장됩니다.
@@ -32,6 +40,12 @@ export default function StoreMemoryCard({ className = "" }: { className?: string
   const [note, setNote] = useState("");
   const [saved, setSaved] = useState(false);
   const [deepDone, setDeepDone] = useState(false);
+  // 📷 후기·DM 캡처 1장 → 핵심 1줄 자동 추출 (POST /api/memory/parse)
+  const [captureBusy, setCaptureBusy] = useState(false);
+  const [captureMsg, setCaptureMsg] = useState("");
+  const [captureOpen, setCaptureOpen] = useState(false);
+  const [captureLine, setCaptureLine] = useState("");
+  const [captureKind, setCaptureKind] = useState<"review" | "faq" | "praise">("review");
 
   useEffect(() => {
     let alive = true;
@@ -89,6 +103,52 @@ export default function StoreMemoryCard({ className = "" }: { className?: string
     const next = addMemoryNote(text, "manual");
     setMem(next);
     setNote("");
+    setSaved(true);
+  }
+
+  async function onCaptureFile(file: File | null | undefined) {
+    if (!file) return;
+    setCaptureBusy(true);
+    setCaptureMsg("");
+    setSaved(false);
+    try {
+      const dataUrl = await fileToDataUrl(file, 1280);
+      const res = await fetch("/api/memory/parse", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(await authHeader()) },
+        body: JSON.stringify({ image: dataUrl }),
+      });
+      const d = (await res.json()) as {
+        ok?: boolean;
+        line?: string;
+        kind?: string;
+        message?: string;
+      };
+      if (d.ok && d.line) {
+        setCaptureLine(d.line.slice(0, 120));
+        setCaptureKind(d.kind === "faq" ? "faq" : d.kind === "praise" ? "praise" : "review");
+        setCaptureOpen(true);
+        setCaptureMsg("캡처에서 1줄을 뽑았어요. 확인하거나 고친 뒤 [기억에 추가]를 누르세요.");
+      } else {
+        setCaptureOpen(false);
+        setCaptureMsg(d.message || "캡처를 읽지 못했어요. 아래 칸에 한 줄로 직접 적어 주세요.");
+      }
+    } catch {
+      setCaptureOpen(false);
+      setCaptureMsg("캡처를 읽지 못했어요. 아래 칸에 한 줄로 직접 적어 주세요.");
+    } finally {
+      setCaptureBusy(false);
+    }
+  }
+
+  function saveCapture() {
+    const text = captureLine.trim();
+    if (!text) return;
+    const next = addMemoryNote(text, "capture");
+    setMem(next);
+    setCaptureOpen(false);
+    setCaptureLine("");
+    setCaptureMsg("✓ 캡처에서 뽑은 1줄을 기억 카드에 추가했어요.");
     setSaved(true);
   }
 
@@ -206,6 +266,57 @@ export default function StoreMemoryCard({ className = "" }: { className?: string
             >
               기억에 추가
             </button>
+          </div>
+
+          <div className="mt-2">
+            <label
+              className={`inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#F2A6BE] bg-[#FDF5F8] px-3 py-2 text-[12.5px] font-extrabold tracking-[-0.01em] text-[#A82A66] transition hover:brightness-95 active:scale-[0.99] ${
+                captureBusy ? "opacity-60" : ""
+              }`}
+            >
+              <span aria-hidden>📷</span>
+              {captureBusy ? "캡처를 읽는 중…" : "후기 캡처로 자동 추가"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={captureBusy}
+                className="sr-only"
+                onChange={(e) => {
+                  void onCaptureFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {captureMsg && (
+              <p role="status" className="mt-1.5 text-[11.5px] leading-snug font-semibold text-[#7A6787]">
+                {captureMsg}
+              </p>
+            )}
+            {captureOpen && (
+              <div className="mt-2 rounded-xl border border-[#F2DFE8] bg-[#FFF7FA] p-2.5">
+                <p className="text-[11px] font-bold text-[#A82A66]">
+                  {CAPTURE_KIND_LABEL[captureKind]} · 캡처에서 뽑은 1줄 (고쳐도 돼요)
+                </p>
+                <div className="mt-1.5 flex gap-1.5">
+                  <input
+                    type="text"
+                    value={captureLine}
+                    maxLength={120}
+                    onChange={(e) => setCaptureLine(e.target.value)}
+                    aria-label="캡처에서 뽑은 기억 1줄"
+                    className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-white px-3 text-[13px] font-semibold outline-none focus:border-mint"
+                  />
+                  <button
+                    type="button"
+                    onClick={saveCapture}
+                    disabled={!captureLine.trim()}
+                    className="h-10 shrink-0 rounded-xl bg-navy px-3 text-[12.5px] font-bold text-white disabled:opacity-40"
+                  >
+                    기억에 추가
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="mt-2 flex items-center justify-between gap-2">
