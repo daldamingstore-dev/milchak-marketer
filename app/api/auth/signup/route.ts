@@ -5,6 +5,8 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 // 회원가입: 메일 확인 없이 '확인 완료' 상태로 계정을 만듭니다(서버 비밀 키, 서버에서만).
 // 추가 정보(대표자 이름·업체명·업종·연령대)는 user_metadata 에 저장합니다.
+// 필수 동의(termsAccepted === true): 이용약관 · 개인정보처리방침 · 환불 규정 동의 없이는 가입을 받지 않으며,
+// 동의 시각(terms_accepted_at)을 user_metadata 에 남깁니다(2027-01-01 P0).
 // 로그인은 브라우저가 이어서 signInWithPassword 로 합니다(세션은 여기서 만들지 않음).
 // → { ok, message }   로그에는 이메일·비밀번호를 남기지 않습니다.
 
@@ -54,6 +56,14 @@ export async function POST(request: Request) {
 
   const referralCode = normalizeReferralCode(body.referral_code ?? body.ref ?? "");
 
+  // 필수 동의 체크(클라이언트는 항상 termsAccepted: true 를 보냅니다). 동의 없이는 가입을 받지 않습니다.
+  if (body.termsAccepted !== true) {
+    return json(
+      { ok: false, message: "이용약관, 개인정보처리방침 및 환불 규정에 동의해 주세요." },
+      400,
+    );
+  }
+
   if (!EMAIL_RE.test(email) || email.length > MAX_EMAIL) {
     return json(
       { ok: false, message: "이메일 주소를 다시 확인해 주세요." },
@@ -87,7 +97,7 @@ export async function POST(request: Request) {
       email,
       password,
       email_confirm: true,
-      user_metadata: profile,
+      user_metadata: { ...profile, terms_accepted_at: new Date().toISOString() },
     });
     if (error) {
       const m = `${error.code ?? ""} ${error.message}`.toLowerCase();

@@ -786,6 +786,16 @@ export default function CheckupView() {
         setTiming(latestOf(local, "before") ? "after" : "before");
       }
     });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // 로그인한 회원만 서버에 저장된 진단 기록을 불러와 이 기기 기록과 합칩니다.
+  // (비로그인 상태로 GET /api/checkup 을 부르면 401 이 되어 브라우저 콘솔에 오류가 남으므로 auth.status === "in" 일 때만 호출)
+  useEffect(() => {
+    if (auth.status !== "in") return;
+    let alive = true;
     (async () => {
       try {
         const res = await fetch("/api/checkup", {
@@ -794,10 +804,12 @@ export default function CheckupView() {
         });
         const d = (await res.json()) as { ok?: boolean; checkups?: unknown };
         if (!d.ok || !Array.isArray(d.checkups)) return;
+        const local = readLocalCheckups();
+        const draft = readCheckupDraft();
         const dbList = d.checkups
           .map(readCheckupRecord)
           .filter((r): r is CheckupRecord => r !== null);
-        const merged = mergeRecords(readLocalCheckups(), dbList);
+        const merged = mergeRecords(local, dbList);
         writeLocalCheckups(merged);
         if (!alive) return;
         setRecords(merged);
@@ -814,7 +826,7 @@ export default function CheckupView() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [auth.status]);
 
   // 4단계 입력 중간 상태를 localStorage 에 자동 저장합니다(이탈해도 이어서 작성).
   useEffect(() => {

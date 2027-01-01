@@ -472,10 +472,10 @@ function FlywheelCard() {
         </span>
       </div>
 
-      {/* 2027-01-01 확정 v9 인포그래픽 — 기존 CSS 7노드 원형 링 자리를 대신합니다. */}
+      {/* 2027-01-01 확정 v9 7박스 균일 대칭 인포그래픽(기존 CSS 7노드 원형 링 자리를 대신합니다). */}
       <img
-        src="/images/flywheel_6step_v9.png"
-        alt="밀착마케터 6단계 성장 루프"
+        src="/images/flywheel_7step_v9.png"
+        alt="밀착마케터 7단계 성장 루프"
         width={1080}
         height={1080}
         data-flywheel-img

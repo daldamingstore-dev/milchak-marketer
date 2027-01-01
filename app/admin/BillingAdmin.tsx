@@ -870,6 +870,10 @@ export default function BillingAdmin() {
             라이트 29,000원 · 프로 59,000원(추천) · VIP 올인원 129,000원 · 승인 시 30일 열림
           </span>
         </div>
+        <p className="mt-1.5 text-[12px] leading-relaxed text-ink/50">
+          이메일 원문은 관리자에게만 표시돼요. 입금자명과 이메일을 대조해 입금을 확인한 뒤 승인해
+          주세요.
+        </p>
         {requests.length === 0 ? (
           <p className="mt-3 text-[13.5px] text-ink/55">아직 결제 신청이 없어요.</p>
         ) : (
@@ -891,9 +895,24 @@ export default function BillingAdmin() {
                       {r.status === "pending" ? "대기" : r.status === "approved" ? "승인됨" : "거절"}
                     </span>
                   </p>
-                  <p className="text-[12px] text-ink/55">
-                    {r.email} · {fmt(r.createdAt)}
-                    {r.note ? ` · ${r.note}` : ""}
+                  <p className="mt-1 text-[12px] text-ink/60">
+                    <span className="font-semibold text-ink/45">계정(이메일)</span>{" "}
+                    <span className="font-semibold text-ink/80">{r.email}</span> · {fmt(r.createdAt)}
+                  </p>
+                  <p className="mt-1 inline-flex items-center gap-1.5 text-[12.5px]">
+                    <span className="rounded-md border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[11px] font-extrabold text-amber-900">
+                      입금자명
+                    </span>
+                    <span
+                      data-request-note
+                      className={
+                        r.note
+                          ? "text-[13.5px] font-extrabold text-ink"
+                          : "text-[12px] font-semibold text-ink/35"
+                      }
+                    >
+                      {r.note || "미입력"}
+                    </span>
                   </p>
                 </div>
                 {r.status === "pending" && (

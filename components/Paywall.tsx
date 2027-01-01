@@ -7,6 +7,14 @@ import { authHeader } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/useAuth";
 import { PLAN_CARD_LIST, type PlanKey } from "@/lib/plans";
 import {
+  DEPOSITOR_MAX,
+  DepositSuccessBox,
+  DepositorField,
+  RefundNotice,
+  fetchBankInfo,
+  type BankInfo,
+} from "@/components/DepositPayment";
+import {
   openPaywall,
   PAYWALL_EVENT,
   refreshEntitlement,
@@ -123,28 +131,53 @@ function CouponForm({ onDone, initialCode = "" }: { onDone?: () => void; initial
   );
 }
 
-function PlanRequestButton({ plan }: { plan: PlanKey }) {
+function PlanRequestButton({
+  plan,
+  depositor,
+  onNeedDepositor,
+  onDone,
+}: {
+  plan: PlanKey;
+  depositor: string;
+  onNeedDepositor: () => void;
+  onDone: (r: {
+    plan: PlanKey;
+    depositor: string;
+    bank?: BankInfo | null;
+    message?: string;
+  }) => void;
+}) {
   const auth = useAuth();
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
   async function request() {
     if (busy) return;
+    const name = Array.from(depositor.trim()).slice(0, DEPOSITOR_MAX).join("");
+    if (!name) {
+      onNeedDepositor();
+      return;
+    }
     setBusy(true);
-    setMsg(null);
+    setErr(null);
     try {
       const res = await fetch("/api/payment/request", {
         method: "POST",
         headers: { "content-type": "application/json", ...(await authHeader()) },
-        body: JSON.stringify({ plan }),
+        body: JSON.stringify({ plan, note: name }),
       });
-      const d = (await res.json()) as { ok?: boolean; message?: string };
-      setMsg({
-        kind: d.ok ? "ok" : "err",
-        text: d.message || (d.ok ? "결제 신청을 접수했어요." : "신청을 접수하지 못했어요."),
-      });
+      const d = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        bank?: BankInfo | null;
+      };
+      if (d.ok) {
+        onDone({ plan, depositor: name, bank: d.bank, message: d.message });
+      } else {
+        setErr(d.message || "신청을 접수하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      }
     } catch {
-      setMsg({ kind: "err", text: "연결이 원활하지 않아요. 잠시 뒤 다시 시도해 주세요." });
+      setErr("연결이 원활하지 않아요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }
@@ -170,14 +203,9 @@ function PlanRequestButton({ plan }: { plan: PlanKey }) {
       >
         {busy ? "접수 중…" : "이 플랜으로 결제 신청"}
       </button>
-      {msg && (
-        <p
-          role={msg.kind === "err" ? "alert" : "status"}
-          className={`mt-2 text-[12px] leading-relaxed ${
-            msg.kind === "ok" ? "text-mint-strong" : "text-red-700"
-          }`}
-        >
-          {msg.text}
+      {err && (
+        <p role="alert" className="mt-2 text-[12px] leading-relaxed text-red-700">
+          {err}
         </p>
       )}
     </>
@@ -193,6 +221,18 @@ export function PaywallHost() {
   const [registered, setRegistered] = useState(false);
   const ent = useEntitlement();
   const dialogRef = useRef<HTMLDivElement>(null);
+  // 2027-01-01 P0 결제 신청: 입금자명 · 입금 계좌(환경변수 있을 때만) · 신청 완료 안내
+  const [depositor, setDepositor] = useState("");
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [bank, setBank] = useState<BankInfo | null>(null);
+  const [completed, setCompleted] = useState<{
+    plan: PlanKey;
+    depositor: string;
+    bank: BankInfo | null;
+    message?: string;
+  } | null>(null);
+  const depositorRef = useRef<HTMLInputElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onOpen = (e: Event) => {
@@ -200,11 +240,38 @@ export function PaywallHost() {
       setReason(detail?.reason ?? "");
       setCouponCode((detail?.couponCode ?? "").trim().toUpperCase());
       setRegistered(false);
+      setCompleted(null);
+      setFieldError(null);
       setOpen(true);
     };
     window.addEventListener(PAYWALL_EVENT, onOpen);
     return () => window.removeEventListener(PAYWALL_EVENT, onOpen);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    void fetchBankInfo().then((b) => {
+      if (alive) setBank(b);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [open]);
+
+  function handlePlanDone(r: {
+    plan: PlanKey;
+    depositor: string;
+    bank?: BankInfo | null;
+    message?: string;
+  }) {
+    const b = r.bank === undefined ? bank : r.bank;
+    setBank(b);
+    setCompleted({ plan: r.plan, depositor: r.depositor, bank: b, message: r.message });
+    window.setTimeout(() => {
+      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -304,6 +371,25 @@ export function PaywallHost() {
           <p className="mt-0.5 text-[12px] text-ink/55">
             신청 후 대표 확인(1클릭)으로 열려요. 지금은 카드 등록·자동 결제가 일어나지 않아요.
           </p>
+          <div className="mt-3 rounded-2xl border border-line bg-bg px-3.5 py-3">
+            <p className="text-[12.5px] font-extrabold text-ink">결제 신청 전에 확인해 주세요</p>
+            <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink/55 break-keep">
+              계좌 입금으로 진행돼요. 입금자명을 적고 요금제를 신청해 주세요.
+            </p>
+            <div className="mt-2.5">
+              <DepositorField
+                id="paywall-depositor"
+                value={depositor}
+                onChange={(v) => {
+                  setDepositor(v);
+                  if (fieldError) setFieldError(null);
+                }}
+                inputRef={depositorRef}
+                error={fieldError}
+              />
+            </div>
+            <RefundNotice className="mt-2" />
+          </div>
           <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             {PLAN_CARD_LIST.map((p) => (
               <div
@@ -344,11 +430,32 @@ export function PaywallHost() {
                   ))}
                 </ul>
                 <div className="mt-3">
-                  <PlanRequestButton plan={p.key} />
+                  <PlanRequestButton
+                    plan={p.key}
+                    depositor={depositor}
+                    onNeedDepositor={() => {
+                      setFieldError(
+                        "입금자명을 먼저 적어 주세요. 입금하실 때 표시되는 이름이에요.",
+                      );
+                      depositorRef.current?.focus();
+                      depositorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }}
+                    onDone={handlePlanDone}
+                  />
                 </div>
               </div>
             ))}
           </div>
+          {completed && (
+            <div ref={resultRef} className="mt-3 scroll-mt-4">
+              <DepositSuccessBox
+                plan={completed.plan}
+                depositor={completed.depositor}
+                bank={completed.bank}
+                message={completed.message}
+              />
+            </div>
+          )}
         </div>
         <p className="mt-3 text-[11.5px] leading-relaxed text-ink/45">
           초대 쿠폰은 계정당 1회만 사용할 수 있고, 만료일(기본 7일)이 지나면 자동으로 잠깁니다. 유료 플랜의 AI

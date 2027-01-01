@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { secondaryButton } from "@/components/BottomBar";
 import { PLAN_CARDS, isPaidPlan, type PlanKey } from "@/lib/plans";
@@ -104,6 +105,9 @@ export default function LoginForm() {
   // 비밀번호 재설정 링크로 들어온 상태(새 비밀번호 설정 화면)
   const [recovery, setRecovery] = useState(false);
   const [newPassword, setNewPassword] = useState("");
+  // 회원가입 필수 동의(이용약관 · 개인정보처리방침 · 환불 규정): 체크해야만 가입 요청을 보냅니다(2027-01-01 P0)
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [consentHint, setConsentHint] = useState(false);
 
   useEffect(() => {
     try {
@@ -184,6 +188,15 @@ export default function LoginForm() {
       });
       return;
     }
+    // 회원가입은 약관 동의가 있어야만 진행합니다(미체크 시 제출 차단 + 안내).
+    if (mode === "signup" && !termsAccepted) {
+      setConsentHint(true);
+      setNotice({
+        kind: "error",
+        text: "이용약관, 개인정보처리방침 및 환불 규정에 동의해 주세요.",
+      });
+      return;
+    }
     const supabase = createBrowserSupabase();
     if (!supabase) {
       setNotice({
@@ -217,6 +230,7 @@ export default function LoginForm() {
             email: email.trim(),
             password,
             ...profile,
+            termsAccepted: true,
             ...(referralCode.trim()
               ? { referral_code: referralCode.trim() }
               : {}),
@@ -572,6 +586,64 @@ export default function LoginForm() {
               친구 초대 코드를 넣으면 가입 후 첫 AI +10회 보너스가 자동으로 들어가요.
             </span>
           </label>
+        )}
+
+        {mode === "signup" && (
+          <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+            <label htmlFor="signup-consent" className="flex items-start gap-2.5">
+              <input
+                id="signup-consent"
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => {
+                  setTermsAccepted(e.target.checked);
+                  if (e.target.checked) setConsentHint(false);
+                }}
+                aria-describedby={consentHint && !termsAccepted ? "signup-consent-hint" : undefined}
+                data-signup-consent
+                className="mt-[3px] h-[18px] w-[18px] shrink-0 accent-[#241236]"
+              />
+              <span className="text-[14.5px] leading-[1.6] text-ink/85 break-keep">
+                <b className="font-extrabold text-ink">[필수]</b>{" "}
+                <Link
+                  href="/terms"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-mint-strong underline underline-offset-2"
+                >
+                  이용약관
+                </Link>
+                ,{" "}
+                <Link
+                  href="/privacy"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-mint-strong underline underline-offset-2"
+                >
+                  개인정보처리방침
+                </Link>{" "}
+                및{" "}
+                <Link
+                  href="/refund"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-mint-strong underline underline-offset-2"
+                >
+                  환불 규정
+                </Link>
+                에 동의합니다.
+              </span>
+            </label>
+            {consentHint && !termsAccepted && (
+              <p
+                id="signup-consent-hint"
+                role="alert"
+                className="mt-2 text-[13px] leading-relaxed font-semibold text-red-700"
+              >
+                가입하려면 위 약관에 동의해 주세요.
+              </p>
+            )}
+          </div>
         )}
 
         {notice && (

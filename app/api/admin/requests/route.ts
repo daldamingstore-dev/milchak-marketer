@@ -9,15 +9,11 @@ import { createServerSupabase } from "@/lib/supabase/server";
 // GET  → { ok, dbReady, requests: AdminRequest[] }
 // POST { id, action: "approve" | "reject" } → { ok, dbReady, message }
 // 승인하면 member_entitlements 에 그 요금제로 30일 이용권을 열어 줍니다(추천인 대기 보너스도 현재 기간에 붙임).
+// 이 목록은 ADMIN_EMAILS 인증을 통과한 관리자에게만 돌려주며, 입금자명(note)과 계정을 정확히 대조할 수 있도록
+// 관리자 응답에 한해 이메일 원문을 그대로 포함합니다(비관리자 요청은 위 401·403 에서 먼저 끊깁니다).
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
-
-function maskEmail(v: string): string {
-  const [id, domain] = v.split("@");
-  if (!id || !domain) return "";
-  return `${id.slice(0, 2)}***@${domain}`;
-}
 
 interface AdminRequest {
   id: number;
@@ -64,7 +60,7 @@ export async function GET(request: Request) {
       return {
         id: Number(r.id),
         userId: String(r.user_id ?? ""),
-        email: maskEmail(String(r.email ?? "")),
+        email: String(r.email ?? ""),
         plan,
         planLabel: planLabel(plan),
         price: PRICE[plan],

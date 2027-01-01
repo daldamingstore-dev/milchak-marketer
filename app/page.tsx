@@ -1,5 +1,6 @@
 import Link from "next/link";
 import BrandLogo from "@/components/Logo";
+import SiteFooter from "@/components/SiteFooter";
 import {
   HomeRedirectIfActive,
   StartCta,
@@ -7,12 +8,11 @@ import {
 } from "@/components/landing/LandingClient";
 import LandingFeatureMenu from "@/components/landing/LandingFeatureMenu";
 import { AI_TRIAL_LIMIT, PLAN_CARD_LIST, PRICE_ANCHOR } from "@/lib/plans";
-import { SAMPLE_BRAND } from "@/lib/sample";
 
 // 밀착마케터 랜딩 (/)
 // 2027-01-01 모바일 시안(01_landing_5step_hook_390) 반영:
-// 1단 딥 플럼 히어로(후킹 헤드라인) → 6단계 시스템 카드 → 예시 변화 카드(예시 화면 배지)
-// → 가격 앵커 1줄 → 2분 무료 진단 CTA → (기존) 핵심 기능 메뉴 5칸 시트 · 요금제 · 푸터.
+// 1단 딥 플럼 히어로(후킹 헤드라인) → 7단계 시스템 카드(7박스 균일 대칭 플라이휠) → 예시 변화 카드(예시 화면 배지)
+// → 가격 앵커 1줄 → 2분 무료 진단 CTA → (기존) 핵심 기능 메뉴 5칸 시트 · 요금제 · 사업자 정보 푸터.
 // 기존 요소(초대 쿠폰 7일 시작 · 구독하기 · 요금제 #pricing · 쇼룸 시트)는 그대로 유지합니다.
 
 const GRAD_BRAND = "linear-gradient(100deg, #FF66B5 0%, #F2A6BE 52%, #E8B89A 100%)";
@@ -28,31 +28,32 @@ const SYSTEM_STEPS: {
   bg: string;
 }[] = [
   { no: 1, name: "진단", meta: "100점 · 30초", q: "“우리 가게 지금 몇 점이지?”", color: "#B02C6D", border: "#F4B5CE", bg: "#FFF6FA" },
-  { no: 2, name: "비즈니스 DNA", meta: "16종 중 내 유형", q: "“내 가게는 어떤 체질·유형이지?”", color: "#B4367C", border: "#F0B2C8", bg: "#FFF6F9" },
-  { no: 3, name: "밀착 나침반", meta: "1순위 주력 채널 찾기", q: "“어느 방향으로 가야 하지?”", color: "#B4467E", border: "#EFB0C0", bg: "#FFF6F8" },
-  { no: 4, name: "밀착 매트릭스", meta: "4분면 · 4대 채널 실행표", q: "“그래서 오늘 뭘 올리지?”", color: "#B85E70", border: "#EBB7B0", bg: "#FFF7F5" },
-  { no: 5, name: "처방", meta: "딱 3가지 실행 리스트", q: "“이번 주 뭐부터 고치지?”", color: "#AC6A55", border: "#E8BCA6", bg: "#FFF8F3" },
-  { no: 6, name: "피드백 · 재진단", meta: "Before → After 변화", q: "“정말 늘었나?”", color: "#9E6438", border: "#E3BC9E", bg: "#FFF9F4" },
+  { no: 2, name: "비즈니스 DNA", meta: "16종 중 내 유형", q: "“내 가게는 어떤 체질·유형이지?”", color: "#B2347A", border: "#F1B3CB", bg: "#FFF6F9" },
+  { no: 3, name: "밀착 나침반", meta: "1순위 주력 채널", q: "“어느 방향으로 가야 하지?”", color: "#B43D80", border: "#EFB1C4", bg: "#FFF6F8" },
+  { no: 4, name: "밀착 매트릭스", meta: "이번 주 실행표", q: "“그래서 오늘 뭘 올리지?”", color: "#B5497C", border: "#EDB2BC", bg: "#FFF6F7" },
+  { no: 5, name: "맞춤 디자인 · 5대 채널", meta: "사진 1장 → 3안", q: "“콘텐츠를 뭘로 만들지?”", color: "#B45B74", border: "#EAB8B2", bg: "#FFF7F5" },
+  { no: 6, name: "캡처 수치 · PDF 피드백", meta: "성과 한눈에", q: "“정말 늘었나?”", color: "#AC6A55", border: "#E8BCA6", bg: "#FFF8F3" },
+  { no: 7, name: "다음 전략 재설계 ↻", meta: "매주 다시 진단", q: "“다음 주엔 뭘 바꾸지?”", color: "#9E6438", border: "#E3BC9E", bg: "#FFF9F4" },
 ];
 
 function LandingStepsCard() {
   return (
     <section
-      aria-label="6단계 시스템"
+      aria-label="7단계 시스템"
       className="rounded-[22px] border border-[#F1E3EA] bg-white px-[15px] pt-3.5 pb-2 shadow-[0_10px_28px_-20px_rgba(36,18,54,0.35),0_1px_2px_rgba(36,18,54,0.04)] lg:px-6 lg:pt-5 lg:pb-4"
     >
       <div className="flex h-[21px] items-center gap-[7px]">
         <span aria-hidden className="h-3.5 w-1 shrink-0 rounded-full" style={{ background: GRAD_BRAND }} />
         <h2 className="text-[14px] leading-none font-extrabold tracking-[-0.025em] text-ink lg:text-[15px]">
-          6단계 시스템
+          7단계 시스템
         </h2>
         <span className="ml-auto text-[11px] font-medium tracking-[-0.01em] text-[#7A6787]">
-          진단하고, 고치고, 다시 확인해요
+          진단하고, 만들고, 다시 설계해요
         </span>
       </div>
       <img
-        src="/images/flywheel_6step_v9.png"
-        alt="밀착마케터 6단계 성장 루프"
+        src="/images/flywheel_7step_v9.png"
+        alt="밀착마케터 7단계 성장 루프"
         width={1080}
         height={1080}
         data-landing-flywheel
@@ -244,7 +245,7 @@ export default function LandingPage() {
       </header>
 
       <section
-        aria-label="6단계 시스템과 무료 진단"
+        aria-label="7단계 시스템과 무료 진단"
         className="mx-auto w-full max-w-6xl px-4 pt-4 pb-[18px] lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:gap-8 lg:px-10 lg:pt-10 lg:pb-8"
       >
         <LandingStepsCard />
@@ -491,15 +492,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-white/10 bg-night">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 text-white/50 lg:flex-row lg:items-center lg:justify-between lg:px-10">
-          <BrandLogo href="/" tone="light" compact />
-          <p className="text-[12px] leading-relaxed">
-            밀착마케터 · 혼자 홍보가 막막한 사장님 대신 5분 처방 · 쇼룸 화면은 샘플
-            가게 ‘{SAMPLE_BRAND.name}’ 기준 맛보기입니다.
-          </p>
-        </div>
-      </footer>
+      <SiteFooter variant="dark" />
     </div>
   );
 }

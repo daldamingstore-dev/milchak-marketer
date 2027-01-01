@@ -1,17 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import SiteFooter from "@/components/SiteFooter";
+import {
+  DEPOSITOR_MAX,
+  DepositAccountCard,
+  DepositSuccessBox,
+  DepositorField,
+  RefundNotice,
+  fetchBankInfo,
+  type BankInfo,
+} from "@/components/DepositPayment";
+import { BUSINESS } from "@/lib/business";
 import { PLAN_CARD_LIST, PLAN_CARDS, PRICE_ANCHOR, type PlanKey } from "@/lib/plans";
 import { authHeader } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/useAuth";
 import { openPaywall, useEntitlement } from "@/lib/useEntitlement";
 
-// /pricing — 요금제 선택·구독 신청 화면
+// /pricing : 요금제 선택·구독 신청 화면
 // - 랜딩·페이월의 [구독하기]를 누르면 요금제가 선택된 상태(?plan=pro 등)로 이 화면에 옵니다.
 // - 비로그인: 로그인/간편 가입 후 이 화면으로 돌아와 선택한 요금제로 구독 신청
-// - 로그인: [이 플랜으로 구독하기] → POST /api/payment/request (카드 등록·자동 결제 없음 · 대표 확인 후 열림)
+// - 로그인: 입금자명을 적고 [이 플랜으로 구독하기] → POST /api/payment/request { plan, note } (카드 등록·자동 결제 없음)
+//   → 신청 완료 안내(입금 금액 · 입금자명 · 계좌 안내 또는 이메일 폴백 · 다음 행동) → 대표 확인 후 열림
 // - 무료 체험(초대 쿠폰 7일)은 그대로 열려 있습니다.
 
 function isPlanKey(v: string | null): v is PlanKey {
@@ -27,26 +39,65 @@ export default function PricingView() {
   const selected: PlanKey = picked ?? (isPlanKey(planQuery) ? planQuery : "pro");
   const [busy, setBusy] = useState<PlanKey | null>(null);
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  // 2027-01-01 P0 결제 신청: 입금자명 · 입금 계좌(환경변수 있을 때만) · 신청 완료 안내
+  const [depositor, setDepositor] = useState("");
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [bank, setBank] = useState<BankInfo | null>(null);
+  const [completed, setCompleted] = useState<{
+    plan: PlanKey;
+    depositor: string;
+    bank: BankInfo | null;
+    message?: string;
+  } | null>(null);
+  const depositorRef = useRef<HTMLInputElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void fetchBankInfo().then((b) => {
+      if (alive) setBank(b);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   async function requestPlan(plan: PlanKey) {
     if (busy) return;
+    const name = Array.from(depositor.trim()).slice(0, DEPOSITOR_MAX).join("");
+    if (!name) {
+      setFieldError("입금자명을 먼저 적어 주세요. 입금하실 때 표시되는 이름이에요.");
+      depositorRef.current?.focus();
+      return;
+    }
+    setFieldError(null);
     setBusy(plan);
     setNotice(null);
+    setCompleted(null);
     try {
       const res = await fetch("/api/payment/request", {
         method: "POST",
         headers: { "content-type": "application/json", ...(await authHeader()) },
-        body: JSON.stringify({ plan }),
+        body: JSON.stringify({ plan, note: name }),
       });
-      const d = (await res.json()) as { ok?: boolean; message?: string };
-      setNotice({
-        kind: d.ok ? "ok" : "err",
-        text:
-          d.message ||
-          (d.ok
-            ? "구독 신청을 접수했어요. 대표 확인 후 열려요."
-            : "신청을 접수하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
-      });
+      const d = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        bank?: BankInfo | null;
+      };
+      if (d.ok) {
+        const b = d.bank === undefined ? bank : d.bank;
+        setBank(b);
+        setCompleted({ plan, depositor: name, bank: b, message: d.message });
+        window.setTimeout(() => {
+          resultRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 60);
+      } else {
+        setNotice({
+          kind: "err",
+          text: d.message || "신청을 접수하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+        });
+      }
     } catch {
       setNotice({
         kind: "err",
@@ -125,6 +176,28 @@ export default function PricingView() {
         <p className="mt-3 text-center text-[12px] leading-relaxed break-keep text-ink/55">
           {PRICE_ANCHOR.foundingNote}
         </p>
+      </section>
+
+      {/* 결제 신청 전 확인 (2027-01-01 P0) : 입금자명 + 환불 규정 안내 */}
+      <section aria-label="결제 신청 전 확인" className="mil-card flex flex-col gap-3 p-5">
+        <div>
+          <h2 className="text-[14.5px] font-extrabold text-ink">결제 신청 전에 확인해 주세요</h2>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-ink/60 break-keep">
+            지금은 카드 등록·자동 결제 없이 계좌 입금으로 진행돼요. 입금자명을 적고 요금제
+            카드에서 구독하기를 누르면 신청이 접수돼요.
+          </p>
+        </div>
+        <DepositorField
+          id="pricing-depositor"
+          value={depositor}
+          onChange={(v) => {
+            setDepositor(v);
+            if (fieldError) setFieldError(null);
+          }}
+          inputRef={depositorRef}
+          error={fieldError}
+        />
+        <RefundNotice />
       </section>
 
       <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-3">
@@ -234,6 +307,17 @@ export default function PricingView() {
         })}
       </div>
 
+      {completed && (
+        <div ref={resultRef} className="scroll-mt-24">
+          <DepositSuccessBox
+            plan={completed.plan}
+            depositor={completed.depositor}
+            bank={completed.bank}
+            message={completed.message}
+          />
+        </div>
+      )}
+
       {notice && (
         <p
           role={notice.kind === "err" ? "alert" : "status"}
@@ -246,6 +330,46 @@ export default function PricingView() {
           {notice.text}
         </p>
       )}
+
+      {/* 입금 안내 (2027-01-01 P0) : 계좌는 Vercel 환경변수 3개가 모두 있을 때만 표시, 없으면 이메일 안내 폴백 */}
+      <section aria-label="입금 안내" className="mil-card flex flex-col gap-3 p-5">
+        <h2 className="text-[14.5px] font-extrabold text-ink">입금 안내</h2>
+        <ol className="flex flex-col gap-1.5 text-[12.5px] leading-relaxed text-ink/65 break-keep">
+          <li>
+            <b className="mr-1 text-mint-strong">1.</b>
+            요금제 카드에서 구독하기를 누르면 결제 신청이 접수돼요.
+          </li>
+          <li>
+            <b className="mr-1 text-mint-strong">2.</b>
+            {bank
+              ? "아래 입금 계좌로 입금 금액을 입금해 주세요."
+              : `신청 후 이메일(${BUSINESS.email})로 보내 드리는 입금 계좌로 입금해 주세요.`}
+          </li>
+          <li>
+            <b className="mr-1 text-mint-strong">3.</b>
+            입금이 확인되면 대표가 승인하고 이용권(30일)이 열려요.
+          </li>
+        </ol>
+        {bank ? (
+          <DepositAccountCard
+            bank={bank}
+            amountWon={PLAN_CARDS[selected].priceNumber}
+            depositor={depositor.trim()}
+          />
+        ) : (
+          <p className="rounded-2xl border border-line bg-bg px-4 py-3 text-[12.5px] leading-relaxed text-ink/60 break-keep">
+            입금 계좌는 결제 신청 후 이메일({BUSINESS.email})로 안내드려요. 입금이 확인 즉시
+            이용권이 열려요. 환불·청약철회 기준은{" "}
+            <Link
+              href="/refund"
+              className="font-bold text-mint-strong underline underline-offset-2"
+            >
+              환불 규정
+            </Link>
+            에서 확인할 수 있어요.
+          </p>
+        )}
+      </section>
 
       <section className="mil-card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
@@ -307,6 +431,8 @@ export default function PricingView() {
           내 홈으로
         </Link>
       </p>
+
+      <SiteFooter className="mt-2" />
     </div>
   );
 }

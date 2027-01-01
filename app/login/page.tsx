@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import BrandLogo from "@/components/Logo";
+import SiteFooter from "@/components/SiteFooter";
 
 // 로그인 세션(브라우저 저장소)을 읽어야 하므로 입력 카드는 브라우저에서만 그립니다.
 const LoginForm = dynamic(() => import("./LoginForm"), {
@@ -30,8 +31,9 @@ const FEATURES = [
 
 export default function LoginPage() {
   return (
-    <div className="grid flex-1 lg:min-h-dvh lg:grid-cols-[1.1fr_0.9fr]">
-      <section
+    <div className="flex flex-1 flex-col">
+      <div className="grid flex-1 lg:grid-cols-[1.1fr_0.9fr]">
+        <section
         aria-labelledby="hero"
         className="mil-hero-grid flex flex-col justify-center bg-night px-6 py-10 text-white sm:px-10 lg:px-14 lg:py-14"
       >
@@ -88,15 +90,17 @@ export default function LoginPage() {
         </div>
       </section>
 
-      <section
-        id="account"
-        aria-label="로그인"
-        className="flex items-center justify-center px-5 py-10"
-      >
-        <div className="mil-card w-full max-w-md p-6 sm:p-8">
-          <LoginForm />
-        </div>
-      </section>
+        <section
+          id="account"
+          aria-label="로그인"
+          className="flex items-center justify-center px-5 py-10"
+        >
+          <div className="mil-card w-full max-w-md p-6 sm:p-8">
+            <LoginForm />
+          </div>
+        </section>
+      </div>
+      <SiteFooter />
     </div>
   );
 }
