@@ -267,14 +267,14 @@ export default function LandingPage() {
             </p>
             <p className="mt-2 text-center text-[18px] leading-[1.35] font-extrabold tracking-[-0.035em] break-keep text-ink">
               <span className="bg-clip-text text-transparent" style={{ backgroundImage: "linear-gradient(100deg, #B42A6C 0%, #E23D8B 55%, #C97A4E 100%)" }}>
-                커피 10잔 값(월 59,000원)
+                시간당 약 40원부터
               </span>
-              으로
               <br />
               내 가게 전담 마케터 두기!
             </p>
-            <p className="mt-2 text-center text-[11.5px] leading-[1.45] font-semibold tracking-[-0.015em] break-keep text-[#7A6787]">
-              {PRICE_ANCHOR.sub}
+            <p className="mt-2 text-center text-[11.5px] leading-[1.5] font-semibold tracking-[-0.015em] text-[#7A6787]">
+              <span className="block whitespace-nowrap">진단 → DNA → 나침반 → 매트릭스</span>
+              <span className="block whitespace-nowrap">처방(5대 채널) → 캡처 수치 · 피드백 PDF ↻</span>
             </p>
           </section>
 
