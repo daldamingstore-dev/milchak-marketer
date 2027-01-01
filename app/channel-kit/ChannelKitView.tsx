@@ -36,7 +36,7 @@ import type {
   SavedCompass,
 } from "@/types";
 
-// 만들기 › 4대 채널 최적화 세팅 (stitch _3)
+// 만들기 › 5대 채널 최적화 세팅 (stitch _3)
 // 플랫폼별 실제 입력 칸(소개글·대표 키워드·소식·예약 안내)에 맞춘 복붙 박스 + [복사] +
 // 1줄 입력 위치 가이드 + 완료 체크박스. 모든 결과에 SEO · GEO · AEO 최적화를 반영합니다.
 // 이용권이 잠겨 있으면 샘플 가게 '온기제과' 기준 맛보기만 보여 주고, 복사 버튼은 쿠폰 모달을 엽니다.
@@ -503,10 +503,10 @@ export default function ChannelKitView() {
               {ent.plan === "light"
                 ? "라이트 · 주력 채널 1곳 집중 최적화"
                 : ent.plan === "vip"
-                  ? "VIP 올인원 · 4대 채널 올(ALL) 최적화"
+                  ? "VIP 올인원 · 5대 채널 올(ALL) 최적화"
                   : ent.plan === "pro"
-                    ? "프로 · 4대 채널 올(ALL) 최적화"
-                    : "초대 쿠폰 체험 · 4대 채널 올(ALL) 최적화"}
+                    ? "프로 · 5대 채널 올(ALL) 최적화"
+                    : "초대 쿠폰 체험 · 5대 채널 올(ALL) 최적화"}
             </b>
             {" · "}1순위 주력 채널{" "}
             <b className="text-mint-strong">{KIT_CHANNEL_MAP[primaryKit].label}</b>
@@ -516,16 +516,16 @@ export default function ChannelKitView() {
               type="button"
               onClick={() =>
                 openPaywall(
-                  "프로는 4대 채널 올(ALL) 최적화로 4곳을 동시에 최적화해요. 지금은 라이트(주력 채널 1곳 집중)로 1순위 채널에 집중하고 있어요.",
+                  "프로는 5대 채널 올(ALL) 최적화로 모든 채널을 동시에 최적화해요. 지금은 라이트(주력 채널 1곳 집중)로 1순위 채널에 집중하고 있어요.",
                 )
               }
               className="h-9 shrink-0 rounded-xl bg-navy px-3 text-[12px] font-bold text-white shadow-sm hover:bg-slate-800"
             >
-              프로에서 4대 채널 올(ALL) 최적화 →
+              프로에서 5대 채널 올(ALL) 최적화 →
             </button>
           ) : (
             <span className="shrink-0 rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold text-mint-strong">
-              4대 채널 전체 최적화 중
+              5대 채널 전체 최적화 중
             </span>
           )}
         </section>
@@ -620,7 +620,7 @@ export default function ChannelKitView() {
           <div>
             <p className="text-[12px] font-bold text-mint-strong">라이트 · 주력 채널 1곳 집중 최적화</p>
             <h2 className="mt-1 text-[19px] leading-snug font-bold">
-              {spec.emoji} {spec.label} 최적화는 프로의 ‘4대 채널 올(ALL) 최적화’에서 열려요
+              {spec.emoji} {spec.label} 최적화는 프로의 ‘5대 채널 올(ALL) 최적화’에서 열려요
             </h2>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink/60">
               라이트 플랜은 1순위 주력 채널{" "}
@@ -633,7 +633,7 @@ export default function ChannelKitView() {
               type="button"
               onClick={() =>
                 openPaywall(
-                  `라이트 플랜은 1순위 주력 채널 1곳 집중이에요. 프로는 ${spec.label}을 포함한 4대 채널 올(ALL) 최적화가 열려요.`,
+                  `라이트 플랜은 1순위 주력 채널 1곳 집중이에요. 프로는 ${spec.label}을 포함한 5대 채널 올(ALL) 최적화가 열려요.`,
                 )
               }
               className="h-12 flex-1 rounded-xl bg-navy text-[15px] font-bold text-white shadow-sm hover:bg-slate-800"

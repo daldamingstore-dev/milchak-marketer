@@ -45,7 +45,7 @@ export function buildInviteMessage(
 ): string {
   return [
     "사장님 가게 마케팅, 어디서부터 손대야 할지 막막하시죠? 🧭",
-    "밀착마케터가 100점 정밀 진단으로 내 가게 방향(0°~359°)과 4대 채널 실행표를 짚어 드려요.",
+    "밀착마케터가 100점 정밀 진단으로 내 가게 방향(0°~359°)과 5대 채널 실행표를 짚어 드려요.",
     `초대 코드 ${code}를 넣고 가입하면 첫 AI 10회 보너스가 바로 들어가요.`,
     referralInviteUrl(code, origin),
   ].join("\n");

@@ -6,7 +6,7 @@
 //   2027-01-01 확정 사다리(중복 없이 '윗칸 전체 +'만 쌓아 올림 · 실제 결제 금액은 정가 그대로):
 //   · 라이트 (월 29,000원): 100점 진단 · 비즈니스 DNA & 밀착 나침반 · 주력 1채널 집중 · AI 월 100회 · 카드뉴스 200종 · 매장 1곳
 //   · 프로 (월 59,000원 · 추천): 라이트 전체 + 100점 진단표 + 4주 실행 로드맵 PDF · 5대 채널(인스타·스레드·네이버·당근·구글) 최적화
-//     · 사진 1장 → 표지 시안 3안 & 전 채널 · 캡처 수치 자동 피드백 · AI 월 300회 · 매장 2곳
+//     · 사진 1장 → 업종별 맞춤 디자인 3안 & 전 채널 · 캡처 수치 자동 피드백 · AI 월 300회 · 매장 2곳
 //   · VIP 올인원 (월 129,000원): 프로 전체 + 박미희 대표 직접 1:1 서면 확답 · 카피 첨삭 · 5쪽 VIP 풀 컨설팅 보고서 PDF
 //     · AI 월 600회 · 매장 최대 5곳 관리 (체리피킹 방지를 위해 '밀착 명함'은 별도 단품으로 분리)
 
@@ -31,7 +31,7 @@ export const PRICE_ANCHOR = {
   cancel: "마케팅 대행 월 100만 원 · 1:1 컨설팅 수십만 원",
   headline: "커피 10잔 값(월 59,000원)으로",
   headlineStrong: "내 가게 전담 마케터 두기!",
-  sub: "라이트 월 29,000원부터 · 사진 1장 → 표지 3안 · 5대 채널 · 캡처 수치 피드백",
+  sub: "라이트 월 29,000원부터 · 사진 1장 → 업종별 맞춤 디자인 3안 · 5대 채널 · 캡처 수치 피드백",
   founding: "초기 50~100명 창립 멤버 혜택",
   foundingNote: "결제 금액은 정가 그대로 29,000 / 59,000 / 129,000원 · 라이트 29,000원으로 먼저 가볍게 시작하세요",
 } as const;
@@ -88,7 +88,7 @@ export const PLAN_CARDS: Record<PlanKey, PlanCard> = {
     items: [
       "100점 진단표 + 4주 실행 로드맵 PDF",
       "5대 채널(인스타·스레드·네이버·당근·구글) 최적화",
-      "사진 1장 → 표지 시안 3안 & 전 채널 원고",
+      "사진 1장 → 업종별 맞춤 디자인 3안 & 전 채널 원고",
       "캡처 1장 → 수치 자동 피드백",
       `AI 콘텐츠 월 ${AI_MONTHLY_LIMITS.pro}회`,
       "매장 2곳",
@@ -123,7 +123,7 @@ export const PLAN_FEATURES = {
 
 /** 플랜별 실제 화면 권한 구분 */
 export interface PlanCapability {
-  /** "primary" = 1순위 주력 채널 1곳만 최적화 · "all" = 4대 채널 전체 */
+  /** "primary" = 1순위 주력 채널 1곳만 최적화 · "all" = 5대 채널 전체 */
   channels: "primary" | "all";
   /** 매월 AI 호출 한도 (null = 제한 없음) */
   monthlyAi: number | null;
@@ -131,7 +131,7 @@ export interface PlanCapability {
   recheckPerMonth: number | null;
   /** 관리 가능한 매장 수 */
   maxStores: number;
-  /** 사진 1장 → 4채널 원고·카드 동시 생성 */
+  /** 사진 1장 → 5대 채널 원고·카드 동시 생성 */
   photoFourChannels: boolean;
   /** 주간 성과 피드백 AI 리포트 & 다음 주 자동 처방 */
   weeklyAiReport: boolean;
@@ -170,7 +170,7 @@ const CAP_VIP: PlanCapability = {
   vipConcierge: true,
 };
 
-/** 플랜별 권한. 체험(coupon)은 7일 동안 4대 채널 올(ALL) 최적화를 그대로 체험합니다. 대표 계정은 무제한. */
+/** 플랜별 권한. 체험(coupon)은 7일 동안 5대 채널 올(ALL) 최적화를 그대로 체험합니다. 대표 계정은 무제한. */
 export function planCapability(plan: string | null | undefined): PlanCapability {
   if (plan === "light") return CAP_LIGHT;
   if (plan === "pro") return CAP_PRO;
@@ -183,7 +183,7 @@ export function planCapability(plan: string | null | undefined): PlanCapability 
   return CAP_PRO;
 }
 
-/** 플랜 이름 + 배지: "라이트 · 주력 채널 1곳 집중 최적화" / "프로 · 4대 채널 올(ALL) 최적화" / "VIP 올인원 · ..." */
+/** 플랜 이름 + 배지: "라이트 · 주력 채널 1곳 집중 최적화" / "프로 · 5대 채널 올(ALL) 최적화" / "VIP 올인원 · ..." */
 export function planTitle(plan: string | null | undefined): string {
   if (plan === "light") return `${PLAN_CARDS.light.label} · ${PLAN_CARDS.light.badge}`;
   if (plan === "pro") return `${PLAN_CARDS.pro.label} · ${PLAN_CARDS.pro.badge}`;

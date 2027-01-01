@@ -18,7 +18,7 @@ export default function CompassMatrixFlow({
   const dark = tone === "dark";
   const compactCopy = {
     compass: "10문항 정밀 진단 + 비즈니스 DNA 16문항으로 내 위치 각도를 계산해, 1순위 주력 채널과 처방을 알려 줘요.",
-    matrix: "우리 가게가 선 4분면의 4대 채널별 실행 항목을 알려 드려요.",
+    matrix: "우리 가게가 선 4분면의 5대 채널별 실행 항목을 알려 드려요.",
   };
   const compassLine = concise ? compactCopy.compass : c.compass.role;
   const matrixLine = concise ? compactCopy.matrix : c.matrix.role;

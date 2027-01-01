@@ -5,7 +5,7 @@ import type {
   KitChannelKey,
 } from "@/types";
 
-// 4대 채널 3초 최적화: 채널별 규격과, AI가 실패해도 바로 쓸 수 있는 기본 문구 틀.
+// 채널 3초 최적화: 채널별 규격과, AI가 실패해도 바로 쓸 수 있는 기본 문구 틀.
 // 재료 3칸(누구 / 불편 / 해결 숫자)만으로 만들고, 없는 사실은 지어내지 않습니다.
 
 export interface KitChannelSpec {
@@ -295,7 +295,7 @@ export function textLength(s: string): number {
   return Array.from(s).length;
 }
 
-// 4대 채널 최적화 세팅: 각 플랫폼의 실제 입력 칸 위치를 한 줄로 안내합니다.
+// 채널 최적화 세팅: 각 플랫폼의 실제 입력 칸 위치를 한 줄로 안내합니다.
 export interface KitFieldGuides {
   intro: string;
   keywords: string;

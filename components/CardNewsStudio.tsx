@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fileToDataUrl } from "@/lib/photo";
 import { readStoreMemory, updateStoreMemory, type CoverMood } from "@/lib/storeMemory";
 
-// 사진 1~5장 → '표지 시안 3안' 카드뉴스 생성기 (2027-01-01)
+// 사진 1~5장 → '업종별 맞춤 디자인 3안' 카드뉴스 생성기 (2027-01-01)
 // - 브라우저 HTML Canvas 로만 그립니다(서버 비용 0원 · AI 호출 0회).
 // - ① 깔끔 미니멀 · ② 웜 감성 · ③ 강한 임팩트 3가지 표지 무드를 실시간 미리보기(1080×1350, 4:5)
 // - 무드를 고르면 내 가게 기억 카드(storeMemory.preferredMood)에 자동 저장 + 같은 무드로
@@ -791,12 +791,12 @@ export default function CardNewsStudio({
 
   return (
     <section
-      aria-label="카드뉴스 표지 시안 3안"
+      aria-label="카드뉴스 업종별 맞춤 디자인 3안"
       className={`rounded-2xl border border-line bg-white p-5 shadow-sm lg:p-6 ${className}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[18px] leading-snug font-extrabold tracking-[-0.02em]">
-          🖼️ 카드뉴스 표지 시안 3안
+          🖼️ 카드뉴스 업종별 맞춤 디자인 3안
         </h2>
         <span className="rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-bold whitespace-nowrap text-mint-strong">
           사진 1~5장 · 서버 비용 0원 · 1080×1350
@@ -804,7 +804,7 @@ export default function CardNewsStudio({
       </div>
       <p className="mt-1 text-[13px] leading-relaxed text-ink/55">
         가게·후기 사진을 올리고 제목을 넣으면 <b className="text-ink">① 깔끔 미니멀 · ② 웜 감성 · ③ 강한 임팩트</b>{" "}
-        표지 3안을 바로 그려 드려요. 마음에 드는 무드를 누르면 전체 슬라이드(최대 7장)가 같은 무드로
+        업종별 맞춤 디자인 3안을 바로 그려 드려요. 마음에 드는 무드를 누르면 전체 슬라이드(최대 7장)가 같은 무드로
         완성되고 PNG로 저장할 수 있어요.
       </p>
 
@@ -913,10 +913,10 @@ export default function CardNewsStudio({
         </label>
       </div>
 
-      {/* 표지 시안 3안 실시간 프리뷰 */}
+      {/* 업종별 맞춤 디자인 3안 실시간 프리뷰 */}
       <div className="mt-4">
         <p className="text-[13px] font-extrabold text-ink">
-          표지 시안 3안 <span className="font-semibold text-ink/50">· 눌러서 고르세요</span>
+          업종별 맞춤 디자인 3안 <span className="font-semibold text-ink/50">· 눌러서 고르세요</span>
         </p>
         <div className="mt-2 grid grid-cols-3 gap-2">
           {CARD_MOODS.map((m) => {

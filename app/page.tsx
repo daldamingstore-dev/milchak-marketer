@@ -356,7 +356,7 @@ export default function LandingPage() {
               </p>
               <p className="mx-auto mt-2 max-w-2xl text-[13px] leading-relaxed text-white/45">
                 라이트는 주력 1채널 집중, 프로는 라이트 전체 + 100점 진단표·4주 실행 로드맵 PDF와
-                5대 채널(인스타·스레드·네이버·당근·구글) 최적화 + 사진 1장 → 표지 시안 3안 &
+                5대 채널(인스타·스레드·네이버·당근·구글) 최적화 + 사진 1장 → 업종별 맞춤 디자인 3안 &
                 캡처 수치 자동 피드백, VIP 올인원은 프로 전체 + 박미희 대표 직접 1:1 서면 확답 ·
                 카피 첨삭 · 5쪽 VIP 풀 컨설팅 보고서 PDF + 매장 5곳 관리까지.
               </p>

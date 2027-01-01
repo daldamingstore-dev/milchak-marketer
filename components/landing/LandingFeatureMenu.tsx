@@ -81,7 +81,7 @@ const MENU_CARDS: MenuCard[] = [
     badge: "간판·프로필 세팅",
     title: (
       <>
-        밀착 마케팅 매트릭스 · <span className="whitespace-nowrap">4대 채널 세팅</span>
+        밀착 마케팅 매트릭스 · <span className="whitespace-nowrap">5대 채널 세팅</span>
       </>
     ),
     sub: "인스타 · 네이버 플레이스 · 당근 · 구글",
@@ -127,7 +127,7 @@ const SHEET_META: Record<
   setup: {
     no: "02",
     badge: "간판·프로필 세팅",
-    title: "밀착 마케팅 매트릭스 · 4대 채널 세팅",
+    title: "밀착 마케팅 매트릭스 · 5대 채널 세팅",
   },
   content: {
     no: "03",
@@ -517,13 +517,13 @@ export default function LandingFeatureMenu() {
                   </div>
                   <div className="mt-6">
                     <p className="text-[12px] font-bold text-mint-strong">
-                      🗺️ 밀착 마케팅 매트릭스 · 4분면별 4대 채널 실행표
+                      🗺️ 밀착 마케팅 매트릭스 · 4분면별 5대 채널 실행표
                     </p>
                     <h3 className="mt-1 text-[18px] leading-snug font-extrabold sm:text-[21px]">
                       동네 상권형 ↔ 온라인 확장형 × 실력·검증형 ↔ 분위기·감성형
                     </h3>
                     <p className="mt-1.5 text-[13px] leading-relaxed text-ink/60">
-                      궁금한 분면을 누르면 4대 채널별 실행 항목과 전략 코멘트가 펼쳐져요.
+                      궁금한 분면을 누르면 5대 채널별 실행 항목과 전략 코멘트가 펼쳐져요.
                     </p>
                   </div>
                   <div className="mt-3">
@@ -543,14 +543,14 @@ export default function LandingFeatureMenu() {
                   </SheetNotice>
 
                   <SheetSubHead
-                    kicker="02 · 4대 채널 최적화 세팅"
+                    kicker="02 · 5대 채널 최적화 세팅"
                     title={
                       <>
                         플랫폼마다 다른 입력 칸에 맞춰,
                         <br className="hidden sm:block" /> 그대로 붙여넣는 세팅 폼
                       </>
                     }
-                    desc="인스타그램·네이버 플레이스·당근 비즈프로필·구글 비즈니스 프로필. 각 플랫폼의 실제 입력 칸(소개글·대표 키워드·소식·예약 안내)에 맞춘 복붙 박스와 1줄 입력 위치 가이드, 완료 체크박스를 제공합니다."
+                    desc="인스타그램·스레드·네이버 플레이스·당근 비즈프로필·구글 비즈니스 프로필. 각 플랫폼의 실제 입력 칸(소개글·대표 키워드·소식·예약 안내)에 맞춘 복붙 박스와 1줄 입력 위치 가이드, 완료 체크박스를 제공합니다."
                   />
 
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -656,7 +656,7 @@ export default function LandingFeatureMenu() {
                           <br className="hidden sm:block" /> 걸리는 간판으로 맞춰 드려요.
                         </>
                       }
-                      desc="인스타그램·네이버 플레이스·당근 비즈프로필·구글 비즈니스에 들어가는 가게 소개·키워드·소식 칸에 SEO(네이버 검색), GEO(생성형 AI 검색 노출), AEO(답변 엔진 최적화)를 자동 반영하고 화면에 ‘SEO · GEO · AEO 최적화 반영’ 배지를 표시합니다. 플랫폼별 글자 수·말투는 완전히 분리돼요."
+                      desc="인스타그램·스레드·네이버 플레이스·당근 비즈프로필·구글 비즈니스에 들어가는 가게 소개·키워드·소식 칸에 SEO(네이버 검색), GEO(생성형 AI 검색 노출), AEO(답변 엔진 최적화)를 자동 반영하고 화면에 ‘SEO · GEO · AEO 최적화 반영’ 배지를 표시합니다. 플랫폼별 글자 수·말투는 완전히 분리돼요."
                     />
                     <div className="grid gap-3 md:grid-cols-3">
                       {[
@@ -809,7 +809,7 @@ export default function LandingFeatureMenu() {
                     4:5) / 1200×900(블로그 4:3) PNG 를 저장합니다.
                   </p>
                   <p className="mt-2 text-center text-[12px] leading-relaxed text-ink/50">
-                    사진 1장으로 만드는 4채널 원고는 블로그 본문 1,200자 이상 · 스레드 ·
+                    사진 1장으로 만드는 5대 채널 원고는 블로그 본문 1,200자 이상 · 스레드 ·
                     플레이스 · 당근까지 채널별로 완전히 다르게 쓰고, 매번 SEO·GEO·AEO
                     최적화를 반영해요.
                   </p>

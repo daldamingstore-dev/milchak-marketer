@@ -12,6 +12,7 @@ import {
 import FirstDayMission from "@/components/FirstDayMission";
 import ReferralTeaser from "@/components/ReferralTeaser";
 import StoreMemoryCard from "@/components/StoreMemoryCard";
+import CustomerReportCard from "@/components/CustomerReportCard";
 import DeepIntakeBanner from "@/components/DeepIntakeBanner";
 import { PreviewBanner } from "@/components/Paywall";
 import { totalMetricsCount, subscribeMetricsChange } from "@/lib/metrics";
@@ -489,6 +490,9 @@ export default function HomeView() {
 
       <StoreMemoryCard />
 
+      {/* 📄 내 진단 리포트 PDF (프로 2쪽 요약 · VIP 5쪽 풀 컨설팅 / 라이트·체험은 요금제 안내) */}
+      <CustomerReportCard />
+
       <header className="px-0.5">
         <div className="flex items-center justify-between gap-2">
           <h1 className="shrink-0 text-[24px] leading-snug font-extrabold tracking-tight whitespace-nowrap">
@@ -626,7 +630,7 @@ export default function HomeView() {
         />
       </section>
 
-      {/* 🗺️ 밀착 매트릭스 — 나침반으로 잡은 방향을 4대 채널 실행표로 */}
+      {/* 🗺️ 밀착 매트릭스 · 나침반으로 잡은 방향을 5대 채널 실행표로 */}
       <MatrixPlanCard angle={point.angle} />
 
       {/* 🎁 친구 초대 → AI 10회 즉시 리셋권 */}
@@ -635,7 +639,7 @@ export default function HomeView() {
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {[
           { href: "/checkup", label: "100점 정밀 진단", desc: "유입·신뢰·전환 점수", emoji: "📊" },
-          { href: "/channel-kit", label: "4대 채널 세팅", desc: "복붙 박스 + 위치 가이드", emoji: "🎯" },
+          { href: "/channel-kit", label: "5대 채널 세팅", desc: "복붙 박스 + 위치 가이드", emoji: "🎯" },
           { href: "/photo", label: "200종 카드뉴스", desc: "사진 1장 → 원고·카드", emoji: "🖼️" },
           { href: "/chat", label: "밀착코치", desc: "가게 기록 기반 질문", emoji: "💬" },
         ].map((q) => (

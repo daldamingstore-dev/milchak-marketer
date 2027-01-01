@@ -7,7 +7,7 @@ import type { ChannelKitInput, ChannelKitResult } from "@/types";
 import { callLlm, LlmError, type LlmUsage } from "./llm";
 import { extractJson } from "./schema";
 
-// 4대 채널 3초 최적화: 채널 규격에 맞는 소개글·키워드·소식글·예약 안내를 AI로 만듭니다.
+// 채널 3초 최적화: 채널 규격에 맞는 소개글·키워드·소식글·예약 안내를 AI로 만듭니다.
 // 실패하거나 규격을 벗어나면 기본 문구 틀(buildFallbackKit)로 바꿔 화면이 막히지 않게 합니다.
 
 const TIMEOUT_MS = 30_000;

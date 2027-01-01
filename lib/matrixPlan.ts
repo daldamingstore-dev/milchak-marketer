@@ -1,8 +1,8 @@
 import { normalizeCompassAngle, sectorForAngle, COMPASS_SECTORS, type CompassSectorKey } from "@/lib/compass";
 import type { KitChannelKey } from "@/types";
 
-// 밀착 매트릭스 — 4대 채널 실행표 (순수 상수·함수)
-// - 밀착 나침반(0°~359°)으로 방향을 잡은 뒤, 4대 채널(인스타그램·네이버 플레이스·당근 비즈프로필·구글 비즈니스 프로필)에
+// 밀착 매트릭스 · 5대 채널 실행표 (순수 상수·함수)
+// - 밀착 나침반(0°~359°)으로 방향을 잡은 뒤, 5대 채널(인스타그램·스레드·네이버 플레이스·당근 비즈프로필·구글 비즈니스 프로필)에
 //   무엇을 채울지 짜 주는 실행 전략표입니다.
 // - 4분면: 동네 상권형 ↔ 온라인 확장형 × 실력·검증형 ↔ 분위기·감성형
 
@@ -17,8 +17,8 @@ export const COMPASS_MATRIX_CONCEPT = {
   matrix: {
     emoji: "🗺️",
     name: "밀착 매트릭스",
-    range: "4대 채널 실행표 · 4분면",
-    role: "나침반으로 방향을 잡은 뒤 4대 채널(인스타그램·네이버 플레이스·당근·구글)에 무엇을 채울지 짜 주는 실행 전략표",
+    range: "5대 채널 실행표 · 4분면",
+    role: "나침반으로 방향을 잡은 뒤 5대 채널(인스타그램·스레드·네이버 플레이스·당근·구글)에 무엇을 채울지 짜 주는 실행 전략표",
     how: "동네 상권형 ↔ 온라인 확장형 × 실력·검증형 ↔ 분위기·감성형 4분면 중 우리 가게가 선 칸의 채널별 실행 항목을 알려 드려요.",
   },
   flow: "나침반으로 방향을 잡고, 매트릭스로 매일 실행합니다.",
@@ -174,7 +174,7 @@ export interface MatrixPlan extends MatrixQuadrantPlan {
   quadrant: CompassSectorKey;
 }
 
-/** 각도(0°~359°) → 밀착 매트릭스의 현재 4분면과 4대 채널 실행 항목 */
+/** 각도(0°~359°) → 밀착 매트릭스의 현재 4분면과 5대 채널 실행 항목 */
 export function matrixPlanForAngle(angle: number): MatrixPlan {
   const a = normalizeCompassAngle(angle);
   const quadrant = sectorForAngle(a);

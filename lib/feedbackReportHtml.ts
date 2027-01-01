@@ -1,8 +1,9 @@
 // /admin — 1:1 서면 피드백 리포트 PDF 저장용 HTML (브라우저 인쇄 → PDF).
 // 화면 밖 숨은 iframe 에 이 HTML 을 써 넣고 print() 를 부릅니다. 서버·외부 전송 없음.
-// · VIP용 "full": A4 4쪽 풀 컨설팅 리포트 (1쪽 커버·도넛·막대·총평 / 2쪽 3D 나침반·16유형 DNA·캔버스 표 /
-//   3쪽 강점·약점·채널 실행 체크리스트 / 4쪽 1~4주차 로드맵·해결책·1:1 편지)
-// · 일반·프로용 "summary": A4 2쪽 요약 리포트
+// · VIP용 "full": A4 5쪽 풀 컨설팅 리포트 (1쪽 커버·도넛·막대·총평 / 2쪽 3D 나침반·16유형 DNA·캔버스 표 /
+//   3쪽 강점·약점·캔버스 요약 / 4쪽 채널 실행 체크리스트 / 5쪽 1~4주차 로드맵·해결책·1:1 편지)
+// · 프로용 "summary": A4 2쪽 요약 리포트 (1쪽 100점 진단표·총평·강점·약점·1~4주차 실행 로드맵 /
+//   2쪽 밀착 나침반·채널 실행표·해결책·1:1 편지)
 // 인쇄 시 print-color-adjust: exact 로 배경색·링 차트·나침반이 그대로 나옵니다.
 
 import { compassPointAtAngle } from "@/lib/compass";
@@ -373,6 +374,22 @@ export function buildFeedbackReportHtml(
       </tbody>
     </table>`;
 
+  const roadmapTable = `
+    <table class="plan roadmap">
+      <thead><tr><th>주차</th><th>핵심 목표</th><th>실행 과제</th></tr></thead>
+      <tbody>
+        ${roadmap
+          .map(
+            (w, i) => `<tr>
+            <td class="tag week">${esc(w.week || `${i + 1}주차`)}</td>
+            <td><b>${esc(w.focus || "-")}</b></td>
+            <td>${esc(w.task || "-")}</td>
+          </tr>`,
+          )
+          .join("")}
+      </tbody>
+    </table>`;
+
   const dnaGrid = `
     <div class="dna-grid">
       ${DNA_TYPES.map((t) => {
@@ -400,7 +417,7 @@ export function buildFeedbackReportHtml(
       <div>
         <div class="brand">드리밍모먼트 · 박미희 대표</div>
         <h1>1:1 마케팅 진단 리포트</h1>
-        <div class="sub">${variant === "full" ? "VIP 전용 5쪽 풀 컨설팅 보고서" : "요약 리포트 (2쪽)"} · 100점 진단 · 밀착 나침반 · 비즈니스 DNA · 비즈니스 캔버스 기반</div>
+        <div class="sub">${variant === "full" ? "VIP 전용 5쪽 풀 컨설팅 보고서" : "프로 2쪽 요약 리포트"} · ${variant === "full" ? "100점 진단 · 밀착 나침반 · 비즈니스 DNA · 비즈니스 캔버스 기반" : "100점 진단표 · 4주 실행 로드맵 · 밀착 나침반 · 비즈니스 DNA"}</div>
       </div>
       <div class="meta">
         <b>${esc(storeName)}</b>
@@ -463,6 +480,8 @@ export function buildFeedbackReportHtml(
       <section class="point overview"><div class="kicker">EXECUTIVE SUMMARY</div><h2>🧭 종합 총평</h2>${paragraphs(overview)}</section>
       ${strengthBox}
       ${weakBox}
+      <h3 class="sec-title roadmap-title">🗓️ 1~4주차 실행 로드맵</h3>
+      ${roadmapTable}
       ${pageFoot(d, "1 / 2")}`);
   }
 
@@ -533,20 +552,7 @@ export function buildFeedbackReportHtml(
     pages.push(`
       ${pageHead(d, "05 / 05 · 4주 로드맵 · 1:1 서면 확답 편지 · 서명")}
       <h3 class="sec-title">🗓️ 1~4주차 실행 로드맵</h3>
-      <table class="plan roadmap">
-        <thead><tr><th>주차</th><th>핵심 목표</th><th>실행 과제</th></tr></thead>
-        <tbody>
-          ${roadmap
-            .map(
-              (w, i) => `<tr>
-            <td class="tag week">${esc(w.week || `${i + 1}주차`)}</td>
-            <td><b>${esc(w.focus || "–")}</b></td>
-            <td>${esc(w.task || "–")}</td>
-          </tr>`,
-            )
-            .join("")}
-        </tbody>
-      </table>
+      ${roadmapTable}
       <section class="point solve">${solveContent}</section>
       <section class="point letter">${letterContent}
         <div class="letter-sign">
@@ -683,7 +689,7 @@ export function buildFeedbackReportHtml(
   .ch-desc { margin: 4px 0 0; font-size: 8.8pt; line-height: 1.55; color: #475569; }
 
   /* 2쪽 요약 리포트 — 2쪽에 딱 맞도록 압축 */
-  .variant-summary .sheet { gap: 5px; }
+  .variant-summary .sheet { gap: 4px; }
   .variant-summary .top { padding: 10px 14px 9px; }
   .variant-summary .top h1 { font-size: 16pt; }
   .variant-summary .top .sub { font-size: 7.6pt; }
@@ -701,12 +707,17 @@ export function buildFeedbackReportHtml(
   .variant-summary table.plan { font-size: 8.3pt; }
   .variant-summary table.plan th { padding: 4px 8px; font-size: 7.8pt; }
   .variant-summary table.plan td { padding: 4px 8px; }
-  .variant-summary .point { padding: 7px 11px; }
+  .variant-summary table.plan.roadmap { margin-top: 2px; }
+  .variant-summary table.plan.roadmap th { padding: 3px 8px; font-size: 7.4pt; }
+  .variant-summary table.plan.roadmap td { padding: 3px 8px; font-size: 7.9pt; line-height: 1.4; }
+  .variant-summary table.plan.roadmap td.week { font-size: 7.4pt; }
+  .variant-summary .roadmap-title { margin: 1px 0 0; font-size: 9.6pt; }
+  .variant-summary .point { padding: 6px 10px; }
   .variant-summary .point h2 { font-size: 9.8pt; }
-  .variant-summary .point p { margin-top: 3px; font-size: 8.6pt; line-height: 1.48; }
+  .variant-summary .point p { margin-top: 3px; font-size: 8.4pt; line-height: 1.42; }
   .variant-summary .point .kicker { font-size: 7pt; }
-  .variant-summary .actions { margin-top: 4px; gap: 3px; }
-  .variant-summary .actions li { padding: 4px 7px; font-size: 8.2pt; }
+  .variant-summary .actions { margin-top: 4px; gap: 2px; }
+  .variant-summary .actions li { padding: 3px 7px; font-size: 7.9pt; }
   .variant-summary .sig { margin-top: 4px; font-size: 8.8pt; }
 
   @media screen {

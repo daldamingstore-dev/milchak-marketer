@@ -6,6 +6,7 @@ import { copyText } from "@/lib/clipboard";
 import { BOTTLENECK_TYPES, CHECKUP_QUESTION_MAP } from "@/lib/checkup";
 import { LEAN_CANVAS_QUESTIONS } from "@/lib/leanCanvas";
 import { printFeedbackReport } from "@/lib/feedbackReportHtml";
+import ReportLogsAdmin from "./ReportLogsAdmin";
 import type { BottleneckType, CheckupQuestionId } from "@/types";
 
 // 대표 전용 /admin — 회원 이용권 On/Off · 만료일 연장 · 쿠폰 코드 발급/현황 · 요금제 결제 신청 1클릭 승인.
@@ -1327,6 +1328,9 @@ export default function BillingAdmin() {
           </>
         )}
       </section>
+
+      {/* 4) 📄 고객 PDF 리포트 발행 기록 (P2 · 018) */}
+      <ReportLogsAdmin />
     </div>
   );
 }

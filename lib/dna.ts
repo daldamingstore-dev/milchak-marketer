@@ -282,7 +282,7 @@ export interface DnaType {
   strengths: string[];
   /** 이 유형이 놓치기 쉬운 주의점 2가지 */
   cautions: string[];
-  /** 추천 채널 2곳 (4대 채널) */
+  /** 추천 채널 2곳 */
   channels: string[];
   /** 핵심 액션 3가지 */
   actions: string[];

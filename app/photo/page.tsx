@@ -16,7 +16,7 @@ export default function PhotoPage() {
         </h1>
         <p className="mt-1 text-[13.5px] text-ink/55">
           사진 1장(또는 한 줄 메모)으로 5대 채널(인스타·스레드·네이버 플레이스·당근·구글) 원고와
-          릴스 촬영 큐시트 · 카드뉴스 7장 · 표지 시안 3안을 한 번에 만듭니다.
+          릴스 촬영 큐시트 · 카드뉴스 7장 · 업종별 맞춤 디자인 3안을 한 번에 만듭니다.
         </p>
       </header>
       <PillTabs tabs={CREATE_TABS} ariaLabel="만들기 메뉴" />

@@ -37,7 +37,7 @@ import {
   readStoreMemory,
 } from "@/lib/storeMemory";
 
-// 사진 1장(또는 한 줄 메모) → 4채널 원고 + 카드뉴스 문구.
+// 사진 1장(또는 한 줄 메모) → 5대 채널 원고 + 카드뉴스 문구.
 // 아래 '카드 이미지 4장 자동 만들기'(CardSetMaker)가 문구를 받아 브라우저 Canvas 로 PNG 4장을 그립니다.
 
 const card = "rounded-2xl border border-line bg-white p-5 shadow-sm lg:p-6";
@@ -170,7 +170,7 @@ export default function PhotoView() {
 
   async function run() {
     if (locked) {
-      openPaywall("초대 쿠폰을 입력하면 내 사진으로 4채널 원고와 카드뉴스를 만들 수 있어요.");
+      openPaywall("초대 쿠폰을 입력하면 내 사진으로 5대 채널 원고와 카드뉴스를 만들 수 있어요.");
       return;
     }
     if (!canRun) return;
@@ -790,7 +790,7 @@ export default function PhotoView() {
             />
           </section>
 
-          {/* 카드뉴스 표지 시안 3안 (브라우저 Canvas · 서버 비용 0원) */}
+          {/* 카드뉴스 업종별 맞춤 디자인 3안 (브라우저 Canvas · 서버 비용 0원) */}
           <CardNewsStudio
             title={shownCards.title}
             subtitle={shownCards.summary}

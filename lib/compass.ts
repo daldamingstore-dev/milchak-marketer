@@ -31,7 +31,7 @@ export interface CompassSectorInfo {
   label: string;
   shortLabel: string;
   summary: string;
-  /** 1순위 주력 채널 (4대 채널 key) */
+  /** 1순위 주력 채널 (채널 최적화 key) */
   primaryKey: KitChannelKey;
   primaryChannel: string;
   channels: [string, string];

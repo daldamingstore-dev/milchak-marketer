@@ -11,7 +11,7 @@ import { normalizeLeanCanvas } from "@/lib/leanCanvas";
 import { getRemaining, limitMessageFor, logUsage } from "@/lib/usage";
 import type { ChannelKitInput, ChannelKitResponse } from "@/types";
 
-// 4대 채널 3초 최적화: 재료 3칸(누구·불편·해결 숫자) → 소개글·키워드·소식글·예약 안내.
+// 채널 3초 최적화: 재료 3칸(누구·불편·해결 숫자) → 소개글·키워드·소식글·예약 안내.
 // POST { channel, who, pain, proof, brandName?, area?, leanCanvas? }
 // → { ok, result, fallback, remaining, limitReached?, message? }
 // - /checkup Step 4 비즈니스 캔버스(leanCanvas)가 있으면 프롬프트에 반영합니다.

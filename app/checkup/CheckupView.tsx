@@ -13,6 +13,7 @@ import { StartCta, SubscribeButton } from "@/components/landing/LandingClient";
 import CouponSourceGuide, { INSTA_COUPON_CODE } from "@/components/CouponSourceGuide";
 import TrialPreviewBox from "@/components/TrialPreviewBox";
 import CheckupHookResult from "./CheckupHookResult";
+import CustomerReportCard from "@/components/CustomerReportCard";
 import ScoreDonut from "@/app/history/ScoreDonut";
 import { STORAGE_KEYS } from "@/lib/brand";
 import {
@@ -479,7 +480,7 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
         <p className="mt-1 text-[13px] leading-relaxed text-ink/60">
           가게 기본 정보·100점 진단 점수·비즈니스 DNA 16문항으로 0°~359° 사이에서 계산한
           지금 우리 가게의 방향이에요. 나침반으로 방향을 잡고, 아래 밀착 매트릭스로
-          매일의 4대 채널 실행을 짜요.{" "}
+          매일의 5대 채널 실행을 짜요.{" "}
           <span className="text-ink/45">({profileAnswersText(record.profile)})</span>
         </p>
         <div className="mt-3">
@@ -522,7 +523,7 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
         </div>
       </section>
 
-      {/* 🗺️ 밀착 매트릭스 · 4대 채널 실행표 */}
+      {/* 🗺️ 밀착 매트릭스 · 5대 채널 실행표 */}
       <MatrixPlanCard angle={compass.angle} />
 
       {/* 비즈니스 캔버스 · 고객 가치 설계 (Step 4) */}
@@ -619,7 +620,7 @@ function RecordDetail({ record }: { record: CheckupRecord }) {
             href="/channel-kit"
             className="inline-flex min-h-10 items-center rounded-xl bg-navy px-3.5 py-2 text-[14px] font-semibold text-white shadow-sm hover:bg-slate-800"
           >
-            4대 채널 최적화로 소개글 고치기 →
+            5대 채널 최적화로 소개글 고치기 →
           </Link>
           <Link
             href="/photo"
@@ -686,8 +687,8 @@ function ResultConversionCard() {
       </h2>
       <p className="mt-2 text-[13px] leading-relaxed break-keep text-white/65">
         {active
-          ? "진단에서 받은 1순위 채널·4대 채널 실행표·AI 밀착 코치를 내 홈에서 그대로 이어서 써요."
-          : "초대 쿠폰을 넣으면 카드 등록 0원·자동 결제 없이 7일간 열려요. 진단에서 받은 1순위 채널·4대 채널 실행표를 그대로 이어받고, 3분 심층 질문지(23문항)로 내 가게 기억 카드까지 완성해요."}
+          ? "진단에서 받은 1순위 채널·5대 채널 실행표·AI 밀착 코치를 내 홈에서 그대로 이어서 써요."
+          : "초대 쿠폰을 넣으면 카드 등록 0원·자동 결제 없이 7일간 열려요. 진단에서 받은 1순위 채널·5대 채널 실행표를 그대로 이어받고, 3분 심층 질문지(23문항)로 내 가게 기억 카드까지 완성해요."}
       </p>
       <div className="mt-4 flex flex-col gap-3">
         {!active && <TrialPreviewBox />}
@@ -2167,6 +2168,9 @@ export default function CheckupView() {
               )}
 
               {selected && <RecordDetail record={selected} />}
+
+              {/* 📄 내 진단 리포트 PDF · 100점 진단 결과를 프로 2쪽 요약 / VIP 5쪽 풀 컨설팅 PDF로 */}
+              <CustomerReportCard />
 
               {/* 기록 목록 */}
               <section className={card}>

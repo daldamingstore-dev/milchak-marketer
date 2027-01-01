@@ -5,9 +5,9 @@ import {
 } from "@/lib/matrixPlan";
 import type { CompassSectorKey } from "@/lib/compass";
 
-// 밀착 매트릭스 — 4대 채널 실행표 카드
+// 밀착 매트릭스 · 5대 채널 실행표 카드
 // 나침반 각도로 4분면(동네 상권형 ↔ 온라인 확장형 × 실력·검증형 ↔ 분위기·감성형)을 고르고,
-// 4대 채널(인스타그램·네이버 플레이스·당근 비즈프로필·구글 비즈니스 프로필)에 무엇을 채울지 보여 줍니다.
+// 5대 채널(인스타그램·스레드·네이버 플레이스·당근 비즈프로필·구글 비즈니스 프로필)에 무엇을 채울지 보여 줍니다.
 
 const Q_COLORS: Record<
   CompassSectorKey,
@@ -31,13 +31,13 @@ export default function MatrixPlanCard({
   const plan = matrixPlanForAngle(angle);
   return (
     <section
-      aria-label="밀착 매트릭스 · 4대 채널 실행표"
+      aria-label="밀착 매트릭스 · 5대 채널 실행표"
       className={`rounded-2xl border border-line bg-white p-4 shadow-sm ${className}`}
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[12px] font-bold text-mint-strong">
-            🗺️ 밀착 매트릭스 · 4대 채널 실행표
+            🗺️ 밀착 매트릭스 · 5대 채널 실행표
           </p>
           <h3 className="mt-0.5 text-[17px] leading-snug font-extrabold text-ink">
             {plan.quadrantName}
@@ -48,7 +48,7 @@ export default function MatrixPlanCard({
         </span>
       </header>
       <p className="mt-1.5 text-[13px] leading-relaxed text-ink/65">
-        밀착 나침반으로 방향을 잡았어요. 이제 이 방향에 맞춰 4대 채널에 무엇을 채울지
+        밀착 나침반으로 방향을 잡았어요. 이제 이 방향에 맞춰 5대 채널에 무엇을 채울지
         정리했어요. {plan.vibe}
       </p>
 
